@@ -92,7 +92,8 @@ neither `.agents/README.md` nor `.agents/docs/README.md` exists, `roles/<NN_role
 links and facts that contradict code/CI; log each edit in
 `outputs/docs-changes.md`. Read `references/first-time-setup.md` for the
 skeleton, checklist and edit log format, and `references/role-files-guide.md`
-for what each role file contains.
+for what each role file contains. Command:
+`python scripts/agents_bootstrap.py --root . --role <NN_role> --write --json`.
 
 **A4. AI config audit.** Check `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, harness
 config and skill/role files for contradictions, dead paths, weak skill
@@ -195,15 +196,9 @@ template and example: `references/returning-brief-template.md`.
 
 ## Templates
 
-Fill-in files in `templates/`.
-
 | File | Use when |
 | --- | --- |
-| `templates/role-agent.md` | First-time setup: `AGENT.md` skeleton for a new role. |
-| `templates/role-rules.toon` | First-time setup: `RULES.toon` skeleton (`rules` table: id, added, rule). |
-| `templates/role-knowledge.toon` | First-time setup: `KNOWLEDGE.toon` skeleton (`to_fill` list, `facts` table). |
-| `templates/role-memory.toon` | First-time setup: append-only `MEMORY.toon` skeleton (`entries` table). |
-| `templates/role-tasks.toon` | First-time setup: `TASKS.toon` skeleton (`tasks` table, status open/doing/done/dropped). |
+| `templates/role-skeleton.txt` | First-time setup: the five role files (`AGENT.md`, `RULES.toon`, `KNOWLEDGE.toon`, `MEMORY.toon`, `TASKS.toon`), one `=== <file> ===` section each; rendered by `agents_bootstrap.py --role`. |
 | `templates/where-were-we-brief.md` | Path B3: the returning brief printed in chat and saved to the report. |
 | `templates/context-cache.md` | End of a run: `state/context.md` with HEAD SHA and 10-line summary. |
 
@@ -213,8 +208,8 @@ Stdlib Python in `scripts/`. Each supports `--json` (with a `status` field) and 
 
 | Script | Use when |
 | --- | --- |
-| `scripts/agents_bootstrap.py` | Path A: create the missing `.agents/` folders (`--write`). |
 | `scripts/first_time_detect.py` | Step 0: decide first-time vs returning and whether the cache is fresh. |
-| `scripts/continuity_scan.py` | Path B1: dirty file count, open TASKS items and unlinked plan files. |
-| `scripts/role_stub.py` | Path A: create the five role files for a new role (`--write`, never overwrites). |
+| `scripts/agents_bootstrap.py` | Path A: create the missing `.agents/` folders; with `--role NN_name` also the five role files (`--write`, never overwrites). |
 | `scripts/ai_config_audit.py` | Path A: audit AGENTS.md / CLAUDE.md / settings for size, local skills dir, secrets. |
+| `scripts/continuity_scan.py` | Path B1: dirty file count, open TASKS items and unlinked plan files. |
+| `scripts/_toon.py` | Vendored copy of the kit's TOON codec (`tools/_toon.py`); keep identical, do not edit here. |

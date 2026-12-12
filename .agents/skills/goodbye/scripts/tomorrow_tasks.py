@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Draft up to 5 evidence-backed tasks for tomorrow from repo state.
+"""Draft up to 5 evidence-backed tasks for tomorrow, or (--summary) the session's "Latest work" block.
 
-Sources, in order: open/doing rows of TASKS.toon files, TODO/FIXME markers in
-files changed or untracked in git, and dirty-tree leftovers. Each task carries
-its evidence (file:line). Fewer than 5 is fine; nothing is invented. Output is
-a suggestion only; --write FILE saves it as Markdown.
+Tasks (default): open/doing rows of TASKS.toon files, then TODO/FIXME markers in
+files changed or untracked in git. Each task carries its evidence (file:line).
+Fewer than 5 is fine; nothing is invented. Output is a suggestion only.
+Summary (--summary [--since midnight]): git log --since plus git status, printed
+as a short Markdown block (`HEAD: <sha>`, Latest work, Open / awaiting decision)
+for the continuity cache and the hand-off.
+--write FILE saves the Markdown of either mode. Read-only otherwise.
 """
 import argparse
 import glob
@@ -37,8 +40,31 @@ def _toon():
 
 
 def add_args(p):
-    p.add_argument("--root", default=".")
+    p.add_argument("--root", "--repo", dest="root", default=".")
     p.add_argument("--write", metavar="FILE")
+    p.add_argument("--summary", action="store_true", help="print the session 'Latest work' block instead of tasks")
+    p.add_argument("--since", default="midnight", help="git --since value for --summary")
+
+
+def git(repo, *args):
+    out = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    return out.returncode, out.stdout.strip()
+
+
+def summarize(repo, since):
+    code, head = git(repo, "rev-parse", "--short", "HEAD")
+    if code != 0:
+        return None
+    _, log = git(repo, "log", f"--since={since}", "--pretty=%h %s")
+    _, dirty = git(repo, "status", "--porcelain")
+    commits = [l for l in log.splitlines() if l.strip()]
+    lines = ["## Latest work", *(f"- {c}" for c in commits[:5])] if commits else \
+        ["## Latest work", "- no commits in this window"]
+    open_items = len([l for l in dirty.splitlines() if l.strip()])
+    lines += ["## Open / awaiting decision",
+              f"- {open_items} uncommitted file(s)" if open_items else "- none"]
+    return {"head": head, "commits": len(commits), "uncommitted": open_items,
+            "markdown": f"HEAD: {head}\n" + "\n".join(lines) + "\n"}
 
 
 def collect(root):
@@ -75,6 +101,15 @@ def collect(root):
 
 
 def run(a):
+    if getattr(a, "summary", False):
+        res = summarize(a.root, a.since)
+        if res is None:
+            return {"status": "fail", "error": "not a git repo or no commits"}
+        if a.write:
+            with open(a.write, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(res["markdown"])
+        res["status"] = "warn" if res["uncommitted"] else "ok"
+        return res
     tasks = collect(a.root)
     md = "# Tasks for tomorrow\n\n" + "\n".join(
         f"{i}. {t['what']} (evidence: `{t['evidence']}`)" for i, t in enumerate(tasks, 1)) + "\n"
@@ -92,8 +127,13 @@ def selftest():
         with open(os.path.join(tmp, "code.py"), "w", encoding="utf-8") as fh:
             fh.write("x = 1\n# TODO: handle errors\n")
         tasks = collect(tmp)
-    okay = len(tasks) == 2 and tasks[0]["what"] == "ship docs" and tasks[1]["evidence"] == "code.py:2"
-    return {"status": "ok" if okay else "fail", "check": "TASKS item + TODO marker"}
+        subprocess.run(["git", "-C", tmp, "add", "code.py"], check=True)
+        subprocess.run(["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t.t",
+                        "commit", "-q", "-m", "feat: first"], check=True)
+        summ = summarize(tmp, "1 day ago")
+    okay = len(tasks) == 2 and tasks[0]["what"] == "ship docs" and tasks[1]["evidence"] == "code.py:2" \
+        and summ and summ["commits"] == 1 and "feat: first" in summ["markdown"]
+    return {"status": "ok" if okay else "fail", "check": "TASKS item + TODO marker + session summary"}
 
 
 def _emit(res, as_json):

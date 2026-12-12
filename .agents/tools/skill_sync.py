@@ -33,8 +33,9 @@ import shutil
 import sys
 from pathlib import Path
 
-CANONICAL_SKILLS = ("plan-loop", "welcome", "goodbye", "sup", "content-loop", "videogen", "audiogen",
-                    "search-audit", "diagram-design", "artifact-build", "ui-optimization")
+CANONICAL_SKILLS = ("plan-loop", "welcome", "goodbye", "sup", "content-loop", "search-audit",
+                    "site-check-up", "ui-optimization", "artifact-gen", "diagram-gen", "image-gen",
+                    "video-gen", "audio-gen", "video-edit", "ops-triage")
 SKIP_PARTS = {"outputs", "state", "__pycache__", ".pytest_cache", "node_modules"}
 REPO = Path(__file__).resolve().parents[1]
 

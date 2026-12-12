@@ -20,3 +20,9 @@ __pycache__/
 .env.local
 .DS_Store
 Thumbs.db
+
+# skill outputs and state (dotagents 0.3.0)
+/.agents/skills/*/outputs/*
+/.agents/skills/*/state/*
+!/.agents/skills/*/outputs/.gitkeep
+!/.agents/skills/*/state/.gitkeep

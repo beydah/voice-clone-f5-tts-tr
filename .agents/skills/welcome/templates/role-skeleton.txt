@@ -1,0 +1,60 @@
+# Role skeleton. Each `=== <file> ===` line starts one file of `.agents/roles/{{ROLE}}/`.
+# Rendered by scripts/agents_bootstrap.py --role; {{ROLE}} and {{DATE}} are filled in.
+=== AGENT.md ===
+# {{ROLE}}
+
+## Mission
+<one sentence: what this role owns and why it exists>
+
+## Scope
+- In scope: <areas, folders, products>
+- Out of scope: <what to hand to other roles>
+
+## Operating mode
+- Read first: RULES.toon, TASKS.toon, last 10 entries of MEMORY.toon
+- Prefer evidence (commands, files) over memory; mark unverified claims
+- Ask before: pushing, external writes, deleting data
+
+## Inputs and outputs
+| Input | Where it lives |
+|-------|----------------|
+| | |
+
+| Output | Where it goes |
+|--------|---------------|
+| | |
+
+## Definition of good work
+- <observable quality bar>
+=== RULES.toon ===
+# RULES - {{ROLE}}. One row per rule; append new user rules with today's date and follow them.
+role: {{ROLE}}
+file: rules
+note: New user rules are appended with the date and apply immediately.
+rules[4]{id,added,rule}:
+  R01,{{DATE}},"Stage files by name; never `git add -A`."
+  R02,{{DATE}},"Never write secrets, tokens or passwords into reports, logs or commits."
+  R03,{{DATE}},"Keep `MEMORY.toon` append-only; existing entries are never rewritten."
+  R04,{{DATE}},<role-specific rule>
+=== KNOWLEDGE.toon ===
+# KNOWLEDGE - {{ROLE}}. Stable facts; date `updated` when a fact may go stale. No secrets.
+role: {{ROLE}}
+file: knowledge
+to_fill[3]: Products and owners,Release process and environments,Glossary of project terms
+facts[1]{topic,fact,updated}:
+  conventions,Link to files instead of copying large content.,{{DATE}}
+=== MEMORY.toon ===
+# MEMORY - {{ROLE}}. Append-only: add rows at the end (skills/goodbye/scripts/memory_append.py).
+role: {{ROLE}}
+file: memory
+rule: "Append-only: add entries at the end; never edit or delete existing ones."
+entries[1]{date,title,fact,why,follow_up}:
+  {{DATE}},role created,Role folder created from the dotagents kit.,"Give this role persistent rules, knowledge, memory and tasks.",Run `/welcome {{ROLE}}` to fill KNOWLEDGE.toon.
+=== TASKS.toon ===
+# TASKS - {{ROLE}}. status: open | doing | done | dropped; done_at is YYYY-MM-DD or "".
+role: {{ROLE}}
+file: tasks
+statuses[4]: open,doing,done,dropped
+tasks[2]{id,status,title,done_at}:
+  T01,open,<task> - done when <observable criterion>,""
+  T02,done,Role folder created,{{DATE}}

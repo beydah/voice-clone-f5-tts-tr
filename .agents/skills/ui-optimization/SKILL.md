@@ -23,8 +23,8 @@ ui-optimization/
   references/     exactly 5 files: ui-libraries.md (8 libraries + decision matrix), critique-and-audit.md,
                   design-foundations.md, motion-and-interaction.md, accessibility-and-states.md
                   (each command playbook and each no-subagent "Degraded role" is a section anchor)
-  scripts/        bundled design engine launcher (`impeccable`, `impeccable.cmd`), VERSION, engine-checksums.txt, and engine/ (browser scripts, font data, command metadata)
-  templates/      codex-agents/ (Codex sub-agent definitions *.toml + openai.yaml), library-selection-report.md,
+  scripts/        bundled design engine launcher (`impeccable`, `impeccable.cmd`), VERSION, engine-checksums.txt, and engine/ (browser scripts, font data, command metadata); vendored upstream engine kept as-is, the documented exception to the 5-files-per-folder limit
+  templates/      codex-agents.txt (bundle of the Codex sub-agent definitions ui_optimization_*.toml + openai.yaml, one `=== <file> ===` section each), library-selection-report.md,
                   design-tokens.json, DESIGN.md (skeleton), ui-review-report.md
   outputs/        run reports (library selection, critique/audit results)
   state/          cross-run state (last selection, detected stack)
@@ -40,8 +40,8 @@ If `LOCAL.md` exists next to this `SKILL.md`, or at `.agents/skills/ui-optimizat
 
 | Harness | Skill location | Invocation | Sub-agents |
 |---|---|---|---|
-| Claude Code | `~/.claude/skills/ui-optimization/` or repo `.agents/skills/ui-optimization/` | `/ui-optimization <command>` | Agent tool; Claude-side reviewers get their prompts from `templates/codex-agents/*.toml` `developer_instructions` |
-| Codex | `~/.codex/skills/ui-optimization/` or `~/.agents/skills/` | `$ui-optimization <command>` | copy `templates/codex-agents/*.toml` into `~/.codex/agents/` (or the project `.codex/agents/`); Codex reads `name`, `description`, `model_reasoning_effort`, `developer_instructions`. `openai.yaml` supplies the display name and default prompt for the skill picker |
+| Claude Code | `~/.claude/skills/ui-optimization/` or repo `.agents/skills/ui-optimization/` | `/ui-optimization <command>` | Agent tool; Claude-side reviewers get their prompts from the `developer_instructions` of the matching section in `templates/codex-agents.txt` |
+| Codex | `~/.codex/skills/ui-optimization/` or `~/.agents/skills/` | `$ui-optimization <command>` | save each `ui_optimization_*.toml` section of `templates/codex-agents.txt` as its own file in `~/.codex/agents/` (or the project `.codex/agents/`); Codex reads `name`, `description`, `model_reasoning_effort`, `developer_instructions`; its `openai.yaml` section supplies the display name and default prompt for the skill picker |
 | Antigravity / Gemini | `~/.gemini/antigravity/skills/ui-optimization/` or repo `.agents/skills/` | natural-language trigger or `/ui-optimization` | use the same toml instructions as the sub-agent prompt |
 
 No sub-agent tool available: use the matching "Degraded role" section (`#degraded-<role>` in the references files: finish-reviewer and manual-edit-applier in critique-and-audit.md, documenter and asset-producer in design-foundations.md, motion-reviewer in motion-and-interaction.md) and do the role inline.

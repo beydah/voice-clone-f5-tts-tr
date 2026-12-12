@@ -305,5 +305,5 @@ Stdlib Python in `scripts/`. Each supports `--json` (with a `status` field) and 
 | `scripts/memory_append.py` | Step 1: append a dated entry to `MEMORY.toon` (`--write`); refuses secrets. |
 | `scripts/docs_link_check.py` | Step 1: find broken relative links in Markdown docs. |
 | `scripts/uncommitted_scan.py` | Step 5: list uncommitted files per repo, flag risky ones, give a by-name staging list. |
-| `scripts/session_summary.py` | Step 4b: build the `Latest work` block for the continuity cache. |
-| `scripts/tomorrow_tasks.py` | Step 4: draft tasks from open TASKS items and TODO/FIXME markers. |
+| `scripts/tomorrow_tasks.py` | Step 4: draft tasks from open TASKS items and TODO/FIXME markers; `--summary [--since midnight]` (Step 4b) prints the `Latest work` block for the continuity cache. |
+| `scripts/_toon.py` | Vendored copy of the kit's TOON codec (`tools/_toon.py`); keep identical, do not edit here. |

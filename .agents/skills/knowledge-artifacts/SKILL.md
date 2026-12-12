@@ -6,7 +6,7 @@ description: Turn authorized notes and source material into structured summaries
 # Knowledge artifacts
 
 Select [notes and documents](references/knowledge.md), [HTML, diagrams and learning](references/artifacts.md), or the private [personal reflection mode](references/personal-reflection.md) for the requested output.
-The [standalone HTML template](assets/standalone.html) is offline and unbranded.
+The [standalone HTML template](templates/standalone.html) is offline and unbranded.
 
 1. Identify audience, authorized input and the output's canonical owner.
 2. Preserve originals; distinguish source facts, explicit decisions, actions and

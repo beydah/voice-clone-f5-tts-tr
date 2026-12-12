@@ -282,7 +282,7 @@ Packer.toBuffer(doc).then(buffer => {
 
 ### Validate (if the docx skill's validator is available in this environment)
 
-If a `docx` skill with a `scripts/office/validate.py` validator is installed, run it against the generated file and fix/regenerate on failure. If no such validator is available in this environment, skip this step — it is a nice-to-have, not a hard requirement.
+If a `docx` skill with an `office/validate.py` validator in its scripts folder is installed, run it against the generated file and fix/regenerate on failure. If no such validator is available in this environment, skip this step — it is a nice-to-have, not a hard requirement.
 
 ### Convert to PDF
 
