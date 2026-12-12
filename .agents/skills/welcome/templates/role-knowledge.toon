@@ -1,0 +1,6 @@
+# KNOWLEDGE - {{ROLE}}. Stable facts; date `updated` when a fact may go stale. No secrets.
+role: {{ROLE}}
+file: knowledge
+to_fill[3]: Products and owners,Release process and environments,Glossary of project terms
+facts[1]{topic,fact,updated}:
+  conventions,Link to files instead of copying large content.,{{DATE}}

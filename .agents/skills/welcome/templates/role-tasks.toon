@@ -1,0 +1,7 @@
+# TASKS - {{ROLE}}. status: open | doing | done | dropped; done_at is YYYY-MM-DD or "".
+role: {{ROLE}}
+file: tasks
+statuses[4]: open,doing,done,dropped
+tasks[2]{id,status,title,done_at}:
+  T01,open,<task> - done when <observable criterion>,""
+  T02,done,Role folder created,{{DATE}}

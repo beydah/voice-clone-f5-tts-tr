@@ -1,0 +1,6 @@
+# MEMORY - {{ROLE}}. Append-only: add rows at the end (skills/goodbye/scripts/memory_append.py).
+role: {{ROLE}}
+file: memory
+rule: "Append-only: add entries at the end; never edit or delete existing ones."
+entries[1]{date,title,fact,why,follow_up}:
+  {{DATE}},role created,Role folder created from the dotagents kit.,"Give this role persistent rules, knowledge, memory and tasks.",Run `/welcome {{ROLE}}` to fill KNOWLEDGE.toon.

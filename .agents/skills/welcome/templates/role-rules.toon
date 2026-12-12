@@ -1,0 +1,9 @@
+# RULES - {{ROLE}}. One row per rule; append new user rules with today's date and follow them.
+role: {{ROLE}}
+file: rules
+note: New user rules are appended with the date and apply immediately.
+rules[4]{id,added,rule}:
+  R01,{{DATE}},"Stage files by name; never `git add -A`."
+  R02,{{DATE}},"Never write secrets, tokens or passwords into reports, logs or commits."
+  R03,{{DATE}},"Keep `MEMORY.toon` append-only; existing entries are never rewritten."
+  R04,{{DATE}},<role-specific rule>

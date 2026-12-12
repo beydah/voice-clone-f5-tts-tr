@@ -1,0 +1,3 @@
+# Codex sub-agent templates
+
+`ui_optimization_*.toml` define the reviewer/producer sub-agents the playbooks delegate to (finish reviewer, motion reviewer, documenter, asset producer, manual-edit applier). Codex: copy them to `~/.codex/agents/` (or the project's `.codex/agents/`); Codex reads `name`, `description`, `model_reasoning_effort` and `developer_instructions`. `openai.yaml` holds the skill's display name and default prompt for the Codex skill picker (copy it to `agents/openai.yaml` next to SKILL.md if your Codex version requires that location). Claude Code / Gemini: pass the toml `developer_instructions` as the sub-agent prompt. No sub-agents: use the "Degraded role" sections (`#degraded-<role>`) in the `references/*.md` files.

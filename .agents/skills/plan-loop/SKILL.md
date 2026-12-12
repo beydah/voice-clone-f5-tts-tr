@@ -1,387 +1,384 @@
 ---
 name: plan-loop
 description: >
-  Görev veya özellik listesi verildiğinde 7 aşamalı hazırlık ve uygulama
-  döngüsü çalıştırır: rol dökümanlarının iyileştirilmesi, 5 internet
-  araştırması, 5 skill seçimi/oluşturma, 5 python tool seçimi/oluşturma,
-  5 test seçimi/oluşturma, 5 açıklayıcı soruyla bir implementation plan
-  planı üretimi (Codex'in etkin planlama ve soru arayüzüyle uyumlu)
-  ve onay sonrası uygun olduğunda en fazla 5 alt-agent'a
-  kademeli model delegasyonu (görev tipine göre mevcut Codex modelleri) +
-  koordinatör tarafından doğrulama. Bu skill'i çalıştıran
-  model koordinasyonu yönetir. Kullanıcı $plan-loop çağırdığında veya
-  bu planlama akışını açıkça istediğinde tetiklenir. Tüm çıktılar
-  hedef deponun belgelenmiş ve yok sayılan plan çıktısı konumuna yazılır.
-  `.agents/` yapısı yoksa klasör kurmak yerine planı sohbete verir.
+  Seven-stage preparation and execution loop for a task or feature list: improve
+  the role docs, run 5 web searches, pick or create 5 skills / 5 python tools /
+  5 tests, ask 5 clarifying questions, write one implementation-plan file, then
+  (after approval) delegate to at most 5 sub-agents on a model ladder and verify
+  their output yourself. Provider-agnostic: never uses Claude Code Plan Mode,
+  Codex plan mode or Antigravity's plan-approval flow. The model running it is
+  the MANAGER, not the implementer. Triggers when the user appends "/plan-loop"
+  to a message, or asks to "plan this out" or "prepare and plan these tasks". Outputs go to `.agents/skills/plan-loop/outputs/`. Not tied to
+  project-specific tools; bootstraps `.agents/` if missing.
 ---
 
-# $plan-loop — Görev Hazırlık ve Planlama Döngüsü
+# /plan-loop — Task Preparation and Planning Loop
 
-Kullanıcı bir görev listesi, özellik isteği veya hedef paylaştıktan sonra
-`$plan-loop` dediğinde bu skill devreye girer. Yedi aşamayı sırayla uygular
-ve sonunda kararları içeren bir uygulama planını Codex'in etkin arayüzünde
-gözden geçirmeye sunar. Hedef süre **25-30 dakika**.
+When the user shares a task list, feature request or goal and says `/plan-loop`,
+run the stages below in order, write one plain-markdown implementation plan,
+and present it in chat for approval. Target time: **25-30 minutes**.
 
-**Codex akışı:** Etkin işbirliği modu ve sistem yönergeleri bu skill'in
-üzerindedir; skill kendi başına Plan modunu açamaz veya değiştiremez. Etkin
-Plan modunda yalnız salt okunur hazırlık yap ve kararlar tamamlandığında planı
-ortamın gerektirdiği `<proposed_plan>` biçiminde sun; dosya yazma veya uygulama
-yapma. Diğer modlarda oturumun desteklediği yerleşik plan aracını veya
-görüntüsünü kullan; yoksa gözden geçirilebilir planı sohbette göster ve bunu
-yerleşik plan dosyası olarak adlandırma. Kullanıcı özellikle plan dosyası
-isterse, etkin mod ve dosya yetkileri izin verdiğinde ayrıca yerel kopya yaz.
-Soruları uygun soru aracıyla sor; yanıtları beklerken bunlara bağlı olmayan
-hazırlığa devam et. Uygulamada oturumda zaten verilmiş yetkiyi değerlendir;
-zaman geçmesini yanıt veya onay sayma.
+**Provider-agnostic rule.** The skill behaves the same in every agent harness.
+Do **not** call `EnterPlanMode` / `ExitPlanMode`, Codex's plan mode, or
+Antigravity's plan-approval flow; they are provider-specific and cost extra
+tokens and latency for no benefit here. Follow the `implementation_plan.md`
+pattern instead: write a plain file, summarise it in chat, and ask "shall I
+implement this plan?" with the harness's ask tool (see Harness compatibility).
 
-## Öncelik notu
+## Harness compatibility
 
-Çalışılan projenin kendi tam `.agents/skills/plan-loop/SKILL.md` dosyası ayrı
-bir akış tanımlıyorsa, o proje-özel akış bu genel akıştan **daha spesifiktir
-ve önceliklidir**.
+| Harness | Ask tool | Sub-agents / model ladder |
+| --- | --- | --- |
+| Claude Code | `AskUserQuestion` (max 4 questions per call) | `Agent` tool with `model`: `haiku` / `sonnet` / `opus` |
+| Codex | its ask-question tool (or plain chat question if none) | `sol` / `terra` / `luna` |
+| Antigravity / Gemini | its ask tool (or plain chat question) | `flash_lite` / `flash` / `pro` |
 
-Self ve ürünlerdeki bilinçli skill farkları ve eşitleme ölçütleri için
-[ürün varyantları](references/product-variants.md) rehberini kullan.
+If the harness has no ask tool, ask in chat and wait for the reply.
 
-**Depoya özel ek:** bu skill klasöründe `LOCAL.md` varsa onu da oku; çakışmada
-LOCAL.md önceliklidir. (Kanonik `SKILL.md` ve `references/` her depoya aynen
-kopyalanır; depoya özgü kurallar — rol/plan konumu, canlı sunucu kuralları
-gibi — yalnız `LOCAL.md`'ye yazılır.)
+## Global install
+
+Check whether this skill exists in the current harness's global skill dir:
+`~/.claude/skills/` (Claude Code), `~/.codex/skills/` (Codex),
+`~/.gemini/antigravity/skills/` (Antigravity/Gemini), `~/.agents/skills/`
+(generic). If it is missing, copy `.agents/skills/plan-loop/` (SKILL.md and
+`references/`, never `outputs/` or `state/`) from the repo into that dir, or
+run `python .agents/tools/skill_sync.py --install-global` if the tool supports
+it. Mention the install in one line.
+
+## Precedence and LOCAL.md
+
+If the project has its own full `.agents/skills/plan-loop/SKILL.md` defining a
+different flow, that project-specific flow is **more specific and wins**.
+
+If `.agents/skills/plan-loop/LOCAL.md` exists, read it too; on conflict LOCAL.md
+wins. The canonical `SKILL.md` and `references/` are copied verbatim into every
+repo; repo-specific rules (role/plan locations, live-server rules) live only in
+`LOCAL.md`.
 
 ---
 
-## Bütçe sınırları (bunları aşma)
+## Budgets (do not exceed)
 
-Hedef süre **25-30 dakika**. Bu, skill ailesinin en uzun turudur ama yine
-de sınırlıdır — yedi aşama, tur başına tek geçiş demektir.
+The longest tour in the skill family, but still bounded: one pass per stage.
 
-| Aşama | Sınır |
+| Stage | Limit |
 | --- | --- |
-| 1. Rol dökümanları | En fazla **5-8 düzeltme**; fazlası plan dosyasının "Açık Notlar"ına. |
-| 2. Araştırma | 5 arama, arama başına en fazla 2 kaynak. Derin okuma yok. |
-| 3-5. Skill/tool/test | Envanter okuması hedefli; her katman için tek geçiş. |
-| 6. Sorular + plan | 5 soru tek turda (araç 4 alıyorsa iki turda), sonra tek plan dosyası. |
-| 7. Delegasyon | En fazla 5 alt-agent; model görev tipine göre seçilir (`references/delegation-model.md`). |
-| Yeni dosya | Toplam 15 (5+5+5); aşılıyorsa kullanıcı onayı. |
+| 1. Role docs | At most **5-8 fixes**; the rest go to the plan's "Open Notes". |
+| 2. Research | 5 searches, at most 2 sources per search. No deep reading. |
+| 3-5. Skill/tool/test | Targeted inventory reads; one pass per layer. |
+| 6. Questions + plan | 5 questions in one round (two rounds if the tool takes 4), then one plan file. |
+| 7. Delegation | At most **5** sub-agents; model by task type (`references/delegation-model.md`). |
+| New files | 15 total (5+5+5); more needs user approval. |
 
-Bir aşamada kanıt hızlı çıkmıyorsa o aşamayı eksik bırakıp plan dosyasına
-"doğrulanmalı" notu düş — turu uzatma.
+If evidence for a stage does not come quickly, leave it incomplete, add a
+"needs verification" note to the plan, and move on.
 
-Kardeş skill'lerin tavanları: `$sup` 5-10 dk, `$goodbye` 15-20 dk,
-`$plan-loop` 25-30 dk.
+Sibling ceilings: `/sup` 5-10 min, `/goodbye` 15-20 min, `/plan-loop` 25-30 min.
 
 ---
 
-## Aktif rolün seçimi
+## Choosing the active role
 
-Bu skill'in bütün çıktıları **bir role** aittir. Aşama 0'dan önce aktif rolü
-belirle:
+All outputs belong to **one role**. Before Stage 0:
 
-1. Kullanıcı bir rol adı verdiyse (ör. "product manager olarak", "otomasyon
-   rolüyle") onu kullan.
-2. Vermediyse `.agents/roles/` altındaki rollerin `AGENT.md` dosyalarını
-   okuyup görevin kapsamına en yakın olanı seç ve **seçimi tek cümleyle
-   gerekçelendir**.
-3. Hâlâ belirsizse `01_product-manager` varsayılanına düş (bu rol yoksa en
-   düşük numaralı rol; rol klasörü hiç yoksa Durma koşullarına bak).
+1. If the user named a role ("as product manager"), use it.
+2. Otherwise read the `AGENT.md` files under `.agents/roles/`, pick the closest
+   to the task, and justify the pick in one sentence.
+3. Still unclear: default to `01_product-manager` (else the lowest-numbered
+   role; if there is no roles folder, see Stop conditions).
 
-Seçilen rolü `$ROL` olarak kullan (ör. `01_product-manager`). Bir tur boyunca rol
-değişmez. Self çalışma alanında kök `AGENTS.md` rol ve yönerge seçimini
-yönetir; yalnız ilgili rolün gerekli dosyalarını oku.
+Call it `$ROLE` (e.g. `01_product-manager`). It does not change during a run.
 
-## Çıktı konumları
+## Output locations
 
-Bu skill çıktılarını yalnız hedefin belgelenmiş ve yok sayılan `.agents/` çıktı konumuna, ortam kuralları ve görev yetkisi izin verdiğinde yazar. Konum yoksa planı sohbette sunar. Bu, ekibin standart konvansiyonudur; `.cursor/`, Copilot
-talimatları gibi başka araçlara özel yapılar bu skille alakasızdır.
+Everything is written under the project's `.agents/` (bootstrapped in Stage 0).
+Tool-specific folders such as `.cursor/` or Copilot instructions are unrelated.
 
-| Çıktı | Yol |
+| Output | Path |
 | --- | --- |
-| Araştırma notları | `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.md` |
-| Implementation plan | `.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<konu>.md` |
-| Oluşturulan skill'ler | `.agents/skills/<skill-adi>/SKILL.md` |
-| Oluşturulan tool'lar | `.agents/tools/<tool_adi>.py` |
-| Oluşturulan test'ler | `.agents/tests/test_<konu>.py` |
+| Research notes | `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.md` |
+| Implementation plan | `.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.md` |
+| Created skills | `.agents/skills/<skill-name>/SKILL.md` |
+| Created tools | `.agents/tools/<tool_name>.py` |
+| Created tests | `.agents/tests/test_<topic>.py` |
 
-**Skill çıktıları kendi skill klasöründe durur.** Her skill ürettiği plan,
-rapor ve durum dosyasını `.agents/skills/<skill>/<kategori>/` altında tutar
-(`outputs/` = plan/rapor/araştırma, `state/` = durum; örn. `plan-loop/outputs/`,
-`welcome/outputs/`). Kategori klasörünün adı her zaman çoğuldur (`outputs/`,
-`output/` değil). Böylece bir skill'i taşımak veya
-kaldırmak çıktısını da beraberinde götürür.
+Each skill keeps its plans, reports and state in its own folder:
+`.agents/skills/<skill>/outputs/` (plans, reports, research) and `state/`
+(status). Category folder names are always plural (`outputs/`, never
+`output/`), so moving or removing a skill takes its outputs with it.
+The legacy central folder `.agents/auto/` (if present) is abandoned: write
+nothing new there.
 
-**Eski merkezi çıktı klasörü (`.agents/auto/`, varsa) terk edilmiştir.**
-Yeni yazma yapılmaz; içeriği `plan-loop/outputs/` altına taşınmıştır.
+## Folders and naming
 
-## Klasörleme ve isimlendirme
-
-Bu skill'in ürettiği her yol `references/naming-standards.md` içindeki
-kurallara uyar — yeni bir dosya/klasör açmadan **önce o dosyayı oku**.
-
-Özet: rol klasörü `NN_kebab-case`, tool `snake_case.py`, test
-`test_snake_case.py`, skill `kebab-case/`, tarihler ISO 8601. Dosya adlarında
-boşluk, Türkçe karakter ve büyük harf yok.
-
-Mevcut bir dosya bu kurallara uymuyorsa **bu skill onu yeniden adlandırmaz**
-(kırık referans riski) — yalnız implementation plan'a bir not düşer.
+Every path this skill produces follows `references/naming-standards.md`; read
+it **before** creating a new file or folder. In short: role folder
+`NN_kebab-case`, tool `snake_case.py`, test `test_snake_case.py`, skill
+`kebab-case/`, dates ISO 8601 (`YYYY-MM-DD`), no spaces, accents or capitals in
+file names. Do not rename existing non-conforming files (broken-reference
+risk); just note them in the plan.
 
 ---
 
-## Aşama 0 — Hedef düzenini doğrula
+## Stage 0 — `.agents/` bootstrap
 
-Hedefin mevcut `AGENTS.md`, `README.md` ve `.agents/` yapısını oku. Missing
-`.agents/` yapısı veya tool/skill/test envanteri bir bulgudur; bu plan akışı
-kendi başına klasör, README, rol, test veya araç oluşturmaz. Planı kaydetmek
-için hedef belgelenmiş bir ignored plan-output konumu sağlıyorsa onu kullan;
-yoksa planı sohbette sun. Var olan yerel çıktıları asla üzerine yazma.
+```bash
+test -d .agents && echo exists || echo missing
+```
 
-## Aşama 1 — İlgili rol dökümanlarını incele
+**Missing:** create `.agents/skills/`, `.agents/tools/`, `.agents/tests/`,
+`.agents/skills/plan-loop/outputs/`, plus a short `.agents/README.md`
+explaining each folder in one paragraph (skill = `SKILL.md` with
+`name`/`description` frontmatter; tool = Python + `argparse --json` + mandatory
+`status` field; test = pytest + `@pytest.mark.static`/`live`;
+`skills/<skill>/outputs/` = that skill's plans, reports and research). Never
+rewrite this README later; projects may extend it.
 
-Yalnızca hedefin rol yönergelerini ve bu işe doğrudan değen KNOWLEDGE/TASKS
-bölümlerini oku. Özel `MEMORY.md` dosyasını yalnızca açıkça istenen devamlılık
-bağlamı için oku. Çelişki veya doğrulanabilir eskimeyi raporla ve gerekliyse
-plana öneri olarak yaz; hazırlık sırasında rol dosyalarını değiştirme.
+**Present:** touch nothing except creating `.agents/skills/plan-loop/outputs/`
+if absent. Go to Stage 1.
 
-## Aşama 2 — Araştırma (5 arama)
+---
 
-`$GÖREV`'i analiz et ve **tam 5** farklı web araması yap. Her arama farklı
-bir açıdan bakmalı:
+## Stage 1 — Improve the role docs
 
-1. **Konu araştırması** — Görevin ana konusu, kavramı veya teknolojisi
-   hakkında güncel en iyi uygulamalar ve dokümantasyon.
-2. **Rakip / alternatif araştırması** — Aynı sorunu çözen açık kaynak
-   projeler, rakip ürünler veya alternatif yaklaşımlar.
-3. **Çözüm / uygulama araştırması** — Benzer problemi çözmüş gerçek
-   implementasyon örnekleri, blog yazıları veya tartışmalar.
-4. **Tuzak / başarısızlık araştırması** — Bu yaklaşımın bilinen sorunları,
-   anti-pattern'leri, geri alınmış kararları veya "keşke bilseydik"
-   yazıları.
-5. **Doğrulama / ölçüm araştırması** — Sonucun doğru olduğu nasıl
-   ölçülür: test stratejisi, metrik, denetim aracı veya kabul kriteri.
+**At the start of every run**, read and improve everything under
+`.agents/roles/$ROLE/`. This stage is never skipped: later stages take their
+context from it.
 
-### Araştırma formatı
+Typical files (read if present; do not invent files, create only what is
+genuinely missing and needed):
 
-Her arama için şunu kaydet:
+| File | Check |
+| --- | --- |
+| `AGENT.md` | Role definition, limits and decision authority are current |
+| `KNOWLEDGE.toon` | Accumulated domain/technical knowledge is still true |
+| `MEMORY.toon` | Decision log (append-only); write any new decision |
+| `TASKS.toon` | Open/closed items reflect reality |
+| `PLAN.toon` (optional) | Current plan still valid; stale or finished sections move to `PLAN-archive.toon` in the same folder (if the repo uses it) |
+
+For each file check three things:
+
+1. **Factual accuracy** — any claim contradicting code, git history or live
+   state? Fix it.
+2. **Stale references** — deleted/renamed files, removed tools, roles that no
+   longer exist? Update.
+3. **Missing records** — a decision, task or fact from this run that should be
+   written? Add it (decision to `MEMORY.toon`, task to `TASKS.toon`, lasting
+   knowledge to `KNOWLEDGE.toon`).
+
+Constraints:
+
+- Unsure whether a claim is true: **do not change it**; add a "needs
+  verification" note to the plan.
+- Never rewrite dated history (old `MEMORY.toon` entries, archived plans).
+- This is not an audit: at most **5-8 concrete fixes**, then move on.
+
+Output format:
 
 ```markdown
-### Arama [1–5]: [arama sorgusu]
-- **Kaynak:** [URL]
-- **Özet:** 2–3 cümle bulgu
-- **Proje etkisi:** Bu bilgi görevimizi nasıl etkiler
+| File | Change | Reason |
+|------|--------|--------|
+| AGENT.md | [what changed / "untouched"] | [why] |
 ```
-
-Araştırma sonuçlarını `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.md`
-dosyasına yaz. Bu dosyaya yazma yetkisi ve uygun çıktı konumu varsa ekle; aynı gün birden fazla `$plan-loop`
-çalışırsa alt başlıkla ekle.
-
-### Kısıtlar
-
-- Araştırma sırasında proje dosyalarına yazma yapma (Aşama 0-1 zaten bitti).
-- Secret, API key veya credential bulursan kaydetme; yalnız riski bildir.
-- Araştırma sonuçlarını doğrudan kopyalama; kendi cümlelerinle özetle.
 
 ---
 
-## Aşama 3-5 — Skill / Tool / Test seçimi (her biri 5 slot)
+## Stage 2 — Web research (5 searches)
 
-`$GÖREV` ve Aşama 2 bulgularına göre üç katman belirlenir: **5 skill**,
-**5 python tool**, **5 test**. Her katman bir öncekinin çıktısına dayanır.
+Analyse `$TASK` and run **exactly 5** web searches, one per angle: topic,
+competitors/alternatives, solution/implementation, pitfalls/failures,
+validation/measurement. Read `references/research-playbook.md` before
+searching (query patterns, source-quality ladder, recording format).
 
-Her slot için karar ağacı aynı: **mevcut yeterli mi?** → seç ve gerekçelendir ·
-**mevcut var ama eksik mi?** → güncelleme öner (bu aşamada uygulama) ·
-**hiç yok mu?** → göreve gerekiyorsa oluşturmayı öner; planlama sırasında uygulama yapma.
+Write results to `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.md`
+(append-only; a second run the same day adds a sub-heading, not a new file).
 
-Önce mevcut envantere bak (`.agents/skills/*/SKILL.md` frontmatter'ları,
-`.agents/tools/*.py` docstring'leri, `.agents/tests/test_*.py`).
+Constraints: no writes to project files during research; never record secrets,
+API keys or credentials (report the risk only); summarise in your own words,
+never copy.
 
-**5 slot zorlama değildir.** Görevle ilgisiz bir skill/tool/test üretip sayı
-doldurmaktansa daha az slot doldur ve nedenini yaz. Kanıtsız üretim yasak.
+---
 
-**Yeni dosya oluşturacaksan** — sözleşme kuralları (frontmatter, argparse
-`--json`, zorunlu `status` alanı, pytest marker'ları, dosya yolları) için
-`references/creation-rules.md` oku. Yalnız seçim yapıyorsan gerek yok.
+## Stages 3-5 — Skill / tool / test selection (5 slots each)
 
-Çıktı formatı, her katman için:
+From `$TASK` and the Stage 2 findings choose **5 skills**, **5 python tools**
+and **5 tests**; each layer builds on the previous one.
+
+Decision tree per slot: **existing is enough?** pick it and say why ·
+**exists but incomplete?** propose an update (do not apply it now; note it in
+the plan) · **nothing exists?** create it.
+
+Inventory first: `.agents/skills/*/SKILL.md` frontmatter,
+`.agents/tools/*.py` docstrings, `.agents/tests/test_*.py`. The project's
+inventory is the single source; never add a local skill that duplicates a
+global one.
+
+**Five slots is not a quota.** If fewer things are genuinely relevant, fill
+fewer and say why. Unevidenced creation is forbidden.
+
+Before **creating** anything, read `references/creation-rules.md` (frontmatter,
+argparse `--json`, mandatory `status` field, pytest markers, paths). Not needed
+for selection only.
+
+Output per layer:
 
 ```markdown
-| # | Ad | Durum | Gerekçe |
-|---|----|-------|---------|
-| 1–5 | ... | Mevcut / Güncellenecek / Yeni | ... |
+| # | Name | Status | Reason |
+|---|------|--------|--------|
+| 1-5 | ... | Existing / Update / New | ... |
 ```
 
 ---
 
-## Aşama 6 — 5 Soru + Implementation Plan Dosyası
+## Stage 6 — 5 questions + implementation plan
 
-### Sorular
+### Questions
 
-Önceki aşamalardaki tüm bulguları değerlendir ve kullanıcıya **tam 5**
-açıklayıcı soru sor. Sorular şunları hedeflemeli:
+Weigh everything so far and ask the user **exactly 5** clarifying questions:
 
-1. **Kapsam netleştirme** — Görevin sınırlarını daraltacak veya
-   genişletecek bir belirsizlik.
-2. **Tasarım kararı** — Birden fazla geçerli yaklaşım varsa tercih.
-3. **Öncelik / bağımlılık** — Sıralama, zaman veya başka görevlerle
-   ilişki.
-4. **Risk / geri alma** — Bir şey ters giderse kabul edilebilir sonuç ne;
-   geri alma stratejisi ne olmalı.
-5. **Done tanımı** — Bu iş hangi somut kanıtla "bitti" sayılacak.
+1. **Scope** — an ambiguity that would narrow or widen the task.
+2. **Design decision** — preference where several valid approaches exist.
+3. **Priority / dependency** — ordering, timing, relation to other work.
+4. **Risk / rollback** — what is an acceptable outcome if it goes wrong; rollback strategy.
+5. **Definition of done** — which concrete evidence makes this "finished".
 
-Soruları bu oturumdaki uygun yapılandırılmış soru aracıyla sor; araç tur
-başına sınır koyuyorsa uygun sayıda tura böl. Asenkron araç varsa soruları
-gönderdikten sonra yanıtlara bağlı olmayan araştırmayı sürdür. Yanıtı zorunlu
-olan kararlarda bekle; zaman geçmesi yanıt sayılmaz. Araç yoksa sohbetten sor.
+Use the ask tool (two rounds if it takes at most 4 questions per call; never
+cut questions). Wait for the answers.
 
-### Planı sun ve gerekirse kaydet
+### Write the plan file
 
-Kullanıcı yanıtından sonra, etkin Plan modu `<proposed_plan>` gerektiriyorsa
-planı o biçimde sun ve dosya yazma. Diğer modlarda, kullanıcı yerel plan dosyası
-istediğinde ve yazmaya izin verilen belgelenmiş bir çıktı konumu varsa
-`.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<konu>.md`
-dosyasına ayrıca planı yaz; yerel Markdown dosyasının Codex'in yerleşik plan
-görünümüyle aynı şey olduğunu iddia etme. Şu
-bölümleri içermeli:
+After the answers, write
+`.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.md`
+(same spirit as Antigravity's `implementation_plan.md`: a plain file, no special
+tool mode). Read `references/plan-template.md` for the full section list
+(Role, Role Doc Updates, Research Summary, Prepared Tooling, User Decisions,
+Proposed Changes, Delegation, Verification Plan with a live smoke test for any
+external path, Rollback, Open Notes) and a worked example. A monkeypatched test
+only proves chain logic; an empty live-smoke line means the work is not "done".
 
-```markdown
-# [Görev Başlığı]
+### Ask for approval
 
-## Rol
-$ROL — [seçim gerekçesi tek cümle]
-
-## Rol Dökümanı Güncellemeleri
-[Aşama 1'deki değişiklik tablosu]
-
-## Araştırma Özeti
-[Aşama 2'den 5 bulgunun özeti]
-
-## Hazırlanan Araçlar
-[Aşama 3–5'ten seçilen/oluşturulan skill, tool, test tabloları]
-
-## Kullanıcı Kararları
-[Aşama 6'daki 5 soruya verilen yanıtlar]
-
-## Proposed Changes
-[Dosya bazlı değişiklik planı — component gruplarına bölünmüş]
-
-## Verification Plan
-[Oluşturulan test ve tool'larla doğrulama adımları]
-- Canlı duman testi (iş dış sisteme — WordPress, REST, e-posta, CDN, sunucu —
-  giden yeni/değişen bir yol içeriyorsa): her yol için ≥1 gerçek çağrı +
-  beklenen çıktı + başarısızlıkta ne olacağı. Monkeypatch'li test yalnız
-  zincir mantığını kanıtlar; bu satır boş kalırsa iş "tamamlandı" sayılmaz.
-  Canlı sisteme dokunmak depo kurallarına (`LOCAL.md`/`RULES.md`) tabidir.
-
-## Açık Notlar
-[Doğrulanamayan iddialar, isimlendirme kuralına uymayan mevcut dosyalar]
-```
-
-### Onaya sun
-
-Planı göster; uygulama için henüz yetki verilmemişse açık onay bekle. Kullanıcı oturumda bu planı zaten onayladıysa tekrar onay isteme. Etkin ortamın planlama ve yazma sınırlarını izle.
+Show a short summary in chat and ask for approval with the ask tool ("Approve
+and implement" / "Request changes" / "Cancel"). Do not start implementing
+before approval. Never call `EnterPlanMode` / `ExitPlanMode`; this step runs
+purely on the skill's own file + question mechanism.
 
 ---
 
-## Aşama 7 — Uygulama delegasyonu (en fazla 5 alt-agent)
+## Stage 7 — Implementation delegation (at most 5 sub-agents)
 
-**Bu skill koordinasyon ve doğrulama rehberidir.** Büyük işler bağımsız
-parçalara ayrılabilir; Codex oturumunda alt-agent/delegation imkânı yoksa
-koordinatör işi doğrudan yürütür. Her durumda değişen dosyaları oku ve uygun
-kontrollerle sonucu doğrula.
+**The model running this skill is the manager, not the implementer.** The job
+reduces to: split the work into independent parts, give each part to the
+**cheapest model that can do it**, and verify every result **with a command you
+run yourself**. Full contract: `references/delegation-model.md`.
 
-İsteğe bağlı delegasyon kılavuzu: `references/delegation-model.md`.
+| Task type | Claude Code | Codex | Antigravity/Gemini | Effort |
+| --- | --- | --- | --- | --- |
+| Mechanical (moves, renames, counts) | `haiku` | `sol` | `flash_lite` | low |
+| Search / inventory / **visual review** | `haiku`-`sonnet` | `sol`-`terra` | `flash` | low-medium |
+| Multi-step, judgement needed | `sonnet` | `terra` | `pro` | medium-high |
+| Architecture / design decision | `opus` | `luna` | `pro` | high |
 
-| İş tipi | Codex effort |
+There is no fixed default model: pick the cheapest adequate level for each
+sub-agent; never inherit the environment default. Delegate visual
+interpretation and ask for a **text report**; keep the image itself out of the
+manager's context.
+
+**Do not delegate** when the work fits one file and one pass, or when the
+brief would be longer than the job: do it directly.
+
+**Scope separation is mandatory.** Parallel agents get disjoint file/directory
+scopes, and every prompt carries a "DO NOT touch these paths; another agent is
+running in parallel" block.
+
+**Verification stays with the coordinator.** A sub-agent's "done" is not
+evidence: read the changed files, run the relevant test/lint command, confirm
+the plan's done criterion. Unverifiable output is not "done".
+
+---
+
+## Stage 8 — Closing
+
+**5 new task suggestions (mandatory).** After the user's tasks are finished,
+however many there were, suggest **exactly 5 new tasks**. They come from repo
+state, open `TASKS.toon` items, failing tests and findings from this run; show
+evidence for each, invent none. Do not suggest work the user rejected or said
+not to mention. Suggestions are only suggestions: do not implement them or
+write them to `TASKS.toon` until the user picks.
+
+**Commit.** When all tasks are done, commit in every affected repo **without
+asking**. Never `git add -A`: another session's staged files would leak into
+your commit; stage your own files by name. After committing, confirm with
+`git log -1 --oneline` (do not trust command output alone; git maintenance
+errors such as `fatal: renaming pack` look like failures but do not break the
+commit). If a remote exists, ask **only before push**, one line.
+
+**Closing summary** in chat:
+
+```
+## Completed
+[what was done / which command verified it]
+
+## Blocked
+[what / why / who can unblock]
+
+## Next 5 suggestions
+[what / evidence / why]
+```
+
+---
+
+## Order and rationale
+
+1. **Bootstrap first** — without `.agents/` nothing has a place to write.
+2. **Role docs next** — later context comes from the role; research on stale context is stale.
+3. **Research third** — skill/tool choice without outside knowledge is blind.
+4. **Skill -> Tool -> Test** — each layer rests on the previous one.
+5. **Questions near the end** — the best questions need all the context.
+6. **Plan file last** — with all inputs ready the plan is concrete; a plain
+   file + ask-tool approval replaces any heavy plan mode.
+7. **Delegation after approval** — the work definition comes only from an
+   approved plan; max 5 sub-agents, model by task type, verification by the
+   coordinator.
+
+## Stop conditions
+
+- Task unclear or too broad: go back to the user and ask to narrow it.
+- No role can be chosen and `.agents/roles/` is empty: ask; do not invent a role folder.
+- Research surfaces a secret, credential or personal data: do not record it; report the risk.
+- Conflict with an existing skill/tool/test: do not overwrite; propose an update.
+- New file count would exceed 15 (5+5+5): get user approval.
+- Stage 1 needs more than 8 fixes: do the first 5-8, list the rest in "Open Notes".
+- The project defines its own `/plan-loop`-like flow: prioritise it; do not rerun this one.
+- A sub-agent's output cannot be verified or misses the done criterion: do not
+  call it done; tell the user; never silently move on.
+- Commit rules: never `git add -A`, `--no-verify`, force push or `reset --hard`; ask only before push.
+
+**Never write to a local `.claude/`.** Skill, plan, report and log outputs go
+only under `.agents/`; `.claude/` is Claude Code's own configuration. Global
+skills live in the harness's global dir (e.g. `~/.claude/skills/`); no other
+local `.claude/skills/` is opened.
+
+## Templates
+
+Fill-in files in `templates/`.
+
+| File | Use when |
 | --- | --- |
-| Mekanik (taşıma, adlandırma, sayım) | low |
-| Arama / envanter / **görsel inceleme** | low–medium |
-| Çok adımlı, karar gerektiren | medium–high |
-| Mimari / tasarım kararı | high |
+| `templates/implementation-plan.md` | Stage 6: skeleton of the single plan file (filled by `plan_scaffold.py`). |
+| `templates/research-notes.md` | Stage 2: record the 5 searches with source, finding and impact. |
+| `templates/question-set.md` | Stage 6: the 5 clarifying questions with recommended defaults. |
+| `templates/subagent-brief.md` | Stage 7: brief for each delegated agent (scope, forbidden paths, done criterion). |
+| `templates/closing-summary.md` | Stage 8: Completed / Blocked / Next 5 suggestions plus commits. |
 
-Sabit model kuralı yoktur; her alt-agent için görevin gerektirdiği en ucuz
-seviyeyi bilinçli seç, ortam varsayılanını miras bırakma. Görsel yorumlama
-işleri özellikle delege edilir — görselin kendisini yönetici bağlamına sokma,
-alt-agent'tan **metin raporu** iste.
+## Scripts
 
-**Delege ETME eşiği:** iş tek dosyada ve tek geçişte bitiyorsa, ya da tarifi
-işin kendisinden uzunsa, delegasyon fayda değil maliyet üretir — doğrudan yap.
+Stdlib Python in `scripts/`. Each supports `--json` (with a `status` field) and `--selftest`; they are read-only unless `--write` is passed.
 
-**Kapsam ayrımı zorunlu.** Paralel çalışan agent'ların kapsamları dosya/dizin
-bazında ayrılır ve her prompt'a "şu yollara DOKUNMA, paralel çalışan başka
-agent var" bloğu yazılır. İki agent aynı dosyaya yazarsa biri diğerinin
-düzenlemesini kaybeder.
-
-**Doğrulama koordinatörde kalır.** Alt-agent'ın "tamamlandı" beyanı kanıt
-değildir: değişen dosyaları oku, ilgili test/lint komutunu çalıştır, plan
-dosyasındaki done kriterinin karşılandığını teyit et. Doğrulanamayan çıktı
-"tamamlandı" sayılmaz.
-
----
-
-## Aşama 8 — Kapanış
-
-**5 yeni görev önerisi (zorunlu).** Kullanıcının verdiği görevler
-tamamlandıktan sonra, kaç görev verilmiş olursa olsun, kapanışta **tam 5 yeni
-görev öner**. Öneriler depo durumundan, açık `TASKS.md` maddelerinden,
-başarısız testlerden ve bu turda ortaya çıkan bulgulardan gelir; her birinin
-kanıtını göster, uydurma görev ekleme. Kullanıcının bu turda reddettiği veya
-"bana söyleme" dediği işleri önerme. Öneri yalnız öneridir: kullanıcı
-seçmeden uygulama, `TASKS.md`'ye yazma.
-
-**Git varsayılanı salt okunurdur.** Kapanışta Git'i başlatma, dosyaları
-stage etme, commit veya push yapma, remote değiştirme. Çalışma ağacının son
-durumunu ve önerilen commit mesajını raporla; Git yazımları ayrı kullanıcı
-isteğiyle ele alınır.
-
-**Kapanış özeti.** Sohbete kısa bir tablo:
-
-```
-## Tamamlananlar
-[ne yapıldı / hangi komutla doğrulandı]
-
-## Engelden tamamlanamayanlar
-[ne / neden / engeli kim kaldırabilir]
-
-## Sıradaki 5 öneri
-[ne / kanıt / neden]
-```
-
----
-
-## Sıra ve neden bu sıra
-
-1. **Hedef düzenini doğrula** — mevcut yönergeler ու çıktı konumu sonraki aşamaların sınırlarını belirler.
-2. **Rol dökümanları sonra** — Sonraki aşamaların bağlamı rolün
-   `AGENT.md`/`KNOWLEDGE.md`/`MEMORY.md`'sinden gelir; bayat bir bağlamla
-   yapılan araştırma da bayat olur.
-3. **Araştırma üçüncü** — Dış bilgi olmadan skill/tool seçimi kör kalır.
-4. **Skill → Tool → Test** — Her katman bir öncekinin çıktısına dayanır.
-5. **Sorular sona yakın** — Tüm bağlam toplandıktan sonra en isabetli
-   sorular sorulabilir.
-6. **Plan en son** — Tüm girdiler hazır olunca planı etkin Codex modunun
-   yerleşik biçiminde sun; istenen ve izin verilen yerel kopya ayrı bir çıktıdır.
-7. **Uygulama delegasyonu onaydan sonra** — devredilecek iş tanımı ancak
-   onaylanmış plandan çıkar; en fazla 5 alt-agent, model görev tipine göre
-   seçilir, doğrulama koordinatörde kalır.
-
-## Durma koşulları
-
-- Görev tanımı belirsiz veya çok geniş → kullanıcıya dönüp daraltmasını iste.
-- Aktif rol seçilemiyor ve `.agents/roles/` boş → kullanıcıya sor, uydurma
-  rol klasörü açma.
-- Araştırmada secret, credential veya kişisel veri bulundu → kaydetme, riski bildir.
-- Mevcut bir skill/tool/test ile çakışma → üzerine yazma, güncelleme öner.
-- Oluşturulacak **yeni** dosya sayısı 15'i aşıyor (5+5+5) → kullanıcı onayı al.
-- Aşama 1'de 8'den fazla düzeltme gerekiyor → ilk 5-8'ini yap, gerisini plan
-  dosyasının "Açık Notlar" bölümüne yaz; bu skill denetim turu değildir.
-- Proje kendi `$plan-loop` benzeri bir hazırlık akışı tanımlıyor — onu
-  önceliklendir, bu genel akışı tekrar çalıştırma.
-- Bir alt-agent'ın çıktısı doğrulanamıyor veya done kriterini karşılamıyor →
-  "tamamlandı" sayma, kullanıcıya bildir; sessizce bir sonraki maddeye geçme.
-
-Skill ve plan dosyalarını hedef deponun belgelenmiş `.agents/` düzeninde
-tut. Kullanıcı kurulumu `~/.agents/skills/` salt kurulum alanıdır; görev
-çıktısı buraya yazılmaz ve skill kendini otomatik kurmaz.
-
-
-## Optional repository maintenance modes
-
-When the request is to inspect or repair the agent surface, read `references/maintenance/agent-surface/guide.md` and run only the listed read-only checks before proposing bounded edits. For workspace inventory or organization planning, use `references/maintenance/workspace-structure/guide.md`; do not reorganize folders without explicit scope. Apply the [safe Git workflow](references/git-workflow.md) for status, named-path review, and user-approved mutations. Never stage, commit, push, force-push, reset, or clean by default.
+| Script | Use when |
+| --- | --- |
+| `scripts/plan_scaffold.py` | Stage 6: create `plan-implementation-<date>-<slug>.md` from the template (`--write`). |
+| `scripts/research_log.py` | Stage 2: append numbered findings and check there are exactly 5 (`--add --write`). |
+| `scripts/brief_builder.py` | Stage 7: render a sub-agent brief from goal, scope, forbidden paths and verify command. |
+| `scripts/subagent_scope_check.py` | Stage 7: after an agent finishes, fail if it changed files outside its scope. |
+| `scripts/plan_lint.py` | Before asking for approval: required sections, row counts, placeholders, secrets. |

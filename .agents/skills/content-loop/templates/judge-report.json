@@ -1,0 +1,29 @@
+{
+  "item": "{{id_or_url}}",
+  "round": 1,
+  "threshold": 80,
+  "scores": {
+    "seo": 0,
+    "geo": 0,
+    "aeo": 0,
+    "fishing": 0,
+    "trust": 0
+  },
+  "pass": false,
+  "blockers": [
+    {
+      "dimension": "trust",
+      "issue": "Claim without a source in the brief",
+      "evidence": "quoted sentence",
+      "fix": "Remove the claim or add a source"
+    }
+  ],
+  "checks": {
+    "leaks_found": 0,
+    "heading_hierarchy_valid": true,
+    "keyword_density_in_range": true,
+    "internal_links_present": true,
+    "faq_present": true
+  },
+  "notes": "Free-text summary for the writer. Pass requires every score >= threshold and no blockers."
+}

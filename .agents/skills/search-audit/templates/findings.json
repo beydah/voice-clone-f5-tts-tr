@@ -1,0 +1,32 @@
+{
+  "site": "https://www.example.com/",
+  "audited_at": "2026-01-01",
+  "scope": "full",
+  "pages": [
+    {
+      "url": "https://www.example.com/",
+      "title": "Example Co | Widgets for Teams",
+      "meta_description": "Short description under 160 characters.",
+      "canonical": "https://www.example.com/",
+      "h1_count": 1,
+      "schema_types": ["Organization", "WebSite"]
+    }
+  ],
+  "findings": [
+    {
+      "id": "seo-001",
+      "area": "seo",
+      "severity": "high",
+      "page": "https://www.example.com/pricing",
+      "issue": "Missing meta description",
+      "evidence": "No <meta name=\"description\"> found",
+      "recommendation": "Add a 120-160 character description with the primary keyword",
+      "effort": "low"
+    }
+  ],
+  "scores": {
+    "seo": 0,
+    "geo": 0,
+    "aeo": 0
+  }
+}

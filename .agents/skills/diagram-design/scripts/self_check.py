@@ -24,7 +24,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
-MOTION_TEMPLATE = SKILL_DIR / "assets" / "template-motion.html"
+MOTION_TEMPLATE = SKILL_DIR / "templates" / "primitives" / "template-motion.html"
 MODES = {"none", "reveal", "step", "loop"}
 ACTIONS = {"play", "pause", "replay", "prev", "next"}
 ASCII_DECIMAL_RE = re.compile(r"^[0-9]+$")

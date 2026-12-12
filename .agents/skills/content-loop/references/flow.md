@@ -1,157 +1,144 @@
-# Akış: yazar–hakem içerik döngüsü
+# Flow: writer-judge content loop
 
-Amaç: bir CMS/ürün deposundaki içeriği **SEO / GEO / AEO / FISHING / TRUST**
-açısından yayına hazır kaliteye getirmek. Yazım kuralları
-[quality-rules.md](quality-rules.md) dosyasından gelir; bu akış onları
-**ölçer ve eşiğe kadar döndürür**. Yayın yok: sonuç `<teslim durumu>` olarak
-insan editöre bırakılır.
+Goal: bring a CMS item to publish-ready quality for **SEO / GEO / AEO / FISHING /
+TRUST**. Rules come from [quality-rules.md](quality-rules.md); this flow measures
+them and loops until the threshold. No publishing: the result is handed to a
+human editor in the `<delivery status>` named in LOCAL.md.
 
-## Roller
+## Roles
 
-| Rol | Görev | Yazar mı? |
-| --- | --- | --- |
-| **Koordinatör** | Akışı çalıştıran model. Kaynağı çeker, ajanları başlatır, puanları toplar, revize ister, teslimi doğrular, kullanıcıya raporlar. | Hayır |
-| **Yazar ajan** | İçerik başına bir tane. Yalnız kendi taslak dosyasına yazar. Hakeme göndermeden önce otomatik puanı kendisi çalıştırıp hataları sıfırlar. | Evet |
-| **Hakem ajan** | Rubriği puanlar, somut revize listesi verir. Metni değiştirmez. | Hayır |
+| Role | Job | Writes files? |
+|---|---|---|
+| **Coordinator** | Runs the flow: fetches sources, starts agents, collects scores, requests revisions, verifies delivery, reports. | Shared files only (index, report, rules) |
+| **Keyword agent** | Plans key1-key5 before writing, one-line reason each. | Its brief only |
+| **Writer agent** | One per item. Writes only its own draft file. Runs the score tool and clears errors before the judge sees it. | Its draft only |
+| **Judge agent** | Scores the rubric, returns concrete revisions. Never edits text. Different model from the writer. | None |
 
-## Eşik (done kriteri)
+## Done criterion (both required)
 
-İkisi birden sağlanmalı:
+1. `<score command>` -> `errors: []` and automatic KPI >= 80%.
+2. Judge rubric: **each** of the five dimensions >= 80.
 
-1. `<score komutu>` → hata listesi boş ve otomatik KPI ≥ %80.
-2. Hakem rubriğinde beş boyutun **her biri** ≥ 80.
+Rounds: default max **3** revision rounds (LOCAL.md may set e.g. min 2 / max 5).
+Stop and report instead of forcing the threshold when:
+- total score rose by less than 2 points in a round (stagnation);
+- scores rise while the text loses naturalness for a human reader (text shaped
+  to the rubric);
+- the judge's score oscillates around the threshold (judge noise is about +-6):
+  ask the user.
 
-En fazla **N revize turu** (öneri: 3). Durma koşulları (eşik zorlanmaz,
-koordinatör kullanıcıya raporlar):
-- Bir turda toplam puan 2 puandan az arttı (durağanlık).
-- Puan yükselirken metin insan okuru için doğallığını kaybediyor (rubriğe göre
-  şekillenmiş metin).
+Never lower a threshold to pass. An item that does not pass is reported as
+`needs_review` with what could not be solved and why.
 
-## 5 boyut rubriği (hakem, her biri 0-100)
+## Judging
 
-| Boyut | Ne ölçülür |
-| --- | --- |
-| **SEO** | Birincil keyword H1'de ve açılışta; soru formatlı H2/H3; keyword'ler doğal sıklıkta (doldurma yok); özgün meta description; açıklayıcı görsel alt metni; iç link. Ölçülebilir eşikler: quality-rules §2026-10-22 hedef tablosu (yazarla aynı tablo). |
-| **GEO** | Yapay zekâ motorlarının alıntılayabileceği doğrulanabilir olgular (tarih, sayı, resmi kaynak adı); çıkarılabilir liste/tablo; şema seti BreadcrumbList, Organization, Service, WebSite, FAQPage (AggregateRating yok). Keyword stuffing puan düşürür. |
-| **AEO** | Her ana bölüm 40-60 kelimelik, kendi başına anlaşılır doğrudan cevapla açılır; SSS cevabı 40-60 kelime; SSS gerçek arama sorularına eşlenir ve FAQ JSON-LD ile birebir. |
-| **FISHING** (hook/CTR) | Başlık ve meta arama niyetine ve dönüşüme hizmet eder; panik yaratmaz, clickbait değildir; ilk cümle okurun asıl sorusunu yakalar; kardeş içeriklerle aynı kalıp kullanılmaz. |
-| **TRUST** (E-E-A-T) | Her iddia kaynakta ya da adı bilinen resmi kaynakta var; tarih ve kaynak doğru; güncel olmayan fiyat/kampanya vaadi yok; iletişim bilgisi kaynaktaki haliyle. |
+The judge scores five dimensions (SEO, GEO, AEO, FISHING, TRUST), each 0-100, using
+[judge-rubric.md](judge-rubric.md): dimension definitions, JSON output, caps, scoring
+anchors and examples. The writer receives textual revisions, not numeric scores.
 
-Hakem çıktısı JSON:
-`{"scores": {"SEO": n, "GEO": n, "AEO": n, "FISHING": n, "TRUST": n}, "revisions": {"SEO": ["somut düzeltme", ...], ...}}`.
-Revizeler "şu cümleyi/başlığı şöyle değiştir" somutluğunda olur.
+## Steps
 
-## Adımlar
-
-### 1. Hazırla (kaynak + notlar)
+### 1. Prepare (source + notes)
 ```bash
-<fetch komutu> --id <ID> --out <taslak klasörü>/<tür>/<ID>_<slug>.json
+<fetch command> --id <ID>        # writes <draft folder>/<type>/<ID>...
 ```
-Ham kaynak (RAW), varsa editör notları ve gerekirse güncel resmi kaynaklar
-okunur. Aynı türden 2-3 kardeş içeriğin başlık/açılış/SSS/CTA kalıbına bakılır.
+Read the raw source, open editor notes and, if needed, current official sources.
+Look at 2-3 siblings of the same type. For revisions of a published item, start
+from the **live record** (drafts and live can drift). If the fetch reports the
+source changed, is empty, shrank suspiciously or redirected, stop and follow
+LOCAL.md (usually: ask the user).
 
-### 2. Yaz
-Yazar ajan başlık, gövde, meta description, keyword'ler ve JSON-LD alanlarını
-quality-rules.md kurallarıyla doldurur. Yalnız kendi dosyasına yazar.
+Brief inputs (keyword plan, SERP note, search-console queries, entity proof, sources):
+see [brief-template.md](brief-template.md).
 
-### 3. Ölç
+### 2. Write
+The writer fills title, body, meta description, keywords, FAQ and JSON-LD
+fields with quality-rules. It writes only its own file.
+
+### 3. Measure
 ```bash
-<score komutu> --draft <dosya>
+<score command> --draft <file>
 ```
-Yazar hataları sıfırladıktan sonra koordinatör hakem ajana taslağı, kaynağı
-ve rubriği verir.
+The writer clears all errors first. Warnings do not block; each is read and
+either fixed or kept with a one-line reason. Then the coordinator gives the judge
+the draft, the source, the rubric and the score output.
 
-### 4. Revize et
-Koordinatör, geçmeyen KPI'ları, uyarıları ve hakemin 80 altındaki boyutlarına
-ait revizeleri yazar ajana iletir. Adım 3'e döner.
+### 4. Revise
+The coordinator forwards failing KPIs, warnings and the judge's revisions for
+dimensions below 80. Touch only failing parts; do not rewrite sections that
+already pass (that turns measured progress into noise and risks regressions).
+Back to step 3.
 
-### 5. Teslim et
+### 5. Deliver
 ```bash
-<push komutu> --draft <dosya>
+<deliver command> --draft <file> [--revision-note "..."]
 ```
-Araç eşiği yeniden kontrol eder, kaydı `<teslim durumu>` yapar ve geri okuyarak
-içeriği doğrular. Koordinatör tur tur puan tablosunu raporlar. Taslak dosyası
-`<taslak klasörü>` altında kalır.
+The tool re-checks the threshold, writes the `<delivery status>` and reads the
+record back. Revisions carry a 250-500 character note: what changed, how, why
+(citing judge items). The coordinator reports a per-round score table. The draft
+stays in `<draft folder>`.
 
-## Revizyon modu (editör notu varsa)
+### 6. Measure after publishing (optional)
 
-- Fetch taslağa editör notlarını ekler.
-- Yazar **her notu tek tek** ele alır ve raporda şu tabloyu verir:
-  `not → yapılan değişiklik` ya da `not → neden değiştirilmedi`.
-- Hakem, notlardaki hataların geri dönüp dönmediğini ayrıca kontrol eder;
-  çözülmemiş bir not ilgili boyutu en fazla 70'e sınırlar.
+See [revision-playbook.md](revision-playbook.md) (publish + 14 / +28 day measurement).
 
-## Hakem kalibrasyonu
+## Revision mode (editor notes)
 
-Hakem, editörün geçmiş notlarını (öneri: son 20) örnek olarak okur ve bu
-notların işaret ettiği hataları rubrikte cezalandırır. Tipik hatalar: yanlış
-okur, panik ya da jenerik başlık, kaynak parantezi, özet ile SSS arasında
-tekrar, zorlama SSS, aynı kalıpta meta açıklaması.
+Text-or-sync diagnosis, surgical edits, no-regression proof and the note-response
+table: see [revision-playbook.md](revision-playbook.md). Read it before touching any
+published item or answering editor notes.
 
-## Ajan bütçesi
+## Judge calibration
 
-- Bir batch'te toplam **5-10 alt ajan**.
-- Model seçimi ürüne özeldir (yerel kopyada belirtilir); varsayılan: yazar güçlü model.
-- Keyword'ler yazımdan önce ayrı bir keyword ajanında planlanır: key1-4 içeriğe özgü, en çok aranan ve satışa dönüşmesi beklenen kelimeler (her biri tek satır gerekçe); key5 sabit listeden tek kelime; aynı liste kelimesi başka sayfaya atanmışsa seçilmez.
-- Küçük revize turlarında (≤3 içerik) 1 yazar + 1-2 hakem yeterli.
+The judge reads recent editor notes or the local lessons table (about the last
+20) as examples and penalises the errors they point to. Typical: wrong reader,
+panic or generic title, source parentheses, summary repeated in FAQ, forced FAQ,
+same meta pattern across siblings.
 
-## Paralel ajanlarda dosya kapsamı
+## Agent budget and file scope
 
-- Her ajana hangi dosyalara yazabileceği açıkça verilir; kapsamlar kesişmez.
-- Aynı dosyaya birden fazla ajan yazmaz. Ortak dosyaları (kural dosyası,
-  indeks, rapor) yalnız koordinatör günceller.
-- Hakem hiçbir dosyaya yazmaz; çıktısını yalnız mesaj olarak döner.
-- Geçici betikler de kapsamdadır: her ajan ortak geçici klasörde yalnız kendi alt
-  klasörüne (`<rol>_<id'ler>/`) yazar; `build.py` gibi genel adlı paylaşılan dosya
-  açılmaz, yoksa ajanlar birbirinin betiğini ezip yanlış içeriği çalıştırır.
+- 5-10 sub-agents per batch; for small rounds (<= 3 items) 1 writer + 1-2 judges.
+- Order: keyword agent -> writers -> judge.
+- Each agent is told exactly which files it may write; scopes never overlap.
+- Shared files (rules, index, report) are written only by the coordinator.
+- The judge writes nothing; it answers in its final message.
+- Scratch scripts too: each agent uses its own sub-folder `<role>_<ids>/` in the
+  scratch area; no shared generic names like `build.py`.
+- On Windows, write non-ASCII content with a file-write tool or Python
+  `encoding="utf-8"`, not shell heredocs; set `PYTHONIOENCODING=utf-8` when
+  printing. Corrupted encoding sent over REST becomes corrupted live text.
 
-## Koordinatör doğrulaması
+## Coordinator verification
 
-Ajan raporu kanıt sayılmaz. Teslimden önce koordinatör:
-- `<score komutu>` çıktısını kendisi çalıştırıp okur.
-- Taslağın gerçekten değiştiğini (diff) ve yalnız kapsamdaki dosyalara
-  yazıldığını kontrol eder.
-- Teslim sonrası kaydı geri okuyup `<teslim durumu>`nu ve içeriği doğrular.
+An agent report is not evidence. Before delivery the coordinator:
+- runs `<score command>` itself and reads the output;
+- checks the draft really changed (diff) and only in-scope files were written;
+- after delivery, reads the record back and confirms status and content;
+- if its own measurement contradicts the agent's report, its measurement wins.
 
-## Dersler
+## Lessons
 
-- **Az kural, doğal metin.** Her editör notunu sert kurala çevirmek metni
-  robotlaştırır (zorla link, dolgu cümlesi, uydurma olgu). Not önce yumuşak
-  ilkeye çevrilir; araç yalnız gerçekten zarar veren yerde engeller.
-- **Araç ön kapıdır, done hakemdir.** Otomatik KPI %100 olan taslak hakemde
-  düşük alabilir.
-- **Kaynak doğrulanır.** Arama motoru özeti kaynak değildir; kritik olgu
-  (kapanış, tarih, neden) kaynak sayfada görülmeden yazılmaz.
-- **Keyword uydurma üretebilir.** Kaynakta karşılığı olmayan iddiayı zorunlu
-  kılan keyword değişir, cümle zorlanmaz.
-- **Kardeş kalıbı.** Aynı turda yazılan sayfalar birbirine kayar; yazara her
-  sayfa için farklı eksen verilir.
-- **Kural gövde + SSS + JSON-LD'de birlikte uygulanır.**
-- **Yazarın "araç yanlış" itirazı ciddiye alınır**; metni bozmadan KPI
-  geçmiyorsa önce araç şüphelidir.
-- **Uygulama değişikliği yayına çıkmadan içerik kararı verilmez.**
-- **Yıla bağlı bilgi tek bölümde:** fiyat/tarih gibi yıllık değişen bilgi yıl başlıklı tek bölümde durur; eski yıl yazılmaz. Böylece yıllık güncelleme tek yerde yapılır.
-- **Liste/hub sayfası tek bir okulun tanıtımına dönmez**; konuyu anlatır.
-- **Çocuk/genç programlarında güvenlik dili yumuşak** (gözetim/kamera çağrışımı yok) ve metin veliye seslenir.
-- **Liste/hub sayfası okul görseli taşımaz** (şablon ekliyorsa); soru başlığı yalnız SSS'de, SSS başlığı konuya özgü.
+- **Few rules, natural text.** Turning every note into a hard rule makes text
+  robotic (forced links, filler, invented facts).
+- **The tool is the front gate; the judge decides done.** 100% automatic KPI can
+  still score low with the judge.
+- **Verify sources.** A search-engine snippet is not a source; critical facts
+  (closure, date, reason) are seen on the source page first.
+- **A keyword can force invention.** If a keyword needs a claim the source lacks,
+  change the keyword, not the sentence.
+- **Sibling drift.** Pages written in the same round converge; give each writer
+  a different angle.
+- **Rules apply to body + FAQ + JSON-LD together.**
+- **Take the writer's "the tool is wrong" seriously;** if a KPI cannot pass
+  without damaging the text, suspect the tool first.
+- **No content decisions before the app/template change is live.**
+- **Low CTR at position > 8:** change only title/meta first; leave a body whose
+  opening already answers the query.
+- **Some SEO plugins do not recompute scores on REST writes;** open the item in
+  the editor and save once to persist them (see LOCAL.md).
 
-## Yasaklar
+## Prohibitions
 
-- Yayınlama yok; teslim yalnız `<teslim durumu>`.
-- Kaynakta ya da resmi kaynakta olmayan olgu yok.
-- Aynı dosyaya birden fazla ajan yazmaz.
-
----
-
-## Ürüne özel (yerel kopyada doldurulur)
-
-- `<fetch komutu>`:
-- `<score komutu>`:
-- `<push komutu>`:
-- `<teslim durumu>`:
-- `<taslak klasörü>`:
-- Revize turu üst sınırı (N):
-- Kimlik bilgilerinin okunduğu yer:
-- Engelleyici kapı kuralları (araç hata verir):
-- Uyarı kuralları (araç uyarır):
-- Yazar / hakem model seçimi:
+- No publishing; delivery only to `<delivery status>`.
+- No fact absent from the source or a named official source.
+- No two agents writing the same file.

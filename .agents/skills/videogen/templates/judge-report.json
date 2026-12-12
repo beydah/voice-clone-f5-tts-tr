@@ -1,0 +1,8 @@
+{"threshold": 80,
+ "check_status": "ok",
+ "scores": {"HOOK": {"score": 0, "max": 20, "evidence": "f1-f2", "fix": ""},
+            "READ": {"score": 0, "max": 20, "evidence": "", "fix": ""},
+            "MOTION": {"score": 0, "max": 20, "evidence": "", "fix": ""},
+            "DESIGN": {"score": 0, "max": 20, "evidence": "", "fix": ""},
+            "STORY+SOUND": {"score": 0, "max": 20, "evidence": "", "fix": ""}},
+ "total": 0, "verdict": "FAIL"}

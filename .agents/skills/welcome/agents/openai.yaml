@@ -1,6 +1,0 @@
-interface:
-  display_name: "welcome"
-  short_description: "Orient or resume from project evidence"
-  default_prompt: "Use $welcome for orientation, or $welcome continue to resume from verified project evidence; respond in Turkish unless another output language is requested."
-policy:
-  allow_implicit_invocation: true

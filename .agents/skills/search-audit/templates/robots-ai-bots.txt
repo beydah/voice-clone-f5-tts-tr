@@ -1,0 +1,41 @@
+# robots.txt with explicit AI crawler rules (example; adjust to your policy)
+# Allow = visible in AI answers and citations. Disallow = opt out.
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /cart/
+
+# OpenAI
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ChatGPT-User
+Allow: /
+
+# Anthropic
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-SearchBot
+Allow: /
+User-agent: Claude-User
+Allow: /
+
+# Perplexity
+User-agent: PerplexityBot
+Allow: /
+User-agent: Perplexity-User
+Allow: /
+
+# Google (AI features and Gemini training control)
+User-agent: Google-Extended
+Allow: /
+
+# Apple, Common Crawl, others
+User-agent: Applebot-Extended
+Allow: /
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://www.example.com/sitemap.xml

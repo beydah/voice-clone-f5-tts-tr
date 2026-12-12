@@ -1,0 +1,11 @@
+{
+  "color": {
+    "bg": "#f9fafb", "surface": "#ffffff", "line": "#e5e7eb",
+    "ink": "#111827", "muted": "#6b7280", "accent": "#2563eb", "danger": "#dc2626"
+  },
+  "font": {"sans": "Geist, system-ui, sans-serif", "mono": "Geist Mono, ui-monospace, monospace"},
+  "type-scale": {"xs": "12px", "sm": "14px", "base": "16px", "lg": "20px", "xl": "28px", "2xl": "40px"},
+  "space": {"1": "4px", "2": "8px", "3": "12px", "4": "16px", "6": "24px", "8": "32px"},
+  "radius": {"sm": "6px", "md": "10px", "pill": "999px"},
+  "motion": {"fast": "120ms", "base": "200ms", "slow": "320ms", "ease": "cubic-bezier(0.2, 0, 0, 1)"}
+}

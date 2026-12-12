@@ -1,6 +1,6 @@
 ---
 name: diagram-design
-description: Create or revise standalone diagrams and charts, including architecture, flow, sequence, data models and timelines. Convert or redraw Mermaid, draw.io and Excalidraw sources; use the requested project's visual identity.
+description: Create branded architecture, IT current-state, flowchart, sequence, state machine, ER/data model, timeline, swimlane, quadrant, radar/spider, polar chart (polar/radial lollipop), loop/flywheel, nested, tree, org chart, layer stack, Venn, pyramid/funnel, treemap, bar, waterfall, line, Gantt and scatter charts, high-level, process, medallion, data flow, DP integration, DP security matrix, Sankey, fishbone, Wardley map, kanban, user journey, deployment, dependency graph, UML class, story map, or database schema diagrams as standalone HTML/SVG/PNG. Redraw .drawio/.drawio.png/.drawio.svg, Mermaid .mmd, or Excalidraw .excalidraw sources at a chosen size/detail; onboard brand tokens from a website; add semantic patterns, callouts, accessible motion, or sketchy/hand-drawn styling.
 license: MIT
 metadata:
   version: "2.6"
@@ -8,15 +8,36 @@ metadata:
 
 # Diagram Design
 
-Create visual diagrams as self-contained HTML files with inline SVG and CSS, following an editorial design system. In Self use `references/style-guide.md`; a target project brand or explicit user direction takes precedence. Keep assets self-contained and do not add remote font dependencies.
+Create visual diagrams as self-contained HTML files with inline SVG and CSS, following an opinionated editorial design system.
 
 Forty visual types. Semantic patterns describe behavior independently; type references describe layout. Details load from `references/` only when selected.
 
 ---
 
-## 0. Choose the visual style
+## Local override, harness, global install
 
-Use explicit user direction first, then the target project's existing design guide or a valid `.diagram-design` profile. Follow [`references/profiles.md`](references/profiles.md) for marker resolution and report invalid markers. When no project brand applies, use the Self defaults in [`references/style-guide.md`](references/style-guide.md); they are already customized for Self. Ask only when a missing visual decision materially blocks the requested result. Onboarding and saving a profile are optional, task-scoped actions; never overwrite the installed guide merely to render a diagram.
+- **LOCAL.md:** if `LOCAL.md` exists next to this `SKILL.md` (or at `.agents/skills/diagram-design/LOCAL.md` in the working repo), read it first. It overrides this file where they conflict; where it is silent, this file applies. Repo-specific facts (brand tokens, default profile, output folders, product names) belong in `LOCAL.md`, never in this canonical file.
+- **Harness compatibility:** Claude Code (`~/.claude/skills/` or repo `.agents/skills/`), Codex (`~/.codex/skills/`), Antigravity/Gemini (`~/.gemini/antigravity/skills/` or repo `.agents/skills/`). Script paths below are relative to this skill folder. Sub-agent model tiers: small = haiku / sol / flash_lite, medium = sonnet / terra / flash, large = opus / luna / pro (Claude / Codex / Gemini).
+- **Global install:** if this skill is not installed globally for the current harness, copy the repo folder `.agents/skills/diagram-design/` (without `outputs/` and `state/`) into `~/.claude/skills/`, `~/.codex/skills/` or `~/.gemini/antigravity/skills/`, or run `python .agents/tools/skill_sync.py --install-global` when that tool exists.
+- **Local profile:** a project may pin its brand through a `.diagram-design` marker plus a profile (see `references/style-guide.md#profiles`); put the project default in `LOCAL.md`. Heavy example files live in `templates/`; skip copying them into a repo only when size matters, since the skill falls back to the global install.
+
+---
+
+## 0. First-time setup — style guide gate
+
+**Before generating your first diagram in a new project, verify the style guide has been customized.**
+
+Don't silently ship default-skinned diagrams into a branded project.
+
+First check the project root for a `.diagram-design` marker and resolve it per [`references/style-guide.md#profiles`](references/style-guide.md#profiles). A valid marker whose profile exists selects that file directly and skips this gate; `profile: default` also skips it. A malformed or missing-profile marker follows the visible failure handling in that reference. Never copy a marker-selected profile over the installed working copy.
+
+Open [`references/style-guide.md`](references/style-guide.md) and check the default tokens. If they're still the shipped defaults (paper `#f5f5f5`, ink `#2d3142`, accent `#eb6c36` atomic-tangerine), **pause and ask the user**:
+
+> *"This is your first diagram in this project. The style guide is still at the default (neutral white-smoke + atomic-tangerine). Do you want to customize it to match your brand first? Options: (a) pull from your website URL, (b) extract from an installed skill, (c) extract from a local folder / design-system directory, (d) paste tokens manually, (e) proceed with the default for now, (f) load a saved client profile."*
+
+Then branch per the matching section of [`references/style-guide.md#onboarding`](references/style-guide.md#onboarding); for **(f)** follow [`references/style-guide.md#profiles`](references/style-guide.md#profiles).
+
+**Once the style guide has been customized** (or the user explicitly opted for default), skip this gate on subsequent runs. A leading profile header names the copied-in active profile. Without a header, any semantic-role value or typography family differing from shipped defaults means **custom-unsaved**: skip the gate and offer to save it as a profile. All-default tokens with no marker/header trigger the gate. At the end of every onboarding method, offer to save the result as a named client profile per `references/style-guide.md#profiles`.
 
 ---
 
@@ -52,7 +73,7 @@ Before drawing, ask: *Would the reader learn more from this than from a well-wri
 
 ## 3. Selection: semantic pattern, then visual type
 
-When behavior, state, enforcement, or risk carries the meaning, first load [`references/semantic-patterns.md`](references/semantic-patterns.md) and choose one primary pattern. Then choose the nearest visual type for layout. If no pattern matches, choose the type directly.
+When behavior, state, enforcement, or risk carries the meaning, first load [`references/style-guide.md#semantic-patterns`](references/style-guide.md#semantic-patterns) and choose one primary pattern. Then choose the nearest visual type for layout. If no pattern matches, choose the type directly.
 
 | Behavioral trigger | Semantic pattern → nearest type |
 |---|---|
@@ -65,52 +86,52 @@ When behavior, state, enforcement, or risk carries the meaning, first load [`ref
 | Defenses compensate for prior gaps and residual risk propagates | **Compensating security layers** → Layer stack |
 | Hierarchical, ID-addressable decomposition needing per-block I/O, constraints, and a code link | **Traceable block decomposition** → Tree |
 
-The pattern owns semantic primitives and its tighter budget; the type owns layout grammar. Use [`references/animation.md`](references/animation.md) only when motion is requested or materially clarifies ordered change; static remains the default.
+The pattern owns semantic primitives and its tighter budget; the type owns layout grammar. Use [`references/export-and-animation.md#animation`](references/export-and-animation.md#animation) only when motion is requested or materially clarifies ordered change; static remains the default.
 
 ### Visual-type guide (40)
 
 | If you're showing… | Use | Reference |
 |---|---|---|
-| Components + connections in a system | **Architecture** | [type-architecture.md](references/type-architecture.md) |
-| Legacy IT landscape grouped by phase/department; documents the *before* state in modernization proposals | **IT current-state** | [type-it-state.md](references/type-it-state.md) |
-| Decision logic with branches | **Flowchart** | [type-flowchart.md](references/type-flowchart.md) |
-| Time-ordered messages between actors | **Sequence** | [type-sequence.md](references/type-sequence.md) |
-| States + transitions + guards | **State machine** | [type-state.md](references/type-state.md) |
-| Entities + fields + relationships | **ER / data model** | [type-er.md](references/type-er.md) |
-| Events positioned in time | **Timeline** | [type-timeline.md](references/type-timeline.md) |
-| Cross-functional process with handoffs | **Swimlane** | [type-swimlane.md](references/type-swimlane.md) |
-| Two-axis positioning / prioritization | **Quadrant** | [type-quadrant.md](references/type-quadrant.md) |
-| Multiple entities scored across 3–5 quantitative criteria | **Radar / Spider** | [type-radar.md](references/type-radar.md) |
-| One quantitative series across cyclic categories; angle=category, radius=magnitude | **Polar chart** | [type-polar.md](references/type-polar.md) |
-| Reinforcing cycle / flywheel where the last step feeds the first and a shared hub accumulates state | **Loop** | [type-loop.md](references/type-loop.md) |
-| Hierarchy through containment / scope | **Nested** | [type-nested.md](references/type-nested.md) |
-| Parent → children relationships | **Tree** | [type-tree.md](references/type-tree.md) |
-| Human/agent/team ownership, reporting, routing, escalation | **Org chart** | [type-org-chart.md](references/type-org-chart.md) |
-| Stacked abstraction levels | **Layer stack** | [type-layers.md](references/type-layers.md) |
-| Overlap between sets | **Venn** | [type-venn.md](references/type-venn.md) |
-| Ranked hierarchy or conversion drop-off | **Pyramid / funnel** | [type-pyramid.md](references/type-pyramid.md) |
-| Quantitative comparison across categories | **Bar chart** | [type-bar.md](references/type-bar.md) |
-| A start total bridged to an end total by signed contributions (budget bridge, headcount deltas) | **Waterfall** | [type-waterfall.md](references/type-waterfall.md) |
-| Part-of-whole where the relative sizes are the story | **Treemap** | [type-treemap.md](references/type-treemap.md) |
-| Continuous trends over time, change between exactly two states (slopegraph), one distribution per series (ridgeline), or rank movement across several snapshots (bump) | **Line chart** | [type-line.md](references/type-line.md) |
-| Tasks and phases on a timeline | **Gantt** | [type-gantt.md](references/type-gantt.md) |
-| Distribution and correlation between two variables, three with area-sized marks (bubble), or one variable with a dot per item (beeswarm) | **Scatter plot** | [type-scatter.md](references/type-scatter.md) |
-| End-to-end data stack on a container cluster | **High-Level** | [type-high-level.md](references/type-high-level.md) |
-| Multi-actor sequential process with data handoffs | **Process** | [type-process.md](references/type-process.md) |
-| Multi-tier data storage with quality levels and access policies | **Medallion** | [type-medallion.md](references/type-medallion.md) |
-| Role-scoped data flow: who does what at each pipeline step | **Data flow** | [type-data-flow.md](references/type-data-flow.md) |
-| Integration topology of a data platform — sources → core → consumers | **DP integration** | [type-dp-integration.md](references/type-dp-integration.md) |
-| Per-role / per-component access permissions matrix | **DP security matrix** | [type-dp-security-matrix.md](references/type-dp-security-matrix.md) |
-| A quantity splitting and merging across stages, band width = amount | **Sankey** | [type-sankey.md](references/type-sankey.md) |
-| Causes of one observed effect, grouped by category (root-cause analysis) | **Fishbone** | [type-fishbone.md](references/type-fishbone.md) |
-| Value chain against evolution — what to build, buy, and what is moving | **Wardley map** | [type-wardley.md](references/type-wardley.md) |
-| Work-in-progress by state, with WIP limits and blocked items | **Kanban** | [type-kanban.md](references/type-kanban.md) |
-| What a person does across stages of an experience, and how it feels | **User journey** | [type-journey.md](references/type-journey.md) |
-| Where software runs — zones, hosts, artifacts, replicas, ports | **Deployment** | [type-deployment.md](references/type-deployment.md) |
-| What depends on what, with fan-in and cycles a tree cannot express | **Dependency graph** | [type-dependency.md](references/type-dependency.md) |
-| Classes with operations, inheritance, composition (other UML routes elsewhere) | **UML class** | [type-uml-class.md](references/type-uml-class.md) |
-| Narrative backbone sliced into releases, with the cut line | **Story map** | [type-story-map.md](references/type-story-map.md) |
-| Physical tables: SQL types, constraints, indexes, column-level FKs | **Database schema** | [type-db-schema.md](references/type-db-schema.md) |
+| Components + connections in a system | **Architecture** | [diagram-types-structure.md#type-architecture](references/diagram-types-structure.md#type-architecture) |
+| Legacy IT landscape grouped by phase/department; documents the *before* state in modernization proposals | **IT current-state** | [diagram-types-structure.md#type-it-state](references/diagram-types-structure.md#type-it-state) |
+| Decision logic with branches | **Flowchart** | [diagram-types-structure.md#type-flowchart](references/diagram-types-structure.md#type-flowchart) |
+| Time-ordered messages between actors | **Sequence** | [diagram-types-structure.md#type-sequence](references/diagram-types-structure.md#type-sequence) |
+| States + transitions + guards | **State machine** | [diagram-types-structure.md#type-state](references/diagram-types-structure.md#type-state) |
+| Entities + fields + relationships | **ER / data model** | [diagram-types-structure.md#type-er](references/diagram-types-structure.md#type-er) |
+| Events positioned in time | **Timeline** | [diagram-types-charts.md#type-timeline](references/diagram-types-charts.md#type-timeline) |
+| Cross-functional process with handoffs | **Swimlane** | [diagram-types-structure.md#type-swimlane](references/diagram-types-structure.md#type-swimlane) |
+| Two-axis positioning / prioritization | **Quadrant** | [diagram-types-charts.md#type-quadrant](references/diagram-types-charts.md#type-quadrant) |
+| Multiple entities scored across 3–5 quantitative criteria | **Radar / Spider** | [diagram-types-charts.md#type-radar](references/diagram-types-charts.md#type-radar) |
+| One quantitative series across cyclic categories; angle=category, radius=magnitude | **Polar chart** | [diagram-types-charts.md#type-polar](references/diagram-types-charts.md#type-polar) |
+| Reinforcing cycle / flywheel where the last step feeds the first and a shared hub accumulates state | **Loop** | [diagram-types-structure.md#type-loop](references/diagram-types-structure.md#type-loop) |
+| Hierarchy through containment / scope | **Nested** | [diagram-types-structure.md#type-nested](references/diagram-types-structure.md#type-nested) |
+| Parent → children relationships | **Tree** | [diagram-types-structure.md#type-tree](references/diagram-types-structure.md#type-tree) |
+| Human/agent/team ownership, reporting, routing, escalation | **Org chart** | [diagram-types-structure.md#type-org-chart](references/diagram-types-structure.md#type-org-chart) |
+| Stacked abstraction levels | **Layer stack** | [diagram-types-structure.md#type-layers](references/diagram-types-structure.md#type-layers) |
+| Overlap between sets | **Venn** | [diagram-types-structure.md#type-venn](references/diagram-types-structure.md#type-venn) |
+| Ranked hierarchy or conversion drop-off | **Pyramid / funnel** | [diagram-types-structure.md#type-pyramid](references/diagram-types-structure.md#type-pyramid) |
+| Quantitative comparison across categories | **Bar chart** | [diagram-types-charts.md#type-bar](references/diagram-types-charts.md#type-bar) |
+| A start total bridged to an end total by signed contributions (budget bridge, headcount deltas) | **Waterfall** | [diagram-types-charts.md#type-waterfall](references/diagram-types-charts.md#type-waterfall) |
+| Part-of-whole where the relative sizes are the story | **Treemap** | [diagram-types-charts.md#type-treemap](references/diagram-types-charts.md#type-treemap) |
+| Continuous trends over time, change between exactly two states (slopegraph), one distribution per series (ridgeline), or rank movement across several snapshots (bump) | **Line chart** | [diagram-types-charts.md#type-line](references/diagram-types-charts.md#type-line) |
+| Tasks and phases on a timeline | **Gantt** | [diagram-types-charts.md#type-gantt](references/diagram-types-charts.md#type-gantt) |
+| Distribution and correlation between two variables, three with area-sized marks (bubble), or one variable with a dot per item (beeswarm) | **Scatter plot** | [diagram-types-charts.md#type-scatter](references/diagram-types-charts.md#type-scatter) |
+| End-to-end data stack on a container cluster | **High-Level** | [diagram-types-structure.md#type-high-level](references/diagram-types-structure.md#type-high-level) |
+| Multi-actor sequential process with data handoffs | **Process** | [diagram-types-structure.md#type-process](references/diagram-types-structure.md#type-process) |
+| Multi-tier data storage with quality levels and access policies | **Medallion** | [diagram-types-structure.md#type-medallion](references/diagram-types-structure.md#type-medallion) |
+| Role-scoped data flow: who does what at each pipeline step | **Data flow** | [diagram-types-structure.md#type-data-flow](references/diagram-types-structure.md#type-data-flow) |
+| Integration topology of a data platform — sources → core → consumers | **DP integration** | [diagram-types-structure.md#type-dp-integration](references/diagram-types-structure.md#type-dp-integration) |
+| Per-role / per-component access permissions matrix | **DP security matrix** | [diagram-types-structure.md#type-dp-security-matrix](references/diagram-types-structure.md#type-dp-security-matrix) |
+| A quantity splitting and merging across stages, band width = amount | **Sankey** | [diagram-types-charts.md#type-sankey](references/diagram-types-charts.md#type-sankey) |
+| Causes of one observed effect, grouped by category (root-cause analysis) | **Fishbone** | [diagram-types-structure.md#type-fishbone](references/diagram-types-structure.md#type-fishbone) |
+| Value chain against evolution — what to build, buy, and what is moving | **Wardley map** | [diagram-types-structure.md#type-wardley](references/diagram-types-structure.md#type-wardley) |
+| Work-in-progress by state, with WIP limits and blocked items | **Kanban** | [diagram-types-structure.md#type-kanban](references/diagram-types-structure.md#type-kanban) |
+| What a person does across stages of an experience, and how it feels | **User journey** | [diagram-types-structure.md#type-journey](references/diagram-types-structure.md#type-journey) |
+| Where software runs — zones, hosts, artifacts, replicas, ports | **Deployment** | [diagram-types-structure.md#type-deployment](references/diagram-types-structure.md#type-deployment) |
+| What depends on what, with fan-in and cycles a tree cannot express | **Dependency graph** | [diagram-types-structure.md#type-dependency](references/diagram-types-structure.md#type-dependency) |
+| Classes with operations, inheritance, composition (other UML routes elsewhere) | **UML class** | [diagram-types-structure.md#type-uml-class](references/diagram-types-structure.md#type-uml-class) |
+| Narrative backbone sliced into releases, with the cut line | **Story map** | [diagram-types-structure.md#type-story-map](references/diagram-types-structure.md#type-story-map) |
+| Physical tables: SQL types, constraints, indexes, column-level FKs | **Database schema** | [diagram-types-structure.md#type-db-schema](references/diagram-types-structure.md#type-db-schema) |
 
 Rules of thumb:
 
@@ -118,7 +139,7 @@ Rules of thumb:
 - If two types seem useful, pick the dominant axis; a semantic pattern may add behavior-specific primitives, not a second layout grammar.
 - If you're past the complexity budget (§7), split into an overview + detail.
 
-**Always load the chosen type reference linked in the guide before drawing.** When routed above, also load `semantic-patterns.md`; when animation is chosen, load `animation.md`.
+**Always load the chosen type reference linked in the guide before drawing.** When routed above, also load `style-guide.md#semantic-patterns`; when animation is chosen, load `export-and-animation.md#animation`.
 
 ### Confirm before drawing
 
@@ -151,7 +172,7 @@ Type-specific anti-patterns live in each type reference linked in the guide.
 
 ## 5. Design System
 
-**The design system is skinnable.** All colors, typography, and tokens live in a single source of truth — [`references/style-guide.md`](references/style-guide.md). This file describes semantic roles (`paper`, `ink`, `muted`, `accent`, `link`, …). The default skin is a cool editorial palette (white-smoke paper, jet-black ink, atomic-tangerine accent, blue-slate muted, silver hairlines); to apply your own brand, either edit `style-guide.md` directly or run the URL-based flow described in [`references/onboarding.md`](references/onboarding.md).
+**The design system is skinnable.** All colors, typography, and tokens live in a single source of truth — [`references/style-guide.md`](references/style-guide.md). This file describes semantic roles (`paper`, `ink`, `muted`, `accent`, `link`, …). The default skin is a cool editorial palette (white-smoke paper, jet-black ink, atomic-tangerine accent, blue-slate muted, silver hairlines); to apply your own brand, either edit `style-guide.md` directly or run the URL-based flow described in [`references/style-guide.md#onboarding`](references/style-guide.md#onboarding).
 
 > When specs below or in type references mention "ink", "accent", "muted", etc., look up the current hex value in `style-guide.md`.
 
@@ -203,11 +224,11 @@ Type-specific anti-patterns live in each type reference linked in the guide.
 
 Universal building blocks. Type-specialized primitives (lifeline, activation bar, region) live in the relevant type reference linked in the guide. Optional primitives:
 
-- Editorial callouts → [primitive-annotation.md](references/primitive-annotation.md)
-- Hand-drawn variant → [primitive-sketchy.md](references/primitive-sketchy.md)
-- Icon set (laptop, server, DB, K8s, Docker, AWS, …) → [primitive-icons.md](references/primitive-icons.md). Browse the gallery at [`assets/icons.html`](assets/icons.html).
-- Terminal / CLI-window variant → [primitive-terminal.md](references/primitive-terminal.md)
-- Optional explanatory motion → [animation.md](references/animation.md)
+- Editorial callouts → [style-guide.md#primitive-annotation](references/style-guide.md#primitive-annotation)
+- Hand-drawn variant → [style-guide.md#primitive-sketchy](references/style-guide.md#primitive-sketchy)
+- Icon set (laptop, server, DB, K8s, Docker, AWS, …) → [style-guide.md#primitive-icons](references/style-guide.md#primitive-icons). Browse the gallery at [`templates/primitives/icons.html`](templates/primitives/icons.html).
+- Terminal / CLI-window variant → [style-guide.md#primitive-terminal](references/style-guide.md#primitive-terminal)
+- Optional explanatory motion → [export-and-animation.md#animation](references/export-and-animation.md#animation)
 
 ### Background
 
@@ -258,11 +279,11 @@ Don't use the dot pattern when the diagram sits inside a product page, slide, or
 
 These six rules are **non-negotiable**. Run the pre-output checklist (§9) to verify before producing any diagram.
 
-1. **Rounded right-angle (orthogonal) connectors are mandatory.** Never use diagonal `<line>` or straight slanted paths between nodes that don't share an x or y axis. Every bend must be a quarter-arc with `r=8` (or `r=6` minimum for tight layouts). See `references/type-architecture.md` for the elbow-path formula. Reserve plain straight `<line>` only for connections whose endpoints share the same x or y coordinate. Diagonal connectors are an automatic fail.
+1. **Rounded right-angle (orthogonal) connectors are mandatory.** Never use diagonal `<line>` or straight slanted paths between nodes that don't share an x or y axis. Every bend must be a quarter-arc with `r=8` (or `r=6` minimum for tight layouts). See `references/diagram-types-structure.md#type-architecture` for the elbow-path formula. Reserve plain straight `<line>` only for connections whose endpoints share the same x or y coordinate. Diagonal connectors are an automatic fail.
 
 2. **Label-to-connector margin: 6–10px gap, always.** A label must never sit *on* its arrow — the connector must remain visible. Place the label centered above (or beside, for vertical segments) the line with a **minimum 6px gap** between the bottom of the label's mask rect and the connector stroke. The opaque mask rect prevents the arrow from bleeding through, but the *visible* gap between mask edge and line preserves the reader's ability to trace the connection. If the label is large enough that 6px feels cramped, push it to 8–10px. Never let the mask rect touch or overlap the stroke.
 
-3. **No overlapping connectors.** Two connectors must never share the same stroke path, run parallel on top of each other, or be drawn on top of each other for any segment. When two orthogonal arrows must cross at a single point, apply the **bridge / hop** primitive (see `references/type-architecture.md` § Crossing arrows). When two arrows naturally want to overlap, offset their routing by ≥12px so each line is independently traceable. If you find yourself stacking connectors, redesign the layout — it means two nodes are too close, or the diagram is over budget (split into overview + detail).
+3. **No overlapping connectors.** Two connectors must never share the same stroke path, run parallel on top of each other, or be drawn on top of each other for any segment. When two orthogonal arrows must cross at a single point, apply the **bridge / hop** primitive (see `references/diagram-types-structure.md#type-architecture` § Crossing arrows). When two arrows naturally want to overlap, offset their routing by ≥12px so each line is independently traceable. If you find yourself stacking connectors, redesign the layout — it means two nodes are too close, or the diagram is over budget (split into overview + detail).
 
 4. **Shared edge → fan the attach points.** When two or more connectors enter or exit the *same edge* of a box, each must have its own distinct attach point along that edge — **no two connectors may share a single point on a box**. Spread the attach points evenly along the edge with **≥12px** between adjacent points (8px minimum for very small boxes). Routing rules:
    - For N connectors on an edge of length L, attach point `k` (1..N) sits at offset `L * k / (N + 1)` from the edge's leading corner.
@@ -396,7 +417,7 @@ Quick check: if a coordinate ends in 1, 2, 3, 5, 6, 7, 9 — fix it.
 | Max activities / slices / cards (story map) | 5 / 3 / 12 |
 | Max tables / columns / FKs (db schema) | 5 / 8 shown / 6 |
 | Max annotation callouts | 2 |
-| Max motion (optional) | 8 steps, 12 marked items, 2 simultaneous items — see [animation.md](references/animation.md) |
+| Max motion (optional) | 8 steps, 12 marked items, 2 simultaneous items — see [export-and-animation.md#animation](references/export-and-animation.md#animation) |
 
 If you exceed, split into two diagrams (overview + detail).
 
@@ -440,12 +461,12 @@ Run before producing any diagram.
 
 **Type fit:**
 
-- [ ] If behavior matters, did I choose one semantic pattern before the visual type and load `semantic-patterns.md`?
+- [ ] If behavior matters, did I choose one semantic pattern before the visual type and load `style-guide.md#semantic-patterns`?
 - [ ] Right visual type for the layout? (§3 visual-type guide)
 - [ ] Stated type, pattern, size preset, and planned cuts before drawing — confirmed, or assumptions noted? (§3)
 - [ ] Would a table / paragraph do the same job? (If yes — don't draw.)
 - [ ] Loaded the matching type reference linked in the visual-type guide?
-- [ ] If this is an import — format, size, detail level, and audience set? `viewBox` and type ramp match the size preset? (§11, [output-spec.md §6](references/output-spec.md))
+- [ ] If this is an import — format, size, detail level, and audience set? `viewBox` and type ramp match the size preset? (§11, [import.md#output-spec §6](references/import.md#output-spec))
 - [ ] If this is an import — fidelity ledger ready to report? (§11)
 
 **Remove test:**
@@ -479,7 +500,7 @@ Run before producing any diagram.
 - [ ] `viewBox` expanded for the legend strip (~60px)?
 - [ ] Every font size, coord, width, height, gap divisible by 4?
 - [ ] From the installed skill directory, did `python3 scripts/self_check.py <file>` pass? (Accessible-SVG contract, single-file safety, motion basics.)
-- [ ] If animated, does the complete static/no-JS frame work, does reduced motion hide/disable playback, and is the controller copied verbatim from `assets/template-motion.html`? From a repository checkout, also run `python3 <repo-root>/scripts/verify-motion.py path/to/generated.html` plus the skin linter; from an installed skill, manually check print and static-query states on top of the self-check.
+- [ ] If animated, does the complete static/no-JS frame work, does reduced motion hide/disable playback, and is the controller copied verbatim from `templates/primitives/template-motion.html`? From a repository checkout, also run `python3 <repo-root>/scripts/verify-motion.py path/to/generated.html` plus the skin linter; from an installed skill, manually check print and static-query states on top of the self-check.
 
 **Typography:**
 
@@ -487,41 +508,41 @@ Run before producing any diagram.
 - [ ] Human-readable names in Geist sans, not Geist Mono?
 - [ ] Technical sublabels (ports, commands, URLs) in Geist Mono?
 - [ ] Page title in Instrument Serif?
-- [ ] Annotation callouts (if any) in *italic* Instrument Serif? (see [primitive-annotation.md](references/primitive-annotation.md))
+- [ ] Annotation callouts (if any) in *italic* Instrument Serif? (see [style-guide.md#primitive-annotation](references/style-guide.md#primitive-annotation))
 - [ ] No JetBrains Mono anywhere?
 
 ---
 
 ## 10. Templates & Variants
 
-Every diagram ships in three variants (see `assets/`):
+Every diagram ships in three variants (see `templates/`). Layout: `templates/primitives/` (template*.html, icons.html, index.html), `templates/structure/` (architecture, flow, org and other structural examples), `templates/charts/` (data charts and quadrants), `templates/variants/` (animated and terminal examples), `templates/imports/` (drawio, excalidraw, mermaid redraws). `python3 scripts/template_index.py --json` lists them:
 
 | Variant | File pattern | When to use |
 |---|---|---|
-| **Minimal light** (default) | `assets/template.html`, `example-<type>.html` | Screenshot-ready. Diagram + title. Warm paper. |
-| **Minimal dark** | `assets/template-dark.html`, `example-<type>-dark.html` | Dark mode sites, slides, high-contrast posts. |
-| **Full editorial** | `assets/template-full.html`, `example-<type>-full.html` | Long-form posts where the diagram is the hero. |
-| **Consultant special** (quadrant only) | `example-quadrant-consultant.html` | BCG/McKinsey-style 2×2 scenario matrix. See [type-quadrant.md](references/type-quadrant.md#consultant-special-2x2-scenario-matrix). |
+| **Minimal light** (default) | `templates/primitives/template.html`, `example-<type>.html` | Screenshot-ready. Diagram + title. Warm paper. |
+| **Minimal dark** | `templates/primitives/template-dark.html`, `example-<type>-dark.html` | Dark mode sites, slides, high-contrast posts. |
+| **Full editorial** | `templates/primitives/template-full.html`, `example-<type>-full.html` | Long-form posts where the diagram is the hero. |
+| **Consultant special** (quadrant only) | `example-quadrant-consultant.html` | BCG/McKinsey-style 2×2 scenario matrix. See [diagram-types-charts.md#type-quadrant](references/diagram-types-charts.md#consultant-special-2x2-scenario-matrix). |
 
-**Sketchy variant** (optional, applied to any of the above) — see [primitive-sketchy.md](references/primitive-sketchy.md). SVG turbulence filter wobbles strokes for a hand-drawn feel. Good for essays, not for technical docs.
+**Sketchy variant** (optional, applied to any of the above) — see [style-guide.md#primitive-sketchy](references/style-guide.md#primitive-sketchy). SVG turbulence filter wobbles strokes for a hand-drawn feel. Good for essays, not for technical docs.
 
-**Terminal variant** (optional, replaces any of the above) — see [primitive-terminal.md](references/primitive-terminal.md). Start from `assets/template-terminal.html`; terminal examples use the `example-<type>-terminal.html` naming pattern. Charcoal CLI-window chrome, monospace, one red-orange accent. Good for dev-tool posts; not brand-tokenized, so skip it for onboarded output.
+**Terminal variant** (optional, replaces any of the above) — see [style-guide.md#primitive-terminal](references/style-guide.md#primitive-terminal). Start from `templates/primitives/template-terminal.html`; terminal examples use the `example-<type>-terminal.html` naming pattern. Charcoal CLI-window chrome, monospace, one red-orange accent. Good for dev-tool posts; not brand-tokenized, so skip it for onboarded output.
 
-**Animation** (optional presentation layer) — see [animation.md](references/animation.md). Modes are `none` (default), `reveal`, `step`, and `loop`; motion never changes the static meaning or raises the complexity budget.
+**Animation** (optional presentation layer) — see [export-and-animation.md#animation](references/export-and-animation.md#animation). Modes are `none` (default), `reveal`, `step`, and `loop`; motion never changes the static meaning or raises the complexity budget.
 
 ### To create a new diagram
 
-1. Copy the variant closest to what you want (`assets/template.html` for minimal, `assets/template-full.html` for cards, `assets/template-motion.html` only when motion is requested).
+1. Copy the variant closest to what you want (`templates/primitives/template.html` for minimal, `templates/primitives/template-full.html` for cards, `templates/primitives/template-motion.html` only when motion is requested).
 2. If behavior is load-bearing, choose a semantic pattern; then load the matching type reference linked in the visual-type guide.
 3. Replace the eyebrow, h1, and SVG body. Replace `[diagram-slug]` with the file slug and fill `<title>` / `<desc>`.
-4. If motion is requested, load `animation.md`; otherwise keep mode `none` and no script.
+4. If motion is requested, load `export-and-animation.md#animation`; otherwise keep mode `none` and no script.
 5. Run the §9 taste gate.
 
 ---
 
 ## 11. Importing an Existing Diagram (draw.io), Mermaid, and Excalidraw
 
-Route by source: `.drawio*` → [import-drawio.md](references/import-drawio.md); `.mmd`, `.mermaid`, or Markdown containing a fenced `mermaid` block → [import-mermaid.md](references/import-mermaid.md); `.excalidraw` → [import-excalidraw.md](references/import-excalidraw.md). Follow it for "convert this", "redraw this diagram", "make this presentable", and the matching import command.
+Route by source: `.drawio*` → [import.md#import-drawio](references/import.md#import-drawio); `.mmd`, `.mermaid`, or Markdown containing a fenced `mermaid` block → [import.md#import-mermaid](references/import.md#import-mermaid); `.excalidraw` → [import.md#import-excalidraw](references/import.md#import-excalidraw). Follow it for "convert this", "redraw this diagram", "make this presentable", and the matching import command.
 
 The short version:
 
@@ -534,7 +555,7 @@ An import is bounded by its source: never invent a component to fill a layout, a
 
 ### Output dials — format, size, detail level, audience
 
-Set these four import decisions **before** drawing. Full spec: [output-spec.md](references/output-spec.md).
+Set these four import decisions **before** drawing. Full spec: [import.md#output-spec](references/import.md#output-spec).
 
 | Dial | Options | Default |
 |---|---|---|
@@ -566,10 +587,10 @@ Every diagram is an accessible figure by default:
 3. The IDs are prefixed per diagram and variant: `<slug>-title` / `<slug>-desc`, where the slug matches the file (`loop`, `loop-dark`, `loop-full`). Bare `title` / `desc` IDs are banned — two inline diagrams would otherwise share one ID, and the second could be announced with the first's name.
 4. `<title>` is the short name of the subject — roughly the page `<h1>`, and about 60 characters or fewer.
 5. `<desc>` is one sentence stating what the diagram shows in terms a reader needs without the image. Describe the content, not the geometry: “Org chart showing a command center routing work to specialist agents and escalation owners,” not “A box at the top with five boxes below it.” A shape-by-shape narration is worse than no useful description.
-6. Decorative-only SVG, such as the specimen glyphs in `assets/icons.html`, carries `aria-hidden="true"` instead.
+6. Decorative-only SVG, such as the specimen glyphs in `templates/primitives/icons.html`, carries `aria-hidden="true"` instead.
 
 ### Exporting to PNG / SVG
 
-When the user asks to export, save, rasterize, or convert a generated diagram to `.png` or `.svg`, load [`references/export.md`](references/export.md) and follow the procedure there. Both formats deliver the diagram only (the `<svg>` node) — editorial wrappers like cards and headers are dropped by design. Export is **manual** — never produce export files unprompted.
+When the user asks to export, save, rasterize, or convert a generated diagram to `.png` or `.svg`, load [`references/export-and-animation.md#export`](references/export-and-animation.md#export) and follow the procedure there. Both formats deliver the diagram only (the `<svg>` node) — editorial wrappers like cards and headers are dropped by design. Export is **manual** — never produce export files unprompted.
 
-For an imported diagram, pixel dimensions come from the `viewBox` × scale factor, so its size decision belongs to §11, not to export. For any diagram that needs an exact frame (an OG card or a slide image), see [`export.md` § Sizing the export](references/export.md).
+For an imported diagram, pixel dimensions come from the `viewBox` × scale factor, so its size decision belongs to §11, not to export. For any diagram that needs an exact frame (an OG card or a slide image), see [`export-and-animation.md#export` § Sizing the export](references/export-and-animation.md#export).

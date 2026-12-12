@@ -1,0 +1,19 @@
+{
+  "date": "YYYY-MM-DD",
+  "yesterday": [
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""}
+  ],
+  "today": [
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""},
+    {"when": "", "what": "", "why": "", "how": "", "net_value": ""}
+  ],
+  "blockers": [],
+  "commit": {"hash": "", "pushed": false}
+}

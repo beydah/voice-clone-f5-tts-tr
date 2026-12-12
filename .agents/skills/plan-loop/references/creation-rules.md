@@ -1,118 +1,111 @@
-# Skill / Tool / Test Seçim ve Oluşturma Kuralları
+# Skill / Tool / Test Selection and Creation Rules
 
-`plan-loop` Aşama 3-5'in tam sözleşmesi. Bir slot için **yeni** bir skill,
-tool veya test oluşturmadan önce bu dosyayı oku.
+Full contract for `plan-loop` Stages 3-5. Read this before creating a **new**
+skill, tool or test.
 
 ---
 
-## Aşama 3 — Skill seçimi / oluşturma (5 adet)
+## Stage 3 — Skills (5 slots)
 
-`$GÖREV` ve Aşama 2 bulgularına göre en fazla 5 ilgili skill belirle.
+From `$TASK` and Stage 2 findings, decide **exactly 5** skill slots (fewer if
+fewer are genuinely relevant; say why).
 
-### Önce mevcut envantere bak
+### Inventory first
 
-`.agents/skills/*/SKILL.md` dosyalarının `name` ve `description`
-frontmatter'larını oku. Görevle ilgili olanları listele. Projedeki
-`.agents/skills/` envanteri tek kaynaktır; genel (global) bir skill ile
-aynı işi yapan ikinci bir yerel skill açma.
+Read the `name` and `description` frontmatter of `.agents/skills/*/SKILL.md`
+and list the relevant ones. The project's `.agents/skills/` is the single
+source; never open a second local skill that does the same job as a global one.
 
-### Karar ağacı
+### Decision tree
 
-Her slot için:
+1. **Existing skill is enough?** Pick it and explain why.
+2. **Exists but incomplete?** Propose an update (do not edit it in this stage;
+   add the note to the implementation plan).
+3. **None exists?** Create a new skill.
 
-1. **Mevcut skill yeterli mi?** → Seç ve neden yeterli olduğunu açıkla.
-2. **Mevcut skill var ama eksik mi?** → Güncelleme öner (bu aşamada
-   güncelleme yapma; notu implementation plan'a ekle).
-3. **Hiç mevcut skill yok mu?** → Gerekçeli yeni skill öner; planlama sırasında oluşturma.
+**Five slots is not a quota.** Picking an existing skill counts as a slot.
+Never invent an irrelevant skill to reach five.
 
-**5 slot zorlama değildir:** gerçekten 5 ilgili skill yoksa mevcut olanı
-seçmek de bir slottur. Kanıtsız/uydurma skill yaratma — 5'e ulaşmak için
-görevle ilgisiz skill üretmektense daha az slot doldur ve nedenini yaz.
+### Rules for a new skill
 
-### Yeni skill oluşturma kuralları
+- Path: `.agents/skills/<kebab-case-name>/SKILL.md`.
+- YAML frontmatter with `name` and `description` is mandatory.
+- `description`: concise, trigger-oriented (what it does + when it fires).
+- Body: concrete rules, code examples and done criteria.
+- Do not duplicate an existing skill; cover a distinct responsibility.
 
-- Yol: `.agents/skills/<kebab-case-ad>/SKILL.md`
-- YAML frontmatter zorunlu: `name` ve `description` alanları.
-- `description` tek cümle, 120 karakter altında, tetiklenebilir olmalı.
-- İçerik: somut kurallar, kod örnekleri ve done kriterleri içermeli.
-- Mevcut bir skill'i çoğaltma; farklı bir sorumluluğu kapsamalı.
-
-### Çıktı formatı
+### Output format
 
 ```markdown
-| # | Skill | Durum | Gerekçe |
-|---|-------|-------|---------|
-| 1–5 | [ad] | Mevcut / Güncellenecek / Yeni | [neden bu skill] |
+| # | Skill | Status | Reason |
+|---|-------|--------|--------|
+| 1-5 | [name] | Existing / Update / New | [why this skill] |
 ```
 
 ---
 
-## Aşama 4 — Tool seçimi / oluşturma (5 adet)
+## Stage 4 — Tools (5 slots)
 
-`$GÖREV` ve önceki aşamalara göre en fazla 5 ilgili Python tool belirle.
+Decide **exactly 5** Python tools (same "not a quota" rule).
 
-### Önce mevcut envantere bak
+### Inventory first
 
-`.agents/tools/*.py` dosyalarını listele. Her birinin ne yaptığını dosya
-başındaki docstring veya argparse description'ından oku.
+List `.agents/tools/*.py`; read each one's top docstring or argparse
+description.
 
-### Karar ağacı
+### Decision tree
 
-Aşama 3 ile aynı: mevcut seç → güncelle → yeni oluştur. 5 slot zorlama
-değildir; kanıtsız tool üretme.
+Same as Stage 3: pick existing, update, or create.
 
-### Yeni tool oluşturma kuralları
+### Rules for a new tool
 
-- Yol: `.agents/tools/<snake_case_ad>.py`
-- Python 3.11+ uyumlu.
-- `argparse` ile `--json` flag'i zorunlu.
-- JSON çıktısında `status` alanı zorunlu (`pass` / `fail` / `needs_review`).
-- Çıktı `stdout`'a yazılır; `stderr` yalnız hata için.
-- Dış bağımlılık ekleme; yalnız Python standart kütüphanesi + proje
-  dosya sistemi kullan.
-- Dosya başında tek satır docstring: aracın ne yaptığı.
+- Path: `.agents/tools/<snake_case_name>.py`.
+- Python 3.11+ compatible.
+- `argparse` with a mandatory `--json` flag.
+- JSON output has a mandatory `status` field (`pass` / `fail` / `needs_review`).
+- Results go to `stdout`; `stderr` only for errors.
+- No external dependencies: standard library + project file system only.
+- One-line docstring at the top saying what the tool does.
+- Read-only by default.
 
-### Çıktı formatı
+### Output format
 
 ```markdown
-| # | Tool | Durum | İşlev |
-|---|------|-------|-------|
-| 1–5 | [ad] | Mevcut / Güncellenecek / Yeni | [tek cümle] |
+| # | Tool | Status | Function |
+|---|------|--------|----------|
+| 1-5 | [name] | Existing / Update / New | [one sentence] |
 ```
 
 ---
 
-## Aşama 5 — Test seçimi / oluşturma (5 adet)
+## Stage 5 — Tests (5 slots)
 
-`$GÖREV` ve önceki aşamalara göre en fazla 5 ilgili Python test dosyası belirle.
+Decide **exactly 5** Python test files (same "not a quota" rule).
 
-### Önce mevcut envantere bak
+### Inventory first
 
-`.agents/tests/test_*.py` dosyalarını listele.
+List `.agents/tests/test_*.py`.
 
-### Karar ağacı
+### Decision tree
 
-Aşama 3 ile aynı: mevcut seç → güncelle → yeni oluştur. 5 slot zorlama
-değildir; jenerik test üretip sayı doldurmaktansa az test yaz.
+Same as Stage 3: pick existing, update, or create.
 
-### Yeni test oluşturma kuralları
+### Rules for a new test
 
-- Yol: `.agents/tests/test_<konu>.py`
-- Python 3.11+ uyumlu.
-- `pytest` marker'ı zorunlu: `@pytest.mark.static` (dosya sistemi taraması)
-  veya `@pytest.mark.live` (çalışan sunucu gerektirir).
-- Her test fonksiyonu `test_` ile başlar ve açıklayıcı isim taşır.
-- `assert` ifadeleri açıklayıcı mesaj içerir.
-- Dış bağımlılık yalnız `pytest`; geri kalan standart kütüphane.
-- Test yalnız doğrulanabilir, deterministik bir koşulu kontrol eder.
-  Jenerik "test var mı" testleri yazma.
+- Path: `.agents/tests/test_<topic>.py`.
+- Python 3.11+ compatible.
+- A pytest marker is mandatory: `@pytest.mark.static` (file-system scan) or
+  `@pytest.mark.live` (needs a running server).
+- Every test function starts with `test_` and has a descriptive name.
+- `assert` statements carry explanatory messages.
+- Only `pytest` as an external dependency; the rest is standard library.
+- A test checks one verifiable, deterministic condition. No generic
+  "does it exist" tests.
 
-### Çıktı formatı
+### Output format
 
 ```markdown
-| # | Test | Durum | Ne doğrular |
-|---|------|-------|-------------|
-| 1–5 | [ad] | Mevcut / Güncellenecek / Yeni | [tek cümle] |
+| # | Test | Status | What it verifies |
+|---|------|--------|------------------|
+| 1-5 | [name] | Existing / Update / New | [one sentence] |
 ```
-
----

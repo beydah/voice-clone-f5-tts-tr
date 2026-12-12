@@ -1,118 +1,116 @@
-# Delegasyon Modeli — Model Kademelendirmesi ve Alt-Agent Kuralları
+# Delegation Model — Model Ladder and Sub-Agent Rules
 
-Bu dosya `plan-loop` Aşama 7'nin ayrıntılı sözleşmesidir. Skill ailesindeki
-diğer skill'ler de delegasyon yaparken buraya atıf verir.
+Detailed contract for `plan-loop` Stage 7. Other skills in the family refer
+here when they delegate.
 
-## Temel konumlanma
+## Positioning
 
-Bu skill'i çalıştıran model **yönetici/yönlendiricidir**, uygulayıcı değil.
-İşi üçe indirgenir:
+The model running the skill is the **manager/router**, not the implementer.
+The job reduces to three steps:
 
-1. İşi birbirinden bağımsız, tek başına anlamlı parçalara ayır.
-2. Her parçayı **o parçaya yeten en ucuz modele** ver.
-3. Dönen her çıktıyı **kendi çalıştırdığı bir komutla** doğrula.
+1. Split the work into independent, self-contained parts.
+2. Give each part to **the cheapest model that is adequate for it**.
+3. Verify every returned result **with a command you run yourself**.
 
-Alt-agent'ın "tamamlandı" beyanı doğrulama kanıtı **değildir**. Doğrulama en
-az şunu içerir: değişen dosyaların gerçekten yazıldığını okumak, ilgili
-lint/build/test komutunu çalıştırmak, plan dosyasındaki done kriterinin
-somut kanıtla karşılandığını teyit etmek.
+A sub-agent's "done" is **not** verification evidence. Verification includes at
+least: reading the changed files to confirm they were really written, running
+the relevant lint/build/test command, and confirming the plan's done criterion
+with concrete evidence.
 
-## Model seçim tablosu
+## Model ladder
 
-Ortam varsayılanını **miras bırakma** — her alt-agent için bilinçli seç.
+Never inherit the environment default; choose deliberately per sub-agent.
 
-| İş tipi | Codex effort | Örnek |
-| --- | --- | --- |
-| Mekanik: taşıma, yeniden adlandırma, sayım, biçim düzeltme | low | 67 dosyayı hedef dizine taşımak |
-| Arama / keşif / envanter | low–medium | Birden çok depoda bir örüntüyü bulmak |
-| Görsel yorumlama ve inceleme | low–medium | Ekran görüntüsünü inceleyip düzeni raporlamak |
-| Çok adımlı, karar gerektiren | medium–high | Rol yönergelerini güncel durumla hizalamak |
-| Mimari / tasarım kararı | high | Birden fazla yaklaşım arasından seçim yapmak |
+| Task type | Claude Code (`Agent` tool `model`) | Codex | Antigravity/Gemini | Effort | Example |
+| --- | --- | --- | --- | --- | --- |
+| Mechanical: moves, renames, counts, format fixes | `haiku` | `sol` | `flash_lite` | low | `git mv` 67 files into a new folder |
+| Search / discovery / inventory | `haiku` or `sonnet` | `sol` / `terra` | `flash` | low-medium | "Where does pattern X occur in these 9 repos?" |
+| **Visual interpretation and review** | `haiku` or `sonnet` | `sol` / `terra` | `flash` | low-medium | Read a screenshot, report the page layout |
+| Multi-step, judgement needed | `sonnet` | `terra` | `pro` | medium-high | Align role docs with the real state |
+| Architecture / design / curriculum decision | `opus` | `luna` | `pro` | high | Design a seven-day training curriculum |
 
-**Görsel işler özellikle delege edilir.** Ekran görüntüsü incelemek, sayfa
-düzeni yorumlamak, tasarım karşılaştırması yapmak yüksek token maliyetli ama
-düşük muhakeme gerektiren işlerdir. Bunları uygun Codex effort düzeyinde ele alıp
-**metin raporu** iste — görselin kendisini yönetici modelin bağlamına
-sokma.
+**Visual work is delegated on purpose.** Reading screenshots, interpreting page
+layout and comparing designs are token-heavy but low on reasoning. Give them to
+`haiku`/`sonnet` and ask for a **text report**; keep the image out of the
+manager's context.
 
-## Delege ETME eşiği
+## When NOT to delegate
 
-Delegasyonun kendi maliyeti var: her alt-agent kendi bağlam penceresini
-taşır. Küçük işlerde bu maliyet faydayı aşar — ölçümlerde kolay görevlerde
-delegasyon **%60 markup** ekleyip hiçbir performans kazancı sağlamıyor.
+Delegation has its own cost: every sub-agent carries its own context window. On
+small jobs that cost exceeds the benefit (measured: on easy tasks delegation
+adds about a 60% markup with no performance gain).
 
-Şu durumlarda **delege etme, doğrudan yap**:
+**Do it directly** when:
 
-- İş tek dosyada ve tek geçişte bitiyor
-- İşin tarifi, işin kendisinden uzun
-- Sonuç zaten yönetici modelin bağlamında duruyor (yeniden okutmak israf)
+- the work fits one file and one pass;
+- the brief would be longer than the job itself;
+- the result already sits in the manager's context (re-reading is waste).
 
-Şu durumlarda **delege et**:
+**Delegate** when:
 
-- İş çok dosya/çok depo geziyor ve ara çıktı yönetici bağlamına gereksiz
-- Paralel yürüyebilecek bağımsız parçalar var
-- Ham girdi büyük ama sonuç küçük (arama, envanter, görsel inceleme)
+- the work spans many files/repos and intermediate output would needlessly fill the manager's context;
+- independent parts can run in parallel;
+- raw input is large but the result is small (search, inventory, visual review).
 
-## Alt-agent sayısı ve kapsam ayrımı
+## Count and scope separation
 
-- En fazla **5** alt-agent.
-- Aralarında **sıkı sıra bağımlılığı olmamalı**. Varsa sırayla, tek tek devret.
-- **Kapsamlar dosya/dizin bazında ayrılır ve her prompt'ta açıkça yazılır.**
-  İki agent aynı dosyaya yazarsa biri diğerinin düzenlemesini kaybeder.
-  Her prompt'a "şu yollara DOKUNMA, paralel çalışan başka agent var" bloğu koy.
-- Her alt-agent'a plan dosyasındaki ilgili "Proposed Changes" bölümünü ve
-  karşılık gelen "Verification Plan" maddesini **birebir** ver; kendi başına
-  kapsam yorumlamasına izin verme.
+- At most **5** sub-agents.
+- No tight ordering dependency between them; if there is one, delegate one at a time, in order.
+- **Scopes are split by file/directory and written explicitly in each prompt.**
+  If two agents write the same file, one loses the other's edit. Put a "DO NOT
+  touch these paths; another agent is running in parallel" block in every prompt.
+- Give each sub-agent the relevant "Proposed Changes" section and the matching
+  "Verification Plan" item from the plan file **verbatim**; do not let it
+  reinterpret scope.
 
-## Alt-agent prompt'unda zorunlu bloklar
+## Mandatory blocks in a sub-agent prompt
 
-1. **Kapsam sınırı** — dokunulacak ve dokunulmayacak yollar
-2. **Yapılacak işler** — numaralı, her biri doğrulanabilir
-3. **Git sınırı** — Git salt okunur; no init, stage, commit, push, stash,
-   checkout, reset or clean. Report the final status only.
-4. **Uydurma yasağı** — kanıtı bulunamayan bir şey yazılmaz, "açık kaldı"
-   olarak raporlanır
-5. **Rapor formatı** — ne yapıldı, ne yapılamadı, hangi komutla doğrulandı
-6. **Render kanıtı (UI işi)** — UI görevi, ajan sayfayı **tohum veriyle**
-   (headless tarayıcı, `file://`) yükleyip ekran görüntüsünü okuyup gördüklerini
-   listelemeden bitmiş sayılmaz. "node --check geçti / tarayıcıda açmadım"
-   bir tamamlanma beyanı değildir (tekrarlayan ders: 2026-09-28, 2026-10-04).
-7. **Sözleşme çakışması kuralı** — bir sözleşme testi veya denetim istenen
-   özelliği engelliyorsa dur ve raporla. Kuralı asla dolanma (string
-   birleştirme, yeniden adlandırma, kontrolü silme); kuralın mı isteğin mi
-   değişeceğine koordinatör karar verir.
+1. **Scope boundary** — paths to touch and paths not to touch.
+2. **Work items** — numbered, each verifiable.
+3. **Commit rule** — `git add -A` forbidden, stage by name; after any commit
+   confirm with `git log -1 --oneline`; no push.
+4. **No fabrication** — anything without evidence is not written; report it as
+   "left open".
+5. **Report format** — what was done, what could not be done, which command verified it.
+6. **Render evidence (UI work)** — a UI task is not done until the agent has
+   loaded the page with **seed data** (headless browser, `file://`), read the
+   screenshot and listed what it saw. "node --check passed / did not open it in
+   a browser" is not a completion claim (recurring lesson: 2026-09-28, 2026-10-04).
+7. **Contract-conflict rule** — if a contract test or audit blocks the
+   requested feature, stop and report. Never work around the rule (string
+   concatenation, renaming, deleting the check); the coordinator decides
+   whether the rule or the request changes.
 
-### Her prompt'a kelimesi kelimesine konan satırlar
+### Lines to include verbatim in every prompt
 
-Alt-agent `RULES.md` okumaz; bu yüzden aşağıdaki satırlar prompt'a yazılır
-(paralel çalışmada yaşanan dersler):
+Sub-agents do not read `RULES.toon`, so these lines go into the prompt itself
+(lessons from parallel runs):
 
-- `Bu işi KENDİN yap. Alt-agent başlatma.`
-- `Commit YAPMA. git stash / checkout / reset / clean KULLANMA — paralel çalışan başka bir agent aynı çalışma ağacında.`
-- `Şu yollara DOKUNMA: <diğer agent'ın kapsamı>.` (kapsam dosya/dizin bazında ayrılır)
-- Canlı sisteme dokunabilecek işte: `Canlı sisteme istek atma.` Canlı
-  yazma/okuma koordinatörde kalır; deponun canlı sunucu güvenlik kuralları
-  (`LOCAL.md`/`RULES.md`: 403/429/zaman aşımında dur, WAF yoklama yasak vb.)
-  alt-agent'a devredilmez.
+- `Do this work YOURSELF. Do not start sub-agents.`
+- `Do NOT commit. Do NOT use git stash / checkout / reset / clean: another agent is working in the same working tree in parallel.`
+- `Do NOT touch these paths: <the other agent's scope>.` (scope split by file/directory)
+- For work that could touch a live system: `Do not send requests to the live system.` Live reads/writes stay with the
+  coordinator; the repo's live-server safety rules (`LOCAL.md`/`RULES.toon`:
+  stop on 403/429/timeout, no WAF probing, etc.) are never delegated to a
+  sub-agent.
 
-Dönen raporu koordinatör **kendi komutuyla** doğrular (grep, test,
-`git status`). Paylaşılan ağaçta alt-agent'ın `git stash` çalıştırdığını
-söylemesi bile bir uyarıdır — paralel agent'ın değişikliklerini yerinde kontrol et.
+The coordinator verifies the returned report **with its own commands** (grep,
+tests, `git status`). Even a sub-agent saying it ran `git stash` in a shared
+tree is a warning: check the parallel agents' changes in place.
 
-## Görev sayısı kuralı
+## Task-count rule
 
-Kullanıcı 5'ten az görev verdiyse, yönetici model eksiği **kendisi bulup
-5'e tamamlar** — depo durumundan, açık `TASKS.md` maddelerinden, başarısız
-testlerden. Uydurma
-görev eklemez; her ek görevin kanıtı gösterilir.
+If the user gave fewer than 5 tasks, the manager finds the shortfall itself and
+**completes it to 5** from repo state, open `TASKS.toon` items and failing tests.
+It never invents tasks; each extra task shows its evidence.
 
-## Kapanış
+## Closing
 
-Tüm görevler bittiğinde:
+When all tasks are finished:
 
-1. Do not mutate Git state. Report the final status and leave any commit,
-   push or other Git mutation for a separate explicit user request.
-2. Sohbete kısa bir kapanış özeti:
-   - **Tamamlananlar** — ne yapıldı, hangi komutla doğrulandı
-   - **Engelden tamamlanamayanlar** — ne, neden, engeli kim kaldırabilir
-   - **Sıradaki 5 öneri** — her biri kanıtlı
+1. Commit in every affected repo (without asking; commits are local and
+   reversible). If a remote exists, ask **only before push**, one line.
+2. Post a short closing summary in chat:
+   - **Completed** — what was done, which command verified it
+   - **Blocked** — what, why, who can unblock
+   - **Next 5 suggestions** — each with evidence

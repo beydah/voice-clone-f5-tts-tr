@@ -1,0 +1,20 @@
+# Example Co
+
+> One-sentence summary of what Example Co is, who it serves and where it operates.
+
+Key facts an AI assistant may cite: founded 2015, offices in two countries, product line of three plans.
+
+## Core pages
+
+- [Home](https://www.example.com/): Overview of the company and products
+- [Pricing](https://www.example.com/pricing): Plans and prices, updated monthly
+- [About](https://www.example.com/about): Team, history and contact details
+
+## Guides
+
+- [How to choose a widget](https://www.example.com/blog/choose-a-widget): Step-by-step buyer guide
+- [FAQ](https://www.example.com/faq): Answers to the most common questions
+
+## Optional
+
+- [Press kit](https://www.example.com/press): Logos and brand assets

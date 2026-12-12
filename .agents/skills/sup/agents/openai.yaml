@@ -1,6 +1,0 @@
-interface:
-  display_name: "sup"
-  short_description: "Summarize yesterday and today with evidence"
-  default_prompt: "Use $sup for the current target; respond in Turkish unless another output language is requested."
-policy:
-  allow_implicit_invocation: true
