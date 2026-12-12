@@ -1,0 +1,18 @@
+{
+  "sites": {},
+  "pages_per_site": 10,
+  "delay_s": 3,
+  "langs": [
+    "en"
+  ],
+  "report_prefix": "site-check-up",
+  "checks": [
+    "spelling",
+    "layout",
+    "content",
+    "console",
+    "performance"
+  ],
+  "review_groups": [],
+  "browser_pages_per_site": 3
+}

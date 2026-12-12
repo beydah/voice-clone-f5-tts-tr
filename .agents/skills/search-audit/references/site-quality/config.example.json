@@ -1,0 +1,6 @@
+{
+  "sites": {},
+  "pages_per_site": 10,
+  "delay_s": 3,
+  "note": "Add only the explicitly authorized site names and public base URLs."
+}

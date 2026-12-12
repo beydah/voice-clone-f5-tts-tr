@@ -1,0 +1,6 @@
+interface:
+  display_name: "goodbye"
+  short_description: "Close a session with verified handoff evidence"
+  default_prompt: "Use $goodbye for the current target; respond in Turkish unless another output language is requested."
+policy:
+  allow_implicit_invocation: true

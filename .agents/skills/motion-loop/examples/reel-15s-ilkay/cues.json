@@ -1,0 +1,2 @@
+{"duration": 15, "bpm": 104, "mood": "upbeat",
+ "sfx": [{"t": 0.15, "type": "pop"}, {"t": 0.9, "type": "whoosh", "gain": 0.6}, {"t": 3.0, "type": "whoosh"}, {"t": 7.0, "type": "rise"}, {"t": 7.0, "type": "hit"}, {"t": 8.6, "type": "tick"}, {"t": 11.0, "type": "whoosh"}, {"t": 12.2, "type": "chime"}]}
