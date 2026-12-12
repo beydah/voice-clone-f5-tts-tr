@@ -1,0 +1,9 @@
+role: 01_product-manager
+file: rules
+note: New user rules are appended with the date and apply immediately.
+rules[5]{id,added,rule}:
+  R01,2026-12-12,Only clone voices with the speaker's consent; label synthetic speech when published.
+  R02,2026-12-12,Documentation and code comments are written in English.
+  R03,2026-12-12,Stage files by name; never `git add -A`; never `--no-verify`; never force push or `reset --hard`; ask before every push.
+  R04,2026-12-12,"Never put secrets, tokens, `.env` content or personal data into reports, docs, logs or commits."
+  R05,2026-12-12,"Record decisions in `MEMORY.toon`, append-only and dated."

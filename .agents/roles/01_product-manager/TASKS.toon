@@ -1,0 +1,4 @@
+role: 01_product-manager
+file: tasks
+statuses[4]: open,doing,done,dropped
+tasks: []

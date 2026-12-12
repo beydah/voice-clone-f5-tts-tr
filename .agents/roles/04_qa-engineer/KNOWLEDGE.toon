@@ -1,0 +1,5 @@
+role: 04_qa-engineer
+file: knowledge
+to_fill: []
+facts[1]{topic,fact,updated}:
+  suites,"Application unit tests: `tests/test_cli.py` (CLI parser, phonetics, sentence split). Agent tests: `.agents/tests/` (10 files, marker `static`).",2026-12-12

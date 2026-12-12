@@ -1,0 +1,4 @@
+role: 02_ml-engineer
+file: tasks
+statuses[4]: open,doing,done,dropped
+tasks: []

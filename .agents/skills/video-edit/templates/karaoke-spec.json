@@ -1,0 +1,17 @@
+{
+ "play_res": [1080, 1920],
+ "font_file": "fonts/YourCaptionFont-Bold.ttf",
+ "font_name": "Your Caption Font",
+ "font_px": 56,
+ "pad_x": 36,
+ "box_h": 92,
+ "line_pitch": 96,
+ "radius": 14,
+ "box_rgb": "111827",
+ "box_opacity": 0.8,
+ "inactive_opacity": 0.3,
+ "events": [
+  {"start": 0.0, "end": 2.4, "lines": ["First caption line", "second line"],
+   "onsets": [0.10, 0.35, 0.70, 1.30, 1.70], "bottom": 1500, "center_x": 540}
+ ]
+}

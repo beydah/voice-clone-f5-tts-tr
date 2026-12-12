@@ -1,0 +1,6 @@
+role: 02_ml-engineer
+file: knowledge
+to_fill: []
+facts[2]{topic,fact,updated}:
+  pipeline,clean_audio -> optional phonetic rewrite -> sentence split -> F5-TTS synthesis at 24 kHz -> concatenation; see `docs/ARCHITECTURE.md`.,2026-12-12
+  requirements,"Python 3.10+, PyTorch 2.2+ (CUDA optional; Apple Silicon/CPU supported), ffmpeg on PATH; `pip install -r source/requirements.txt`.",2026-12-12

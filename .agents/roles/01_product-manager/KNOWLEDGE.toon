@@ -1,0 +1,6 @@
+role: 01_product-manager
+file: knowledge
+to_fill: []
+facts[2]{topic,fact,updated}:
+  product,"Turkish zero-shot voice cloning with F5-TTS Flow Matching; notebooks `colab/Voice_Cloning_Turkish_F5_TTS_TR.ipynb`, `_EN.ipynb` and `Batch_Blog_Narration_Colab_TR.ipynb`; local CLI in `source/`.",2026-12-12
+  storage,No model weights or binaries in Git (Hugging Face Hub cache); `*.wav` is git-ignored.,2026-12-12

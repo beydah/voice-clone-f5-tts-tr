@@ -14,6 +14,11 @@ Checks
   warn  missing top-level folders skills/ or tools/
   warn  single-child "wrapper" directories that could be flattened
 
+With `--consumer` (a project's `.agents/`, not the kit) the size contract is checked too (fail):
+  exactly 5 flows and exactly 5 roles; skills, tools (*.py, `_helpers` excluded) and tests
+  (test_*.py) each a multiple of 5; tests/ holds only Python (no js/, node or fixture folders
+  beside conftest.py and pytest.ini); no `data/` folder (project data lives in the skill's state/).
+
 Status: pass | warn | fail.
 """
 from __future__ import annotations
@@ -43,7 +48,7 @@ def case_duplicates(names: list[str]) -> list[list[str]]:
     return [sorted(g) for g in groups.values() if len(g) > 1]
 
 
-def audit(root: Path) -> dict:
+def audit(root: Path, consumer: bool = False) -> dict:
     agents = resolve_agents_dir(root)
     findings: list[dict] = []
 
@@ -94,6 +99,27 @@ def audit(root: Path) -> dict:
         kids = list(d.iterdir())
         if len(kids) == 1 and kids[0].is_dir() and d.parent in (agents, skills, roles) and d.name not in KNOWN_TOP:
             add("warn", "single_child_wrapper", d, f"only contains '{kids[0].name}'; consider flattening")
+    if consumer:
+        n_flows = len(list(flows.glob("*.toon"))) if flows.is_dir() else 0
+        n_roles = len([p for p in roles.iterdir() if p.is_dir()]) if roles.is_dir() else 0
+        n_skills = len([p for p in skills.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))]) if skills.is_dir() else 0
+        n_tools = len([p for p in tools.glob("*.py") if not p.name.startswith("_")]) if tools.is_dir() else 0
+        tests = agents / "tests"
+        n_tests = len(list(tests.glob("test_*.py"))) if tests.is_dir() else 0
+        for label, n, exact in (("flows", n_flows, 5), ("roles", n_roles, 5)):
+            if n != exact:
+                add("fail", "size_contract", label, f"{n} {label}; exactly {exact} required")
+        for label, n in (("skills", n_skills), ("tools", n_tools), ("tests", n_tests)):
+            if n == 0 or n % 5:
+                add("fail", "size_contract", label, f"{n} {label}; must be a non-zero multiple of 5")
+        if tests.is_dir():
+            for e in tests.iterdir():
+                if e.name in ("__pycache__", "conftest.py", "pytest.ini", "__init__.py"):
+                    continue
+                if e.is_dir() or e.suffix != ".py":
+                    add("fail", "non_python_test", e, "tests/ holds only Python test files")
+        if (agents / "data").exists():
+            add("fail", "data_folder", agents / "data", "move project data into skills/<name>/state/")
     counts = {lvl: sum(1 for f in findings if f["level"] == lvl) for lvl in ("fail", "warn")}
     status = "fail" if counts["fail"] else "warn" if counts["warn"] else "pass"
     return {"status": status, "agents_dir": str(agents), "findings": findings, "counts": counts}
@@ -102,9 +128,10 @@ def audit(root: Path) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    ap.add_argument("--consumer", action="store_true", help="also check the project size contract (5 flows, 5 roles, x5 counts)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    res = audit(a.root)
+    res = audit(a.root, a.consumer)
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:

@@ -1,0 +1,5 @@
+role: 03_voice-producer
+file: memory
+rule: "Append-only: add entries at the end; never edit or delete existing ones."
+entries[1]{date,title,fact,why,follow_up}:
+  2026-12-12,role created,Role created from the dotagents kit and filled with facts from this repository.,Kit consumer size contract requires exactly 5 roles.,""

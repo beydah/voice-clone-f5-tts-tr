@@ -1,0 +1,6 @@
+role: 03_voice-producer
+file: knowledge
+to_fill: []
+facts[2]{topic,fact,updated}:
+  guidelines,"Duration 8-12 s recommended; under 5 s lacks context, over 25 s causes drift (`docs/AUDIO_GUIDELINES.md`).",2026-12-12
+  samples,"Reference and result samples live under `samples/voice_samples/` locally; result files are longer than references and may clip, so the check is meant for references.",2026-12-12

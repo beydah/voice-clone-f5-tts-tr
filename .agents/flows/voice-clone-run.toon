@@ -1,0 +1,36 @@
+name: voice-clone-run
+version: 1
+description: "Produce Turkish speech in a consenting speaker's voice: record or receive a reference, clean it, check it against the audio guidelines, synthesize with F5-TTS and review the result."
+est_time: 15-45 min
+skills[2]: audio-gen,video-edit
+tools[1]: audio_reference_check.py
+roles[2]: 03_voice-producer,02_ml-engineer
+note: "Commands run from the repository root. `*.wav` is git-ignored; outputs never enter Git. Colab T4 is the default runtime; the local CLI needs PyTorch and ffmpeg."
+purpose: Get natural, intelligible Turkish narration without drift, from a reference that meets `docs/AUDIO_GUIDELINES.md`.
+use_when[2]:
+  - A new narration (single text or a script file) in an existing reference voice.
+  - A new speaker reference is recorded.
+avoid_when[2]:
+  - "No documented consent from the speaker: stop."
+  - "Batch narration of many articles: use the Batch_Blog_Narration Colab notebook and `notebook-change` for changes to it."
+inputs[2]:
+  - "Raw reference recording (8-12 s, ideally the 29-letter Turkish pangram)."
+  - Target text or a .txt/.md script file.
+steps[7]{id,kind,auto,text,run}:
+  s1,manual,false,"Confirm speaker consent and the intended use of the output.",""
+  s2,script,false,"Clean the reference: 75 Hz high-pass, VAD trim, fades, -1 dBFS peak.",python source/clean_audio.py <raw-recording> --output <clean_ref.wav>
+  s3,tool,true,Check the cleaned reference against the guidelines.,python .agents/tools/audio_reference_check.py <clean_ref.wav> --json
+  s4,script,false,Synthesize (speed 0.8-1.5; cfg 2.2 is the tested default).,python source/infer.py --ref-audio <clean_ref.wav> --file <script.txt> --out <out.wav> --speed 1.0 --cfg 2.2
+  s5,manual,false,"Listen end to end: drift, mispronounced terms (extend `PHONETIC_DICTIONARY` in `source/voice_clone/phonetics.py`), clipping.",""
+  s6,skill,false,"Optional: add a music bed (`audio-gen`) or lay the narration over footage (`video-edit`).",""
+  s7,approval,false,Sharing or publishing the audio needs the user's permission.,""
+failure[2]:
+  - "Reference check fails (too short/long, clipping, low sample rate): re-record or re-clean, do not synthesize."
+  - "Drift on long texts: split into shorter sentences (`split_sentences`) and re-run."
+outputs[1]:
+  - "`.agents/skills/audio-gen/outputs/` or `video-edit/outputs/` (git-ignored); raw results never committed."
+done[2]:
+  - Reference check passes (or warns with an accepted reason).
+  - The user approved the audio.
+related[1]{flow,why}:
+  notebook-change,when the run reveals a pipeline fix.

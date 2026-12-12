@@ -1,0 +1,4 @@
+role: 05_content-editor
+file: tasks
+statuses[4]: open,doing,done,dropped
+tasks: []

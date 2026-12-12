@@ -1,0 +1,4 @@
+role: 03_voice-producer
+file: tasks
+statuses[4]: open,doing,done,dropped
+tasks: []

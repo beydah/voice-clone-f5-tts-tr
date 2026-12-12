@@ -1,0 +1,64 @@
+"""Static tests for tools/flow_run.py."""
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.static
+ROOT = Path(__file__).resolve().parents[1]
+LINT = ROOT / "tools" / "flow_lint.py"
+RUN = ROOT / "tools" / "flow_run.py"
+
+
+def cli(tool, *args):
+    r = subprocess.run([sys.executable, str(tool), *map(str, args)], capture_output=True, text=True, encoding="utf-8")
+    return r.returncode, r.stdout
+
+
+def kit(tmp_path, flow_text):
+    """Minimal kit: tools (copied), one skill, one role, one flow."""
+    shutil.copytree(ROOT / "tools", tmp_path / "tools", ignore=shutil.ignore_patterns("__pycache__"))
+    (tmp_path / "skills" / "sup").mkdir(parents=True)
+    (tmp_path / "skills" / "sup" / "SKILL.md").write_text("x", encoding="utf-8")
+    (tmp_path / "roles" / "01_pm").mkdir(parents=True)
+    (tmp_path / "roles" / "01_pm" / "AGENT.md").write_text("x", encoding="utf-8")
+    (tmp_path / "flows").mkdir()
+    (tmp_path / "flows" / "demo.toon").write_text(flow_text, encoding="utf-8")
+    return tmp_path
+
+
+GOOD = """name: demo
+description: Demo.
+skills[1]: sup
+tools[1]: toon_convert.py
+roles[1]: 01_pm
+purpose: Test.
+inputs[1]: none
+steps[3]{id,kind,auto,text,run}:
+  s1,tool,true,Check flow file,python tools/toon_convert.py check <root> --json
+  s2,approval,false,User approves,""
+  s3,manual,false,Write report,""
+outputs[1]: report
+done[1]: ok
+"""
+
+
+def test_run_dry_run_lists_actions(tmp_path):
+    root = kit(tmp_path, GOOD)
+    code, out = cli(root / "tools" / "flow_run.py", "demo", "--root", root, "--json")
+    res = json.loads(out)
+    assert code == 0 and res["mode"] == "dry-run"
+    assert [s["action"] for s in res["steps"]] == ["auto", "approval", "agent"]
+    assert res["steps"][0]["missing"] == ["root"]
+
+
+def test_run_apply_stops_at_missing_var_then_gate(tmp_path):
+    root = kit(tmp_path, GOOD)
+    code, out = cli(root / "tools" / "flow_run.py", "demo", "--root", root, "--apply", "--json")
+    assert json.loads(out)["status"] == "stopped"
+    code, out = cli(root / "tools" / "flow_run.py", "demo", "--root", root, "--apply", "--var", f"root={root / 'flows' / 'demo.toon'}", "--json")
+    res = json.loads(out)
+    assert res["status"] == "stopped" and res["steps"][0]["exit"] == 0 and res["steps"][-1]["action"] == "approval"

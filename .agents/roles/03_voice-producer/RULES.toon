@@ -1,0 +1,9 @@
+role: 03_voice-producer
+file: rules
+note: New user rules are appended with the date and apply immediately.
+rules[5]{id,added,rule}:
+  R01,2026-12-12,"A reference that fails the check is re-recorded or re-cleaned, never used as is."
+  R02,2026-12-12,"Mic 15-20 cm at a 30 degree off-axis angle; avoid echoey rooms, fans and AC hum."
+  R03,2026-12-12,Stage files by name; never `git add -A`; never `--no-verify`; never force push or `reset --hard`; ask before every push.
+  R04,2026-12-12,"Never put secrets, tokens, `.env` content or personal data into reports, docs, logs or commits."
+  R05,2026-12-12,"Record decisions in `MEMORY.toon`, append-only and dated."

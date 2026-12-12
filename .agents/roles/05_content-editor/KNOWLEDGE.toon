@@ -1,0 +1,6 @@
+role: 05_content-editor
+file: knowledge
+to_fill: []
+facts[2]{topic,fact,updated}:
+  docs,"Docs: ARCHITECTURE (pipeline), USAGE (Colab links and local CLI), AUDIO_GUIDELINES (recording and the 29-letter pangram).",2026-12-12
+  corpus,`colab/blog_narration_corpus.json` holds the batch narration items (cleaned from 18 to 15 items in commit 4c96861).,2026-12-12
