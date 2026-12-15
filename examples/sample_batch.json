@@ -1,0 +1,17 @@
+[
+  {
+    "slug": "01-teknoloji-ozeti",
+    "title": "Haftalık Yapay Zeka ve Yazılım Özeti",
+    "text": "Merhaba! 15.03.2026 tarihli teknoloji bültenine hoş geldiniz. Bu hafta PyTorch ve F5-TTS tabanlı Türkçe ses sentezinde %40 hız artışı sağlayan Flow Matching optimizasyonlarını inceledik. Yeni API sürümü saat 14:30'da GitHub üzerinden yayımlandı."
+  },
+  {
+    "slug": "02-finans-ve-rakamlar",
+    "title": "Sayı, Tarih ve Para Birimi Normalizasyon Testi",
+    "text": "Proje bütçesi %18 KDV dahil 1.250,50 ₺ olarak onaylandı. 1. aşama geliştirme maliyeti $49,99, sunucu gideri ise €120 tutarında. Prof. Dr. Ahmet Yılmaz 2. değerlendirme toplantısını saat 09:05'te başlatacak."
+  },
+  {
+    "slug": "03-sesli-kitap-giris",
+    "title": "Doğal Türkçe Anlatım ve Ritim Örneği",
+    "text": "Çağdaş projelerde karmaşık sistemleri çözen; özgün, güçlü ve her zaman şeffaf bileşenleri, amaca uygun ve ciddi bir vizyonla tasarlamak gerekir. İyi bir ses sentezi yalnızca doğru telaffuz değil, doğal duraksama ve akıcı nefes ritmi de sunar."
+  }
+]

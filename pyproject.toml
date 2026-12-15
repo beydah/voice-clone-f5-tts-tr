@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voice-clone-f5-tts-tr"
+version = "1.0.0"
+description = "Zero-shot Turkish voice cloning toolkit powered by F5-TTS Flow Matching, Turkish text normalization, audio QA, CLI, and Gradio Web UI."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [{ name = "Beydah Saglam", email = "work.beydahsaglam@gmail.com" }]
+keywords = [
+    "f5-tts",
+    "turkish-tts",
+    "voice-cloning",
+    "zero-shot-tts",
+    "flow-matching",
+    "speech-synthesis",
+    "gradio",
+    "pytorch",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: Turkish",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "f5-tts>=0.1.0",
+    "torch>=2.2.0",
+    "soundfile>=0.12.1",
+    "pydub>=0.25.1",
+    "scipy>=1.11.0",
+    "huggingface-hub>=0.20.0",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+ui = ["gradio>=5.0.0"]
+dev = ["pytest>=8.0.0", "ruff>=0.6.0"]
+
+[project.urls]
+Homepage = "https://github.com/beydah/voice-clone-f5-tts-tr"
+Repository = "https://github.com/beydah/voice-clone-f5-tts-tr"
+Issues = "https://github.com/beydah/voice-clone-f5-tts-tr/issues"
+Documentation = "https://github.com/beydah/voice-clone-f5-tts-tr/tree/main/docs"
+
+[project.scripts]
+voice-clone-tr = "voice_clone.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "source" }
+
+[tool.setuptools.packages.find]
+where = ["source"]
+include = ["voice_clone*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["source"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]

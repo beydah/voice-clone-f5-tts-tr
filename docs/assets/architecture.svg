@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="voice-clone-f5-tts-tr end-to-end Turkish zero-shot voice cloning pipeline">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#52525b"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+    </marker>
+  </defs>
+
+  <!-- Matte Carbon Canvas -->
+  <rect width="1200" height="470" rx="16" fill="#09090b" stroke="#232329" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <g transform="translate(40, 32)">
+    <rect x="0" y="0" width="236" height="24" rx="6" fill="#131317" stroke="#27272a"/>
+    <circle cx="14" cy="12" r="3.5" fill="#ef4444"/>
+    <text x="26" y="16" fill="#a1a1aa" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.8">PIPELINE · ARCHITECTURE</text>
+    <text x="254" y="16" fill="#71717a" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Turkish Zero-Shot Voice Cloning · Flow Matching + Vocos 24 kHz</text>
+  </g>
+
+  <!-- Track A: Text Processing -->
+  <g transform="translate(40, 82)">
+    <text x="0" y="-10" fill="#71717a" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">TEXT CONDITIONING TRACK</text>
+
+    <!-- Node A1 -->
+    <rect x="0" y="0" width="220" height="122" rx="10" fill="#131317" stroke="#27272a" stroke-width="1.2"/>
+    <circle cx="18" cy="22" r="4" fill="#eab308"/>
+    <text x="32" y="26" fill="#fafafa" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="650">Raw Turkish Input</text>
+    <text x="18" y="52" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• Markdown / Plain Text</text>
+    <text x="18" y="72" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• 1.250,50 ₺ · %18 · 14:30</text>
+    <text x="18" y="92" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• Prof. Dr. · API'yi · II.</text>
+    <text x="18" y="110" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">CLI · Batch JSON · Gradio</text>
+
+    <!-- Arrow A1->A2 -->
+    <line x1="220" y1="61" x2="256" y2="61" stroke="#52525b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <!-- Node A2 -->
+    <rect x="262" y="0" width="260" height="122" rx="10" fill="#131317" stroke="#27272a" stroke-width="1.2"/>
+    <circle cx="280" cy="22" r="4" fill="#eab308"/>
+    <text x="294" y="26" fill="#fafafa" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="650">Turkish TN &amp; Chunker</text>
+    <text x="280" y="52" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• Numbers, Dates, Ordinals</text>
+    <text x="280" y="72" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• 48+ Tech Phonetics (TR)</text>
+    <text x="280" y="92" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• Abbr-Safe Split (&lt;=220ch)</text>
+    <text x="280" y="110" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">voice_clone/phonetics.py</text>
+  </g>
+
+  <!-- Track B: Audio Conditioning -->
+  <g transform="translate(40, 244)">
+    <text x="0" y="-10" fill="#71717a" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">SPEAKER AUDIO TRACK</text>
+
+    <!-- Node B1 -->
+    <rect x="0" y="0" width="220" height="122" rx="10" fill="#131317" stroke="#27272a" stroke-width="1.2"/>
+    <circle cx="18" cy="22" r="4" fill="#ef4444"/>
+    <text x="32" y="26" fill="#fafafa" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="650">Reference Voice</text>
+    <text x="18" y="52" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• 5–12s Sweet Spot</text>
+    <text x="18" y="72" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• 29-Letter TR Pangram</text>
+    <text x="18" y="92" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• Pre-Flight QA (SNR/RMS)</text>
+    <text x="18" y="110" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">Explicit Consent Required</text>
+
+    <!-- Arrow B1->B2 -->
+    <line x1="220" y1="61" x2="256" y2="61" stroke="#52525b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <!-- Node B2 -->
+    <rect x="262" y="0" width="260" height="122" rx="10" fill="#131317" stroke="#27272a" stroke-width="1.2"/>
+    <circle cx="280" cy="22" r="4" fill="#ef4444"/>
+    <text x="294" y="26" fill="#fafafa" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="650">24 kHz Studio Cleaner</text>
+    <text x="280" y="52" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• Mono 24 kHz Resample</text>
+    <text x="280" y="72" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• DC + 75 Hz Butterworth</text>
+    <text x="280" y="92" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">• Adaptive VAD &amp; -16 dBFS</text>
+    <text x="280" y="110" fill="#71717a" font-family="ui-monospace, monospace" font-size="10">voice_clone/clean.py</text>
+  </g>
+
+  <!-- Converging Paths into Core Synthesis Engine -->
+  <path d="M 562 143 C 594 143, 594 218, 622 218" fill="none" stroke="#52525b" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M 562 305 C 594 305, 594 234, 622 234" fill="none" stroke="#52525b" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- Core Synthesis Block -->
+  <g transform="translate(628, 118)">
+    <text x="0" y="-10" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">NEURAL SYNTHESIS CORE</text>
+    <rect x="0" y="0" width="268" height="214" rx="12" fill="#131317" stroke="#22c55e" stroke-opacity="0.55" stroke-width="1.5"/>
+    <circle cx="20" cy="24" r="4.5" fill="#22c55e"/>
+    <text x="34" y="29" fill="#fafafa" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="700">F5-TTS Flow Matching</text>
+
+    <rect x="16" y="46" width="236" height="44" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="28" y="65" fill="#e4e4e7" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">DiT + ConvNeXt Backbone</text>
+    <text x="28" y="81" fill="#71717a" font-family="ui-monospace, monospace" font-size="10.5">32 Euler ODE Steps · CFG 2.2</text>
+
+    <rect x="16" y="100" width="236" height="44" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="28" y="119" fill="#e4e4e7" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">Turkish Checkpoints</text>
+    <text x="28" y="135" fill="#71717a" font-family="ui-monospace, monospace" font-size="10.5">SafeTensors · marduk / karayakar</text>
+
+    <rect x="16" y="154" width="236" height="44" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="28" y="173" fill="#e4e4e7" font-family="ui-monospace, monospace" font-size="11.5" font-weight="600">Vocos 24 kHz Vocoder</text>
+    <text x="28" y="189" fill="#71717a" font-family="ui-monospace, monospace" font-size="10.5">CUDA · Apple MPS · CPU Fallback</text>
+  </g>
+
+  <!-- Arrow Core -> Output -->
+  <line x1="896" y1="225" x2="932" y2="225" stroke="#22c55e" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+
+  <!-- Output Mastering & Delivery Block -->
+  <g transform="translate(938, 118)">
+    <text x="0" y="-10" fill="#71717a" font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8">MASTERING &amp; EXPORT</text>
+    <rect x="0" y="0" width="222" height="214" rx="12" fill="#131317" stroke="#27272a" stroke-width="1.2"/>
+    <circle cx="18" cy="24" r="4" fill="#fafafa"/>
+    <text x="32" y="29" fill="#fafafa" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="14.5" font-weight="650">Studio Delivery</text>
+
+    <text x="18" y="58" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">• 10 ms Anti-Click Fades</text>
+    <text x="18" y="80" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">• 250 ms Breath Pauses</text>
+    <text x="18" y="102" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">• WAV / MP3 / WebM Opus</text>
+    <text x="18" y="124" fill="#d4d4d8" font-family="ui-monospace, monospace" font-size="11">• Batch ZIP / JSON Report</text>
+
+    <rect x="16" y="146" width="190" height="52" rx="8" fill="#09090b" stroke="#27272a"/>
+    <text x="28" y="167" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="600">RTF Telemetry Output</text>
+    <text x="28" y="185" fill="#71717a" font-family="ui-monospace, monospace" font-size="10.5">Duration · Elapsed · Chunks</text>
+  </g>
+
+  <!-- Footer Strip -->
+  <g transform="translate(40, 412)">
+    <rect x="0" y="0" width="1120" height="36" rx="8" fill="#131317" stroke="#27272a"/>
+    <text x="18" y="22" fill="#a1a1aa" font-family="ui-monospace, monospace" font-size="11">Surfaces:  voice-clone-tr CLI (7 subcommands)  ·  Gradio Web UI (3 tabs + consent gate)  ·  Google Colab T4 (4 notebooks)  ·  Python API</text>
+  </g>
+</svg>
