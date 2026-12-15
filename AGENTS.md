@@ -7,7 +7,7 @@ Turkish zero-shot voice cloning toolkit powered by F5-TTS Flow Matching architec
 - `source/voice_clone/`: Modular package (`phonetics.py`, `clean.py`, `infer.py`, `cli.py`, `ui.py`); `source/infer.py` and `source/clean_audio.py` are thin shims.
 - `colab/`: Four self-contained Google Colab T4 notebooks (`Voice_Cloning_Turkish_F5_TTS_TR.ipynb`, `Voice_Cloning_Turkish_F5_TTS_EN.ipynb`, `Batch_Narration_Turkish_F5_TTS_TR.ipynb`, `Voice_Cover_Demucs_SeedVC_TR.ipynb`).
 - `examples/`: Anonymized `sample_batch.json` manifest for batch synthesis.
-- `docs/`: Five UPPERCASE guides (`ARCHITECTURE.md`, `USAGE.md`, `AUDIO_GUIDELINES.md`, `ETHICS_AND_SECURITY.md`, `CHANGELOG.md`) and `docs/assets/` (`banner.svg`, `architecture.svg`, `social-preview.png`).
+- `docs/`: Five UPPERCASE guides (`README.md`, `ARCHITECTURE.md`, `USAGE.md`, `ETHICS_AND_SECURITY.md`, `CHANGELOG.md`) and `docs/assets/` (`banner.svg`, `architecture.svg`, `social-preview.png`).
 - `tests/`: Five GPU-free pytest modules (`python -m pytest tests -v`).
 - `.agents/`: Agent roles, flows, skills, read-only tools, and contract tests.
 

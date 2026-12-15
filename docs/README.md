@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./docs/assets/banner.svg" alt="voice-clone-f5-tts-tr" width="100%" />
+<img src="./assets/banner.svg" alt="voice-clone-f5-tts-tr" width="100%" />
 
 # 🎙️ voice-clone-f5-tts-tr
 
@@ -9,9 +9,9 @@
 [![Open In Colab (TR)](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/beydah/voice-clone-f5-tts-tr/blob/main/colab/Voice_Cloning_Turkish_F5_TTS_TR.ipynb)
 [![Open In Colab (EN)](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/beydah/voice-clone-f5-tts-tr/blob/main/colab/Voice_Cloning_Turkish_F5_TTS_EN.ipynb)
 [![Batch Narration (TR)](https://img.shields.io/badge/Colab-Batch%20Narration%20TR-F9AB00?style=flat&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/beydah/voice-clone-f5-tts-tr/blob/main/colab/Batch_Narration_Turkish_F5_TTS_TR.ipynb)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-42%20passing-22c55e?style=flat)](tests/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-zinc.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat&logo=python&logoColor=white)](../pyproject.toml)
+[![Tests](https://img.shields.io/badge/Tests-42%20passing-22c55e?style=flat)](../tests/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-zinc.svg)](../LICENSE)
 
 </div>
 
@@ -20,7 +20,7 @@
 > [!IMPORTANT]
 > **Ethics, Consent & PyTorch Security Notice**
 > 1. **Explicit Consent Only:** Voice recordings are biometric data (KVKK / GDPR). Only clone your own voice or a speaker's voice with explicit, documented permission. Never use synthetic audio for impersonation, fraud, or deception.
-> 2. **SafeTensors by Default:** Default checkpoints (`marduk-tr`, `karayakar-tr`) use pickle-free `.safetensors` weights. Never load untrusted `.pt`/`.pth` checkpoints. See [docs/ETHICS_AND_SECURITY.md](docs/ETHICS_AND_SECURITY.md).
+> 2. **SafeTensors by Default:** Default checkpoints (`marduk-tr`, `karayakar-tr`) use pickle-free `.safetensors` weights. Never load untrusted `.pt`/`.pth` checkpoints. See [ETHICS_AND_SECURITY.md](./ETHICS_AND_SECURITY.md).
 
 ---
 
@@ -48,7 +48,7 @@ Inspect https://github.com/beydah/voice-clone-f5-tts-tr, clone it locally, insta
 
 ## 🏗️ Architecture Pipeline
 
-<img src="./docs/assets/architecture.svg" alt="voice-clone-f5-tts-tr architecture pipeline" width="100%" />
+<img src="./assets/architecture.svg" alt="voice-clone-f5-tts-tr architecture pipeline" width="100%" />
 
 ---
 
@@ -147,7 +147,7 @@ voice-clone-f5-tts-tr/
 ├── examples/
 │   └── sample_batch.json                # Anonymized Turkish batch narration manifest
 ├── tests/                               # 5 GPU-free pytest suites (42 unit tests)
-├── docs/                                # 5 technical guides + Matte Carbon SVG/PNG assets
+├── docs/                                # 5 guides (README, ARCHITECTURE, USAGE, ETHICS, CHANGELOG) + assets/
 └── LICENSE                              # MIT License (code only; check model cards for weights)
 ```
 
@@ -155,14 +155,13 @@ voice-clone-f5-tts-tr/
 
 ## 📖 Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Flow Matching DiT pipeline, Turkish TN/ITN design, and module map.
-- [docs/USAGE.md](docs/USAGE.md) — Colab notebooks, `voice-clone-tr` CLI subcommands, Gradio UI, and Python API.
-- [docs/AUDIO_GUIDELINES.md](docs/AUDIO_GUIDELINES.md) — 5–12s sweet spot, acoustic QA thresholds, Whisper verification, and 29-letter pangram.
-- [docs/ETHICS_AND_SECURITY.md](docs/ETHICS_AND_SECURITY.md) — Consent policy, KVKK/GDPR biometric notice, SafeTensors & PyTorch security.
-- [docs/CHANGELOG.md](docs/CHANGELOG.md) — Version history and `v1.0.0` release notes.
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — Flow Matching DiT pipeline, Turkish TN/ITN design, and module map.
+- [USAGE.md](./USAGE.md) — Colab notebooks, `voice-clone-tr` CLI subcommands, Gradio UI, Python API, and reference audio guidelines.
+- [ETHICS_AND_SECURITY.md](./ETHICS_AND_SECURITY.md) — Consent policy, KVKK/GDPR biometric notice, SafeTensors & PyTorch security.
+- [CHANGELOG.md](./CHANGELOG.md) — Version history and `v1.0.0` release notes.
 
 ---
 
 ## 📜 License
 
-Source code is released under the **MIT License** — see [LICENSE](LICENSE). Community pretrained model weights are governed by their respective Hugging Face model cards.
+Source code is released under the **MIT License** — see [LICENSE](../LICENSE). Community pretrained model weights are governed by their respective Hugging Face model cards.

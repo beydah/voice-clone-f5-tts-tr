@@ -142,7 +142,24 @@ print(f"Saved {result.output_path} ({result.duration_sec:.1f}s, RTF={result.rtf:
 
 ---
 
-## 5. Troubleshooting
+## 5. Reference Audio Recording & Quality Guidelines
+
+Zero-shot F5-TTS reproduces **everything** in the reference prompt—including echo, fan hum, or microphone pops. Record the **29-letter Turkish Golden Pangram** cleanly at a steady conversational pace:
+
+> *"Çağdaş projelerde karmaşık sistemleri çözen; özgün, güçlü ve her zaman şeffaf bileşenleri, amaca uygun ve ciddi bir vizyonla tasarlamak gerekir."*
+
+| Metric (`voice-clone-tr analyze`) | Optimal Target | Warning / Error | Notes |
+| :--- | :--- | :--- | :--- |
+| **Duration** | **5 – 12 seconds** | `< 5s` / `> 12s` / `> 20s` | Best timbre coverage without crowding F5-TTS's ~30s total context window. |
+| **Sample Rate & Channels** | **24 kHz Mono** | `< 16 kHz` / Stereo | Matches Vocos native 24 kHz output without phase cancellation. |
+| **Loudness & Peak** | **-20 to -14 dBFS** / **0% clip** | `< -32 dBFS` / `> 0.1%` clip | `voice-clone-tr clean` targets `-16 dBFS` RMS with a `-1.0 dBFS` ceiling. |
+| **Estimated SNR** | **>= 18 dB** | `< 12 dB` | Keep mic 15–20 cm off-axis (30°), avoid AC/fan hum and tiled echo. |
+
+- **Verbatim Transcript Rule (Whisper Tip):** Ensure `--ref-text` matches every word and punctuation mark spoken in the clip (including `ı`/`i`, `ş`/`s`). If transcribing with `faster-whisper`, manually inspect trailing words for hallucinated text on quiet endings.
+
+---
+
+## 6. Troubleshooting
 
 - **`ffmpeg unavailable or failed`**: Install FFmpeg (`winget install Gyan.FFmpeg` / `brew install ffmpeg` / `sudo apt install ffmpeg`). Without FFmpeg, the CLI cleanly saves a `.wav` fallback instead of crashing.
 - **Stuttering or skipped words**: Check that `--ref-text` matches the reference audio **word-for-word** (including punctuation), and run `voice-clone-tr analyze` to verify duration is between **5 and 12 seconds**.

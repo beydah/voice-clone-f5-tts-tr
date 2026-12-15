@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "voice-clone-f5-tts-tr"
 version = "1.0.0"
 description = "Zero-shot Turkish voice cloning toolkit powered by F5-TTS Flow Matching, Turkish text normalization, audio QA, CLI, and Gradio Web UI."
-readme = "README.md"
+readme = "docs/README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 authors = [{ name = "Beydah Saglam", email = "work.beydahsaglam@gmail.com" }]
