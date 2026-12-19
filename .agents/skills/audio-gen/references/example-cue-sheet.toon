@@ -1,0 +1,5 @@
+track: intro
+cues[2]: "00:00 fade in","00:05 narration"
+duration: 12
+credits[1]: Studio
+license: Original

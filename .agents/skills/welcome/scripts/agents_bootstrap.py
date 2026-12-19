@@ -4,7 +4,7 @@
 Folders: reports which of roles/, skills/, tools/, tests/, flows/ exist under <root>/.agents;
 --write creates the missing ones (with a .gitkeep) and never touches existing content.
 Role (--role NN_kebab-name): the five role files AGENT.md, RULES.toon, KNOWLEDGE.toon,
-MEMORY.toon, TASKS.toon rendered from ../templates/role-skeleton.txt; --write creates only the
+MEMORY.toon, TASKS.toon rendered from ../templates/role-skeleton.toon; --write creates only the
 files that do not exist yet (existing role docs are never overwritten). Dry-run by default.
 """
 import argparse
@@ -17,7 +17,7 @@ import tempfile
 
 FOLDERS = ["roles", "skills", "tools", "tests", "flows"]
 ROLE_FILES = ["AGENT.md", "RULES.toon", "KNOWLEDGE.toon", "MEMORY.toon", "TASKS.toon"]
-TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "role-skeleton.txt")
+TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "role-skeleton.toon")
 FALLBACK = {"AGENT.md": "# {{ROLE}}\n\n## Mission\n\n",
             "RULES.toon": "role: {{ROLE}}\nfile: rules\nrules: []\n",
             "TASKS.toon": "role: {{ROLE}}\nfile: tasks\nstatuses[4]: open,doing,done,dropped\ntasks: []\n",
@@ -34,11 +34,10 @@ def add_args(p):
 def role_templates(path=TEMPLATE):
     out = dict(FALLBACK)
     if os.path.isfile(path):
-        with open(path, encoding="utf-8") as fh:
-            chunks = re.split(r"^=== (\S+) ===\n", fh.read(), flags=re.M)
-        for name, body in zip(chunks[1::2], chunks[2::2]):
-            if name in out:
-                out[name] = body
+        from _toon import load
+        for row in load(path)["files"]:
+            if row["name"] in out:
+                out[row["name"]] = row["body"]
     return out
 
 

@@ -76,3 +76,19 @@ Below 80: fix the lowest dimension only, re-render, re-score (max 3 rounds).
 
 Selftest: `python scripts/audio_compose.py --selftest --json` -> `{"status": "ok"}` (offline; renders only
 when deps are installed). Render requirements: numpy, scipy, pedalboard, imageio-ffmpeg.
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/audio-brief.toon`, `templates/cue-sheet.toon`, `templates/example-promo-50s.json`, `templates/mix-report.toon`, `templates/spec.json`
+- References: `references/audio-toolbox.md`, `references/example-audio-brief.toon`, `references/example-cue-sheet.toon`, `references/example-mix-report.toon`, `references/sound-design.md`
+
+### Offline checks
+
+Use `--input FILE --json` with the JSON shape shown below or `--selftest` for a built-in example.
+
+- `scripts/beat_grid.py` — Calculate beat timestamps for a clip. `{"bpm":120,"duration":2}`
+- `scripts/cue_check.py` — Find effects outside the clip. `{"duration":5,"sfx":[{"t":4,"len":2}]}`
+- `scripts/mix_headroom.py` — Estimate worst case summed peak for simultaneous dBFS inputs. `{"peaks_db":[0,0]}`
+- `scripts/pcm_budget.py` — Calculate uncompressed PCM payload bytes. `{"duration":1,"channels":2,"bits":16,"sample_rate":48000}`

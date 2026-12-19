@@ -1,0 +1,25 @@
+goal: ""
+questions[5]:
+  - id: 1
+    question: ""
+    options: []
+    recommendation: ""
+  - id: 2
+    question: ""
+    options: []
+    recommendation: ""
+  - id: 3
+    question: ""
+    options: []
+    recommendation: ""
+  - id: 4
+    question: ""
+    options: []
+    recommendation: ""
+  - id: 5
+    question: ""
+    options: []
+    recommendation: ""
+decisions: []
+assumptions: []
+unresolved: []

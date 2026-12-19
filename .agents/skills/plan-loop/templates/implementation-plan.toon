@@ -1,0 +1,11 @@
+title: "{{TITLE}}"
+date: "{{DATE}}"
+role: "{{ROLE}}"
+role_doc_updates: []
+research_summary: []
+prepared_tooling: []
+user_decisions: []
+proposed_changes: []
+delegation: []
+verification_plan: []
+rollback: []

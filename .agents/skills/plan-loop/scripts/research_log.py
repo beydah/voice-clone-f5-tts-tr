@@ -6,18 +6,33 @@ unless there are exactly 5. Add mode: `--add --query Q --url U --takeaway T
 --write` appends the next numbered entry (refuses a 6th).
 """
 import argparse
+import sys
+from pathlib import Path
+
 import json
 import os
 import re
-import sys
 import tempfile
 
 ENTRY = re.compile(r"^### (\d+)\.", re.M)
 LIMIT = 5
 
 
+# A synced skill set shares the same audited TOON implementation.
+def toon_codec():
+    folder = Path(__file__).resolve().parents[2] / "welcome" / "scripts"
+    if not (folder / "_toon.py").is_file():
+        raise RuntimeError("Sync the welcome skill alongside this skill for TOON support.")
+    sys.path.insert(0, str(folder))
+    try:
+        import _toon
+        return _toon
+    finally:
+        sys.path.pop(0)
+
+
 def add_args(p):
-    p.add_argument("--file", default="research-notes.md", help="research notes file")
+    p.add_argument("--file", default="research-notes.toon", help="research notes file")
     p.add_argument("--add", action="store_true", help="append an entry")
     p.add_argument("--query", default="")
     p.add_argument("--url", default="")
@@ -34,7 +49,13 @@ def read(path):
 
 def run(a):
     text = read(a.file)
-    count = len(ENTRY.findall(text))
+    structured = str(a.file).endswith(".toon")
+    if structured:
+        data = toon_codec().loads(text) if text.strip() else {"searches": []}
+        rows = data.setdefault("searches", [])
+        count = sum(bool(row.get("query") and row.get("finding")) for row in rows)
+    else:
+        count = len(ENTRY.findall(text))
     if not a.add:
         status = "ok" if count == LIMIT else "warn"
         return {"status": status, "entries": count, "expected": LIMIT, "file": a.file}
@@ -44,7 +65,16 @@ def run(a):
         return {"status": "fail", "error": "--query and --takeaway are required"}
     block = (f"\n### {count + 1}. {a.query}\n- Source: {a.url or 'n/a'}\n"
              f"- Finding: {a.takeaway}\n- Impact: <how it changes the plan>\n")
-    if a.write:
+    if a.write and structured:
+        row = next((r for r in rows if not r.get("query") and not r.get("finding")), None)
+        if row is None:
+            if len(rows) >= LIMIT:
+                return {"status":"fail", "error":"Complete partially filled rows first"}
+            row = {}
+            rows.append(row)
+        row.update(query=a.query, source=a.url, finding=a.takeaway)
+        toon_codec().dump(data, a.file)
+    elif a.write:
         with open(a.file, "a", encoding="utf-8", newline="\n") as fh:
             if not text:
                 fh.write("# Research notes\n")
@@ -54,7 +84,7 @@ def run(a):
 
 def selftest():
     with tempfile.TemporaryDirectory() as tmp:
-        path = os.path.join(tmp, "r.md")
+        path = os.path.join(tmp, "r.toon")
         last = None
         for i in range(5):
             last = run(argparse.Namespace(file=path, add=True, query=f"q{i}", url="u",

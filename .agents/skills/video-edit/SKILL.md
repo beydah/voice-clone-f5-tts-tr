@@ -40,7 +40,7 @@ Other harnesses: one numbered message. **No user channel:** take the defaults an
 | 7 | Burn-in | `python scripts/video_edit.py burn --input work/clip_vertical.mp4 --subs work/clip.ass --fontsdir fonts --output work/clip_subbed.mp4 --json` |
 | 8 | Audio | Music (only if chosen): `video_edit.py duck --video in.mp4 --music track.mp3 --output mixed.mp4`; dead air: `video_edit.py silence --input in.mp4 --json` (add `--cut --output` only if the EDL allows); **last**: `video_edit.py loudnorm --input in.mp4 --output out.mp4 --target -14 --tp -1 --json` |
 | 9 | QA self-check | `python scripts/subtitles.py coverage --transcript work/raw.json --subs work/clip.ass --offset -<source start> --json` (fail = spoken words without a caption); `python scripts/video_edit.py qa --input out.mp4 --size 1080x1920 --json`; `python scripts/frames.py out.mp4 --out work/qa --times 0.5,mid,end-0.5 --json` |
-| 10 | Judge + deliver | Score with the rubric below; fill `templates/delivery-report.md`; deliver only after `qa` and `coverage` are ok |
+| 10 | Judge + deliver | Score with the rubric below; fill `templates/delivery-report.toon`; deliver only after `qa` and `coverage` are ok |
 
 Order matters: cut -> reframe -> captions -> burn-in -> duck -> loudnorm (loudnorm copies the video stream,
 so it must follow the last re-encode). Keep work files in `outputs/<YYYY-MM-DD>_<slug>/` or the project's own media folder.
@@ -80,8 +80,21 @@ with the gaps named.
 | `references/edl.md` | EDL format, cutting rules, known ffmpeg/transcript traps |
 | `templates/edl.json` | Blank EDL |
 | `templates/karaoke-spec.json` | Karaoke caption spec (font, box, events with word onsets) |
-| `templates/delivery-report.md` | Delivery report with intake answers, QA results and judge score |
+| `templates/delivery-report.toon` | Delivery report with intake answers, QA results and judge score |
 
 Selftests (offline, stdlib only): `python scripts/<name>.py --selftest --json` -> `{"status": "ok"}` for all four.
 Runtime needs: ffmpeg (PATH or `pip install imageio-ffmpeg`); optional `faster-whisper` (transcribe),
 `pillow` (exact karaoke box widths).
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/caption-review.toon`, `templates/delivery-report.toon`, `templates/edit-brief.toon`, `templates/edl.json`, `templates/karaoke-spec.json`
+- References: `references/edl.md`, `references/example-caption-review.toon`, `references/example-cut-review.toon`, `references/example-delivery-report.toon`, `references/example-edit-brief.toon`
+
+### Offline checks
+
+Use `--input FILE --json` with the JSON shape shown below or `--selftest` for a built-in example.
+
+- `scripts/timeline_length.py` — Calculate final duration for sequential cuts before transitions. `[{"start":1,"end":4},{"start":2,"end":6}]`

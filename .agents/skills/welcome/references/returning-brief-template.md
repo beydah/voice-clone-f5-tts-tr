@@ -5,10 +5,10 @@ never invent tasks.
 
 ## Evidence order
 
-1. `state/context.md` - compare saved HEAD SHA with `git rev-parse HEAD`; if
+1. `state/context.toon` - compare saved HEAD SHA with `git rev-parse HEAD`; if
    different run `git diff --name-status <sha>..HEAD` and say "N commits not yet
    reviewed".
-2. Latest `outputs/report-YYYY-MM-DD.md` - proposals and `needs_review` items,
+2. Latest `outputs/report-YYYY-MM-DD.toon` - proposals and `needs_review` items,
    labelled "open from last /welcome, status unknown".
 3. Role files: open `- [ ]` in `TASKS.toon`, `PLAN.toon`, last ~10 dated `MEMORY.toon`
    entries, `RULES.toon`.
@@ -49,7 +49,7 @@ Resume first: <one sentence: most recent, least blocked, already half done>
 ## Example
 
 ```
-Scope: /repo | Mode: returning (state/context.md present) | Role: 02_backend
+Scope: /repo | Mode: returning (state/context.toon present) | Role: 02_backend
 
 ## Git
 a1b2c3d fix: retry on timeout | working tree clean

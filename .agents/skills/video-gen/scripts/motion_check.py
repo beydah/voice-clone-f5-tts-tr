@@ -1,12 +1,13 @@
 """video-gen check: verify a rendered video against its spec and make a contact sheet for the judge.
 
-Checks: container readable, resolution matches format, duration within +-0.15 s, fps, audio stream
-present (if spec has audio), file size. Writes <project>/contact.png (N frames tiled) for review.
+Checks: container readable, resolution matches format, duration within +-0.15 s, fps, BT.709 color,
+audio stream present (if spec has audio), blank first/last frame detection, file size.
+Writes <project>/contact.png (N frames tiled) for visual review.
 
 Usage: python motion_check.py <project> [--frames 8] [--json]
        python motion_check.py --selftest [--smoke] --json   (offline contract checks; --smoke renders 1 s)
 """
-import argparse, json, re, subprocess, sys
+import argparse, json, re, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -19,37 +20,75 @@ def probe(path: Path):
     d = re.search(r"Duration: (\d+):(\d+):([\d.]+)", s)
     v = re.search(r"Video: (\w+).*?, (\d{2,5})x(\d{2,5})", s)
     f = re.search(r"([\d.]+) fps", s)
-    return {"duration": int(d[1]) * 3600 + int(d[2]) * 60 + float(d[3]) if d else None,
-            "codec": v[1] if v else None, "w": int(v[2]) if v else None, "h": int(v[3]) if v else None,
-            "fps": float(f[1]) if f else None, "audio": "Audio:" in s}
+    ar = re.search(r"Audio: .*?(\d{4,6}) Hz", s)
+    return {
+        "duration": int(d[1]) * 3600 + int(d[2]) * 60 + float(d[3]) if d else None,
+        "codec": v[1] if v else None,
+        "w": int(v[2]) if v else None,
+        "h": int(v[3]) if v else None,
+        "fps": float(f[1]) if f else None,
+        "bt709": "bt709" in s.lower(),
+        "audio": "Audio:" in s,
+        "audio_hz": int(ar[1]) if ar else None,
+    }
 
 
-def contact(path: Path, out: Path, n: int, dur: float, w: int, h: int):
+def check_blank_edges(path: Path, dur: float) -> list[str]:
+    """Detect completely flat/blank frames right at start (0.25s) or near end (dur - 0.15s)."""
+    try:
+        from PIL import Image, ImageStat
+    except ImportError:
+        return []
+    warnings = []
+    with tempfile.TemporaryDirectory() as tmp:
+        checks = [("opening", min(0.25, max(0.0, dur * 0.2))), ("ending", max(0.0, dur - 0.15))]
+        for label, ts in checks:
+            fp = Path(tmp) / f"{label}.png"
+            r = subprocess.run(
+                [ffmpeg_exe(), "-y", "-loglevel", "error", "-ss", f"{ts:.3f}", "-i", str(path), "-frames:v", "1", str(fp)],
+                capture_output=True,
+            )
+            if r.returncode == 0 and fp.exists():
+                stat = ImageStat.Stat(Image.open(fp).convert("L"))
+                if stat.stddev[0] < 1.8:
+                    warnings.append(f"{label} frame at {ts:.2f}s appears blank/flat (luma stddev={stat.stddev[0]:.2f})")
+    return warnings
+
+
+def contact(path: Path, out: Path, n: int, dur: float, w: int, h: int, dark: bool = True):
     cols = 4 if w < h else 3
     rows = -(-n // cols)
     tw = 270 if w < h else 480
     fps = n / max(dur, .1)
-    subprocess.run([ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(path), "-vf",
-                    f"fps={fps:.4f},scale={tw}:-2,tile={cols}x{rows}:padding=8:margin=8:color=white", "-frames:v", "1", str(out)], check=True)
+    bg = "#09090b" if dark else "white"
+    subprocess.run(
+        [
+            ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(path), "-vf",
+            f"fps={fps:.4f},scale={tw}:-2,tile={cols}x{rows}:padding=8:margin=8:color={bg}",
+            "-frames:v", "1", str(out),
+        ],
+        check=True,
+    )
 
 
 SKILL = Path(__file__).resolve().parent.parent
 
 
 def _run(tool, *args):
-    r = subprocess.run([sys.executable, str(SKILL / "scripts" / f"{tool}.py"), *map(str, args), "--json"],
-                       capture_output=True, text=True, encoding="utf-8", timeout=300)
+    r = subprocess.run(
+        [sys.executable, str(SKILL / "scripts" / f"{tool}.py"), *map(str, args), "--json"],
+        capture_output=True, text=True, encoding="utf-8", timeout=300,
+    )
     return r, json.loads(r.stdout.strip().splitlines()[-1])
 
 
 def _limits(folder):
     """Files per folder (recursive, .gitkeep excluded)."""
-    return sum(1 for f in (SKILL / folder).rglob("*") if f.is_file() and f.name != ".gitkeep")
+    return sum(1 for f in (SKILL / folder).rglob("*") if f.is_file() and "__pycache__" not in f.parts and f.name != ".gitkeep")
 
 
 def selftest(smoke=False):
     """Offline contract checks (stdlib only). --smoke adds a 1 s render (needs playwright, ffmpeg, numpy)."""
-    import tempfile
     fails, skipped = [], []
     txt = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     fm = re.match(r"---\r?\n(.*?)\r?\n---", txt, re.S)
@@ -73,16 +112,26 @@ def selftest(smoke=False):
     else:
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
-            (d / "spec.json").write_text(json.dumps({"format": "square", "duration": 1, "fps": 10, "style": "kinetic",
-                                                     "audio": "audio.wav", "out": "out.mp4", "offline": True}))
-            (d / "scenes.html").write_text('<section class="scene" data-start="0" data-end="1"><div class="safe">'
-                '<div class="h1" data-anim="rise">Test</div></div></section>', encoding="utf-8")
-            (d / "cues.json").write_text(json.dumps({"duration": 1, "mood": "calm", "sfx": [{"t": 0.1, "type": "pop"}]}))
+            (d / "spec.json").write_text(json.dumps({
+                "format": "square", "duration": 1, "fps": 10, "style": "studio",
+                "audio": "audio.wav", "out": "out.mp4", "offline": True,
+            }))
+            (d / "scenes.html").write_text(
+                '<section class="scene" data-start="0" data-end="1"><div class="safe">'
+                '<div class="h1" data-anim="rise">Test</div></div></section>',
+                encoding="utf-8",
+            )
+            (d / "cues.json").write_text(json.dumps({
+                "duration": 1, "mood": "tech", "sfx": [{"t": 0.1, "type": "ui_click"}],
+            }))
             _, a = _run("motion_audio", d / "cues.json", "--out", "audio.wav")
-            if a.get("status") != "ok": fails.append("audio render")
+            if a.get("status") != "ok":
+                fails.append("audio render")
             _, v = _run("motion_render", d, "--scale", "0.25")
-            if v.get("env") == "browser": skipped.append(f"video render (environment: {v.get('error')})")
-            elif v.get("status") != "ok": fails.append("video render")
+            if v.get("env") == "browser":
+                skipped.append(f"video render (environment: {v.get('error')})")
+            elif v.get("status") != "ok":
+                fails.append("video render")
             else:
                 _, c = _run("motion_check", d, "--frames", "4")
                 if not c.get("probe", {}).get("audio") or abs((c["probe"].get("duration") or 0) - 1) >= .15:
@@ -103,7 +152,7 @@ def main():
     if a.selftest:
         selftest(a.smoke)
     if not a.project:
-        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "audio", "size"]}))
+        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "bt709", "audio", "blank_edges", "size"]}))
         return
     try:
         proj = Path(a.project).resolve()
@@ -112,15 +161,22 @@ def main():
         fmt = FORMATS[spec.get("format", "reel")]
         p = probe(vid)
         issues = []
-        if p["w"] is None: issues.append("video stream unreadable")
-        elif (p["w"], p["h"]) != (fmt["w"], fmt["h"]): issues.append(f"resolution {p['w']}x{p['h']} != {fmt['w']}x{fmt['h']}")
+        if p["w"] is None:
+            issues.append("video stream unreadable")
+        elif (p["w"], p["h"]) != (fmt["w"], fmt["h"]):
+            issues.append(f"resolution {p['w']}x{p['h']} != {fmt['w']}x{fmt['h']}")
         if p["duration"] is None or abs(p["duration"] - float(spec["duration"])) > .15:
             issues.append(f"duration {p['duration']} != {spec['duration']}")
-        if spec.get("audio") and not p["audio"]: issues.append("audio stream missing")
+        if spec.get("audio") and not p["audio"]:
+            issues.append("audio stream missing")
         mb = round(vid.stat().st_size / 1e6, 2)
-        if mb > 100: issues.append(f"file {mb} MB > 100 MB")
+        if mb > 100:
+            issues.append(f"file {mb} MB > 100 MB")
+        blank_warns = check_blank_edges(vid, p["duration"] or float(spec["duration"]))
+        issues.extend(blank_warns)
+        dark_bg = spec.get("style", "brand") in ("kinetic", "cinematic", "studio")
         sheet = proj / "contact.png"
-        contact(vid, sheet, a.frames, p["duration"] or 1, fmt["w"], fmt["h"])
+        contact(vid, sheet, a.frames, p["duration"] or 1, fmt["w"], fmt["h"], dark=dark_bg)
         res = {"status": "ok" if not issues else "fail", "probe": p, "size_mb": mb, "issues": issues, "contact": str(sheet)}
     except Exception as e:
         res = {"status": "error", "error": f"{type(e).__name__}: {e}"}

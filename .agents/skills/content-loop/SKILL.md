@@ -102,11 +102,11 @@ Templates (copy and fill, never edit in place):
 
 | File | Use |
 |---|---|
-| [templates/content-brief.md](templates/content-brief.md) | Brief for a new item or major revision: keyword model, SERP note, sources |
-| [templates/writer-prompt.md](templates/writer-prompt.md) | Prompt for the writer agent, with rules and output format |
+| [templates/content-brief.toon](templates/content-brief.toon) | Brief for a new item or major revision: keyword model, SERP note, sources |
+| [templates/writer-prompt.toon](templates/writer-prompt.toon) | Prompt for the writer agent, with rules and output format |
 | [templates/judge-report.json](templates/judge-report.json) | Judge output shape: five scores, blockers, checks |
-| [templates/revision-note.md](templates/revision-note.md) | Editor revision request with no-regression proof and +14/+28 day plan |
-| [templates/publish-checklist.md](templates/publish-checklist.md) | Final gate before human review and publish |
+| [templates/revision-note.toon](templates/revision-note.toon) | Editor revision request with no-regression proof and +14/+28 day plan |
+| [templates/publish-checklist.toon](templates/publish-checklist.toon) | Final gate before human review and publish |
 
 Scripts (stdlib Python; each supports `--json` with a `status` of ok/warn/fail and `--selftest`; read-only unless `--write` is given):
 
@@ -117,3 +117,11 @@ Scripts (stdlib Python; each supports `--json` with a `status` of ok/warn/fail a
 | [scripts/readability_score.py](scripts/readability_score.py) | Flesch score, sentence and paragraph length |
 | [scripts/leak_check.py](scripts/leak_check.py) | Placeholders, TODOs, prompt text, local hosts, secret-like strings |
 | [scripts/revision_diff.py](scripts/revision_diff.py) | Compare two versions: similarity, headings and links lost or added |
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/content-brief.toon`, `templates/judge-report.json`, `templates/publish-checklist.toon`, `templates/revision-note.toon`, `templates/writer-prompt.toon`
+- References: `references/brief-template.md`, `references/flow.md`, `references/judge-rubric.md`, `references/quality-rules.md`, `references/revision-playbook.md`
+\nTOON helpers use the shared codec in the sibling welcome skill. Install both together.\n

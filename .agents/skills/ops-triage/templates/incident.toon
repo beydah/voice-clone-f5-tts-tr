@@ -1,0 +1,9 @@
+title: "{{title}}"
+date: "{{date}}"
+system: "{{system}}"
+status: "{{status}}"
+impact: ""
+timeline: []
+evidence: []
+recovery: []
+owner: ""

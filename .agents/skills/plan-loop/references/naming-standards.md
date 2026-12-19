@@ -10,8 +10,8 @@ risk); only add a note to the implementation plan.
 | --- | --- | --- |
 | Role folder | `NN_kebab-case` (two-digit order + hyphen) | `02_automation-engineer` |
 | Plan / research folder | `outputs/` under the skill itself (`state/` for status) | `.agents/skills/plan-loop/outputs/` |
-| Research file | `plan-research-YYYY-MM-DD.md` | `plan-research-2026-09-04.md` |
-| Plan file | `plan-implementation-YYYY-MM-DD-<topic>.md` | `plan-implementation-2026-09-04-ssr-parity.md` |
+| Research file | `plan-research-YYYY-MM-DD.toon` | `plan-research-2026-09-04.md` |
+| Plan file | `plan-implementation-YYYY-MM-DD-<topic>.toon` | `plan-implementation-2026-09-04-ssr-parity.md` |
 | Skill folder | `kebab-case/SKILL.md` | `.agents/skills/ssr-data-parity/SKILL.md` |
 | Tool file | `snake_case.py` | `.agents/tools/render_parity_audit.py` |
 | Test file | `test_snake_case.py` | `.agents/tests/test_render_parity.py` |
@@ -24,7 +24,7 @@ General rules:
   a local format.
 - `<topic>` is at most 5 words, kebab-case, and identifies the task.
 - A second research run the same day does **not** open a new file; append a
-  sub-heading to the existing `plan-research-YYYY-MM-DD.md`.
+  sub-heading to the existing `plan-research-YYYY-MM-DD.toon`.
 - A second plan the same day has a different `<topic>`, so it is a separate
   file; that is normal.
 - Verify a directory exists before adding a file; create it if not.

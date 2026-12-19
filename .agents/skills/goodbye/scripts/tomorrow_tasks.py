@@ -107,7 +107,7 @@ def run(a):
             return {"status": "fail", "error": "not a git repo or no commits"}
         if a.write:
             with open(a.write, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(res["markdown"])
+                fh.write(res["markdown"] if str(a.write).endswith(".md") else _toon().dumps({"HEAD": res["head"], "commits": res["commits"], "uncommitted": res["uncommitted"]}))
         res["status"] = "warn" if res["uncommitted"] else "ok"
         return res
     tasks = collect(a.root)
@@ -115,7 +115,7 @@ def run(a):
         f"{i}. {t['what']} (evidence: `{t['evidence']}`)" for i, t in enumerate(tasks, 1)) + "\n"
     if a.write:
         with open(a.write, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(md)
+            fh.write(md if str(a.write).endswith(".md") else _toon().dumps({"tasks": tasks}))
     return {"status": "ok" if tasks else "warn", "count": len(tasks), "tasks": tasks}
 
 

@@ -1,0 +1,27 @@
+{
+  "name": "weekly-report",
+  "template": "templates/artifact-shell.html",
+  "output": "outputs/weekly-report.artifact.html",
+  "inline": {
+    "css": ["assets/extra.css"],
+    "js": ["assets/charts.js"],
+    "images": ["assets/logo.png"]
+  },
+  "data": {
+    "sqlite": [{ "path": "data/app.db", "tables": ["users", "orders"] }],
+    "csv": ["data/inventory.csv"],
+    "json": ["data/summary.json"]
+  },
+  "budget": {
+    "max_bytes": 600000,
+    "max_external_requests": 0
+  },
+  "verify": {
+    "min_facts_checked": 3,
+    "viewports": [1280, 390]
+  },
+  "publish": {
+    "enabled": false,
+    "keep_local_copy": true
+  }
+}

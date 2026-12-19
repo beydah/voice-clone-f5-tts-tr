@@ -126,10 +126,9 @@ suggestion is worse than a short table.
 ## Step 3 — Commit and push
 
 0. **Continuity cache (only if `.agents/skills/welcome/` exists).** Before
-   committing, **overwrite** `.agents/skills/welcome/outputs/context.md` in the
+   committing, **overwrite** `.agents/skills/welcome/state/context.toon` in the
    `/goodbye` Step 4b format (HEAD SHA + yesterday/today summary + open items);
-   `/welcome` reads continuity from this file. Never write secrets; the file is
-   part of the commit. Skip if the folder does not exist.
+   `/welcome` reads continuity from this file. Never write secrets; keep this cache local and ignored. Skip if the folder does not exist.
 1. If `git status --porcelain` is non-empty, **commit directly without
    asking.** The message describes the work done (see the repo's
    `AGENTS.md`/`CLAUDE.md` for message rules). A commit is local and
@@ -197,10 +196,10 @@ Fill-in files in `templates/`.
 
 | File | Use when |
 | --- | --- |
-| `templates/standup-tables.md` | Output: the two 5-row tables. |
-| `templates/yesterday-log.md` | Step 1: working notes for yesterday's commits and session tail. |
-| `templates/today-plan.md` | Step 2: candidate items and the chosen 5. |
-| `templates/blockers.md` | Step 2-3: blockers, waiting-on-user questions and dirty/unpushed state. |
+| `templates/standup-tables.toon` | Output: the two 5-row tables. |
+| `templates/yesterday-log.toon` | Step 1: working notes for yesterday's commits and session tail. |
+| `templates/today-plan.toon` | Step 2: candidate items and the chosen 5. |
+| `templates/blockers.toon` | Step 2-3: blockers, waiting-on-user questions and dirty/unpushed state. |
 | `templates/standup.json` | Machine-readable stand-up; input for `standup_table.py`. |
 
 ## Scripts
@@ -214,3 +213,11 @@ Stdlib Python in `scripts/`. Each supports `--json` (with a `status` field) and 
 | `scripts/dirty_repos.py` | Step 3: find repos with uncommitted work under a workspace root. |
 | `scripts/todo_extract.py` | Step 2: TODO/FIXME markers as candidate items. |
 | `scripts/push_status.py` | Step 3: ahead/behind and remote check to decide the one-line push question. |
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/blockers.toon`, `templates/standup-tables.toon`, `templates/standup.json`, `templates/today-plan.toon`, `templates/yesterday-log.toon`
+- References: `references/conversation-history-sources.md`, `references/git-history-recipes.md`, `references/prioritization-rubric.md`, `references/production-checks.md`, `references/table-format.md`
+\nTOON helpers use the shared codec in the sibling welcome skill. Install both together.\n

@@ -1,0 +1,15 @@
+{
+  "$comment": "Output each visual-review sub-agent writes to <run>/review-<n>.json. sev: critical|high|medium|low. verdict: error|proper-noun|correct.",
+  "sites": {
+    "<site>": {
+      "findings": [
+        {"url": "https://www.example.com/page/", "viewport": "mobile", "sev": "high",
+         "msg": "Sticky header covers the first heading", "evidence": "sheets/main-01.jpg"}
+      ],
+      "spell_verdicts": [
+        {"url": "https://www.example.com/page/", "word": "recieve", "verdict": "error", "suggestion": "receive"}
+      ],
+      "browser_checked": ["https://www.example.com/page/"]
+    }
+  }
+}

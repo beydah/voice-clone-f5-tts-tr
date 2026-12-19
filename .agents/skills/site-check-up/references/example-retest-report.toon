@@ -1,0 +1,5 @@
+target: /search
+date: 2026-12-13
+findings[1]: Missing label
+resolved[1]: Search input now named
+remaining: []

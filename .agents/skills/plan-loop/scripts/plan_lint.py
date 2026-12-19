@@ -6,13 +6,28 @@ no unresolved `{{...}}` placeholders, no secret-looking assignments. Missing
 sections or secrets fail; leftovers and counts warn. Read-only.
 """
 import argparse
+import sys
+from pathlib import Path
+
 import json
 import re
-import sys
 
 REQUIRED = ["Role", "Research Summary", "Prepared Tooling", "User Decisions",
             "Proposed Changes", "Delegation", "Verification Plan", "Rollback"]
 SECRET = re.compile(r"(?i)\b(api[_-]?key|token|password|secret)\s*[:=]\s*\S{6,}")
+
+
+# A synced skill set shares the same audited TOON implementation.
+def toon_codec():
+    folder = Path(__file__).resolve().parents[2] / "welcome" / "scripts"
+    if not (folder / "_toon.py").is_file():
+        raise RuntimeError("Sync the welcome skill alongside this skill for TOON support.")
+    sys.path.insert(0, str(folder))
+    try:
+        import _toon
+        return _toon
+    finally:
+        sys.path.pop(0)
 
 
 def add_args(p):
@@ -31,6 +46,27 @@ def rows(body):
 
 def lint(text):
     fails, warns = [], []
+    if re.search(r"^(title|role):", text, re.M):
+        try:
+            plan = toon_codec().loads(text)
+        except ValueError:
+            return ["invalid TOON"], []
+        for name in REQUIRED:
+            if name.lower().replace(" ", "_") not in plan:
+                fails.append(f"missing section: {name}")
+        for key in ("delegation", "user_decisions"):
+            if not isinstance(plan.get(key, []), list):
+                fails.append(f"{key} must be a list")
+        if not fails:
+            if len(plan["delegation"]) > 5:
+                warns.append("more than 5 delegation rows")
+            if len(plan["user_decisions"]) not in (0, 5):
+                warns.append("User Decisions should have 5 rows")
+        if SECRET.search(text):
+            fails.append("secret-looking assignment found")
+        if "{{" in text:
+            warns.append("unresolved placeholders")
+        return fails, warns
     for name in REQUIRED:
         if section(text, name) is None:
             fails.append(f"missing section: {name}")

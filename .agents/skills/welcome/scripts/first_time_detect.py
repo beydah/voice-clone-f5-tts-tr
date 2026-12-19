@@ -3,7 +3,7 @@
 
 Mode is `first-time` when `.agents/` or the welcome state file is missing, and
 `returning` otherwise. For returning mode it compares the HEAD recorded in
-state/context.md (a line `HEAD: <sha>`) with the current git HEAD to say whether
+state/context.toon (a line `HEAD: <sha>`) with the current git HEAD to say whether
 the cache is fresh. Read-only.
 """
 import argparse
@@ -31,12 +31,15 @@ def git_head(root):
 def detect(root):
     agents = os.path.join(root, ".agents")
     ctx = os.path.join(agents, "skills", "welcome", "state", "context.md")
+    preferred = os.path.join(os.path.dirname(ctx), "context.toon")
+    if os.path.isfile(preferred):
+        ctx = preferred
     head = git_head(root)
     if not os.path.isdir(agents) or not os.path.isfile(ctx):
         return {"mode": "first-time", "has_agents": os.path.isdir(agents),
                 "git_head": head, "cache": "none"}
     with open(ctx, encoding="utf-8") as fh:
-        m = re.search(r"^HEAD:\s*([0-9a-f]{7,40})", fh.read(), re.M)
+        m = re.search(r'^HEAD:\s*"?([0-9a-f]{7,40})', fh.read(), re.M)
     cached = m.group(1) if m else ""
     fresh = bool(head and cached and head.startswith(cached[:7]))
     return {"mode": "returning", "has_agents": True, "git_head": head,

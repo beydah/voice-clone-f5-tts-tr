@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Scaffold a plan-loop implementation-plan file from the template.
 
-Reads ../templates/implementation-plan.md (built-in skeleton if missing), fills
+Reads ../templates/implementation-plan.toon (built-in skeleton if missing), fills
 title, role and date, and targets
-`<out-dir>/plan-implementation-YYYY-MM-DD-<slug>.md`. Dry-run by default; pass
+`<out-dir>/plan-implementation-YYYY-MM-DD-<slug>.toon`. Dry-run by default; pass
 --write to create the file. Never overwrites an existing plan.
 """
 import argparse
@@ -14,7 +14,7 @@ import re
 import sys
 import tempfile
 
-FALLBACK = "# {{TITLE}}\n\n## Role\n{{ROLE}}\n\n## Proposed Changes\n\n## Rollback\n"
+FALLBACK = 'title: "{{TITLE}}"\nrole: "{{ROLE}}"\ndate: "{{DATE}}"\n'
 
 
 def slugify(text):
@@ -24,7 +24,7 @@ def slugify(text):
 
 def load_template():
     here = os.path.dirname(os.path.abspath(__file__))
-    path = os.path.join(here, "..", "templates", "implementation-plan.md")
+    path = os.path.join(here, "..", "templates", "implementation-plan.toon")
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as fh:
             return fh.read()
@@ -40,9 +40,10 @@ def add_args(p):
 
 
 def run(a):
-    text = (load_template().replace("{{TITLE}}", a.title)
-            .replace("{{ROLE}}", a.role).replace("{{DATE}}", a.date))
-    path = os.path.join(a.out_dir, f"plan-implementation-{a.date}-{slugify(a.title)}.md")
+    values = {"TITLE": a.title, "ROLE": a.role, "DATE": a.date}
+    text = re.sub(r'"\{\{(TITLE|ROLE|DATE)\}\}"',
+                  lambda m: json.dumps(values[m[1]], ensure_ascii=False), load_template())
+    path = os.path.join(a.out_dir, f"plan-implementation-{a.date}-{slugify(a.title)}.toon")
     res = {"status": "ok", "path": path, "written": False, "bytes": len(text)}
     if os.path.exists(path):
         res.update(status="warn", note="file exists; not overwritten")

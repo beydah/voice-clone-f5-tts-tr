@@ -1,7 +1,7 @@
 ---
 name: video-gen
 description: Produces short videos (10-30 s, any requested length) for Instagram, TikTok and YouTube in two modes. `-code` writes scenes as HTML/CSS/SVG, renders them with Playwright, encodes MP4 with ffmpeg, synthesizes audio in code and iterates through a director-judge loop (pass threshold 80/100). `-generative` plans generative-AI video (Veo 3.1, Kling 3.0/4.0, Seedance) - script, staging, reference-image prompts, per-scene video prompts and revision prompts, validated by `scripts/prompt_pack.py`. Both modes start with a 5-question intake. Use for "video-gen", "videogen" and "motion-loop" (old names), "make a video", "prepare a reel / tiktok / short", "reels", "animated video", "motion graphics", "Veo prompt", "Kling prompt", "AI video". Canonical version; a project-level LOCAL.md overrides it.
-version: 4
+version: 6
 ---
 
 # /video-gen - Code and Generative Video
@@ -137,9 +137,9 @@ dark styles, too many SFX, vague prompt adjectives, character drift between scen
 | `references/generative.md` | File chain, Veo/Kling templates, realism vocabulary, unsupported speech |
 | `references/model-limits.md` | Dated, sourced model limits and conflicts |
 | `references/model-limits.json` | Machine copy read by `prompt_pack.py` |
-| `scripts/motion_render.py` | HTML -> frames -> MP4, preview frames, format list |
-| `scripts/motion_check.py` | Resolution/duration/fps/audio check + contact sheet; skill contract selftest |
-| `scripts/motion_audio.py` | numpy music bed + SFX + external wav mix with ducking; experimental `--tts` |
+| `scripts/motion_render.py` | HTML/WebGL -> PNG/JPEG frames -> BT.709 MP4, preview frames, GIF/poster export, format list |
+| `scripts/motion_check.py` | Resolution/duration/fps/BT.709/audio/blank-edge check + contact sheet; skill contract selftest |
+| `scripts/motion_audio.py` | 48kHz stereo SciPy + Pedalboard studio music bed (`tech`/upbeat/calm/cinematic) + 16 tactile SFX (`glass_tap`, `mech_switch`, `air_whoosh`, `warm_confirm`, `bass_swell`, `sub_drop`, `ui_click`, `shimmer`, ...) + sidechain ducking & bus mastering |
 | `scripts/motion_assets.py` | Bring local/URL image, video, audio into `assets/` (video -> VP9 webm, trim) |
 | `scripts/prompt_pack.py` | Validate a generative prompt package |
 | `templates/scene.html` | Scene runtime + 5 style token sets |
@@ -149,3 +149,10 @@ dark styles, too many SFX, vague prompt adjectives, character drift between scen
 
 Selftests (offline, stdlib only, print `{"status": "ok"}`): run each script with `--selftest --json`.
 `motion_check.py --selftest --smoke --json` adds a real 1 s render.
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/cues.json`, `templates/example-reel-15s.html`, `templates/judge-report.json`, `templates/scene.html`, `templates/spec.json`
+- References: `references/code-mode.md`, `references/formats-and-styles.md`, `references/generative.md`, `references/model-limits.json`, `references/model-limits.md`

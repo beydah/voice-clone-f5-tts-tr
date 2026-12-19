@@ -59,7 +59,7 @@ Allowed:
 Forbidden: deleting sections, rewriting files, reinterpreting decisions or
 requirements, adding secrets, touching dated history (changelog, logs).
 
-Log each edit in `outputs/docs-changes.md`:
+Log each edit in `outputs/docs-changes.toon`:
 
 ```
 YYYY-MM-DD | file:line | before -> after | reason / source
@@ -67,5 +67,5 @@ YYYY-MM-DD | file:line | before -> after | reason / source
 
 ## Ending the run
 
-Write `state/context.md` (HEAD SHA, date, mode, role, ten-line project summary)
+Write `state/context.toon` (HEAD SHA, date, mode, role, ten-line project summary)
 and the dated report so the next `/welcome` detects "returning".

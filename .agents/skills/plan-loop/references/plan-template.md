@@ -1,7 +1,7 @@
 # Implementation Plan Template
 
 Full template for the single plan file `plan-loop` writes in Stage 6. File name:
-`.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.md`.
+`.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.toon`.
 Plain markdown; no harness plan mode.
 
 ## Writing rules

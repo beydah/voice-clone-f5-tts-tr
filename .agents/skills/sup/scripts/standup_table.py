@@ -4,14 +4,29 @@
 Input JSON: {"date": "...", "yesterday": [row, ...], "today": [row, ...]} where
 a row has when, what, why, how, net_value. Output is Markdown with the columns
 When / What / Why / How / Net Value. Warns unless each table has exactly 5 rows.
---write FILE saves the Markdown.
+--write FILE saves TOON unless a .md file is explicitly requested.
 """
 import argparse
-import json
 import sys
+from pathlib import Path
+
+import json
 
 COLS = [("when", "When"), ("what", "What"), ("why", "Why"), ("how", "How"),
         ("net_value", "Net Value")]
+
+
+# A synced skill set shares the same audited TOON implementation.
+def toon_codec():
+    folder = Path(__file__).resolve().parents[2] / "welcome" / "scripts"
+    if not (folder / "_toon.py").is_file():
+        raise RuntimeError("Sync the welcome skill alongside this skill for TOON support.")
+    sys.path.insert(0, str(folder))
+    try:
+        import _toon
+        return _toon
+    finally:
+        sys.path.pop(0)
 
 
 def add_args(p):
@@ -37,14 +52,14 @@ def run(a):
         return {"status": "fail", "error": "--input is required"}
     try:
         with open(a.input, encoding="utf-8") as fh:
-            data = json.load(fh)
+            data = toon_codec().loads(fh.read()) if str(a.input).endswith(".toon") else json.load(fh)
     except (OSError, ValueError) as exc:
         return {"status": "fail", "error": str(exc)}
     counts = {k: len(data.get(k, [])) for k in ("yesterday", "today")}
     md = render(data)
     if a.write:
         with open(a.write, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(md)
+            fh.write(md if str(a.write).endswith(".md") else toon_codec().dumps(data))
     ok = all(c == 5 for c in counts.values())
     return {"status": "ok" if ok else "warn", "rows": counts, "markdown": md}
 

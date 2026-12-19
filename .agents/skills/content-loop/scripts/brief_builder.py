@@ -1,70 +1,51 @@
 #!/usr/bin/env python3
 """Build a content brief from keywords and sources.
 
-Fills templates/content-brief.md (or a built-in fallback) with the title,
+Fills templates/content-brief.toon (or a built-in fallback) with the title,
 the key1-key5 keyword model and a source table. Prints the brief to stdout
 inside the JSON result; writes a file only with --write.
 
 Usage:
   python brief_builder.py --title "My topic" --keyword "main kw" --keyword "second" \
       --source "https://example.com/doc|claim it supports" --json
-  python brief_builder.py --title "My topic" --keyword "kw" --write brief.md --json
+  python brief_builder.py --title "My topic" --keyword "kw" --write brief.toon --json
   python brief_builder.py --selftest --json
 """
 import argparse
-import json
 import sys
-import tempfile
 from pathlib import Path
 
-FALLBACK = """# Content brief: {title}
+import json
+import tempfile
 
-## Keyword model
-
-{keywords}
-
-## Sources
-
-{sources}
-"""
+# A synced skill set shares the same audited TOON implementation.
+def toon_codec():
+    folder = Path(__file__).resolve().parents[2] / "welcome" / "scripts"
+    if not (folder / "_toon.py").is_file():
+        raise RuntimeError("Sync the welcome skill alongside this skill for TOON support.")
+    sys.path.insert(0, str(folder))
+    try:
+        import _toon
+        return _toon
+    finally:
+        sys.path.pop(0)
 
 
 def load_template():
-    path = Path(__file__).resolve().parent.parent / "templates" / "content-brief.md"
+    path = Path(__file__).resolve().parent.parent / "templates" / "content-brief.toon"
     if path.is_file():
         return path.read_text(encoding="utf-8"), str(path)
     return None, None
 
 
 def build(title, keywords, sources):
-    kw_rows = []
-    for i in range(5):
-        kw = keywords[i] if i < len(keywords) else ""
-        kw_rows.append((f"key{i + 1}", kw))
-    src_rows = []
-    for s in sources:
-        url, _, claim = s.partition("|")
-        src_rows.append((url.strip(), claim.strip()))
-    template, tpath = load_template()
-    if template:
-        out = template.replace("{{title}}", title)
-        for slot, kw in kw_rows:
-            # fill the first placeholder in the matching keyword table row
-            marker = f"| {slot} | "
-            idx = out.find(marker)
-            if idx >= 0 and kw:
-                end = out.find(" |", idx + len(marker))
-                out = out[:idx + len(marker)] + kw + out[end:]
-        if src_rows:
-            first = "| 1 | {{url_or_document}} | {{claim}} | {{YYYY-MM-DD}} |"
-            rows = "\n".join(
-                f"| {n} | {u} | {c} |  |" for n, (u, c) in enumerate(src_rows, 1)
-            )
-            out = out.replace(first, rows)
-        return out, tpath
-    kws = "\n".join(f"- {s}: {k or '(empty)'}" for s, k in kw_rows)
-    srcs = "\n".join(f"- {u}: {c}" for u, c in src_rows) or "- (none)"
-    return FALLBACK.format(title=title, keywords=kws, sources=srcs), None
+    template, path = load_template()
+    record = toon_codec().loads(template) if template else {}
+    record.update(title=title, keywords=keywords[:5], sources=[])
+    for source in sources:
+        url, _, claim = source.partition("|")
+        record["sources"].append(dict(url=url.strip(), claim=claim.strip()))
+    return toon_codec().dumps(record), path
 
 
 def run(args):
@@ -94,7 +75,7 @@ def run(args):
 
 def selftest():
     with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "brief.md"
+        out = Path(tmp) / "brief.toon"
         ns = argparse.Namespace(
             title="Selftest topic", keyword=["alpha", "beta"],
             source=["https://example.com|a claim"], write=str(out),

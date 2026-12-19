@@ -1,0 +1,52 @@
+{
+  "updated": "2026-12-12",
+  "note": "Conservative planning limits for prompt packs; re-check vendor docs before a paid run. null = not published. Imagen is deprecated (2026) and intentionally absent: route Google work to the Gemini image models (Nano Banana family).",
+  "models": {
+    "nano-banana": {
+      "label": "Google Nano Banana (Gemini Flash image model)",
+      "aspects": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+      "max_refs": 3,
+      "negative_prompt": false,
+      "edit": true,
+      "text_rendering": "good",
+      "max_prompt_chars": 4000
+    },
+    "nano-banana-pro": {
+      "label": "Google Nano Banana Pro (Gemini Pro image model)",
+      "aspects": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+      "max_refs": 14,
+      "negative_prompt": false,
+      "edit": true,
+      "text_rendering": "strong",
+      "max_prompt_chars": 8000
+    },
+    "gpt-image": {
+      "label": "OpenAI GPT image model",
+      "aspects": ["1:1", "3:2", "2:3"],
+      "max_refs": 10,
+      "negative_prompt": false,
+      "edit": true,
+      "text_rendering": "strong",
+      "max_prompt_chars": 32000
+    },
+    "midjourney": {
+      "label": "Midjourney (v7 or later; --ar, --no, --oref/--sref)",
+      "aspects": "any",
+      "max_refs": 3,
+      "negative_prompt": true,
+      "negative_syntax": "--no a, b",
+      "edit": true,
+      "text_rendering": "fair",
+      "max_prompt_chars": 6000
+    },
+    "flux": {
+      "label": "Black Forest Labs FLUX (Kontext / FLUX.2 family)",
+      "aspects": "any",
+      "max_refs": 4,
+      "negative_prompt": false,
+      "edit": true,
+      "text_rendering": "good",
+      "max_prompt_chars": 4000
+    }
+  }
+}

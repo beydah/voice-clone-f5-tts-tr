@@ -1,0 +1,4 @@
+path: /help
+status: 301
+destination: /docs
+action: Update internal link

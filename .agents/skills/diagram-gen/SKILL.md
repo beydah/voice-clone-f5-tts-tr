@@ -293,3 +293,10 @@ For an imported diagram, pixel dimensions come from the `viewBox` × scale facto
 | [scripts/excalidraw_extract.py](scripts/excalidraw_extract.py) | Excalidraw source to node/edge digest |
 
 Outputs go to `outputs/` (git-ignored); resumable notes to `state/`.
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/gallery-charts.html`, `templates/gallery-structure.html`, `templates/icons.html`, `templates/template-motion.html`, `templates/template.html`
+- References: `references/diagram-types-charts.md`, `references/diagram-types-structure.md`, `references/export-and-animation.md`, `references/import.md`, `references/style-guide.md`

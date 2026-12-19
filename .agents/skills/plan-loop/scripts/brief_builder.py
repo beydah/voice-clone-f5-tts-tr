@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 """Build a self-contained sub-agent brief (Stage 7) from structured inputs.
 
-Produces Markdown with goal, owned scope, a DO-NOT-touch block, model tier,
+Produces TOON with goal, owned scope, a DO-NOT-touch block, model tier,
 done criterion and the verification command the manager will run. Prints the
 brief inside the JSON result; --write FILE also saves it.
 """
 import argparse
+import sys
+from pathlib import Path
+
 import json
 import os
-import sys
 import tempfile
+
+
+# A synced skill set shares the same audited TOON implementation.
+def toon_codec():
+    folder = Path(__file__).resolve().parents[2] / "welcome" / "scripts"
+    if not (folder / "_toon.py").is_file():
+        raise RuntimeError("Sync the welcome skill alongside this skill for TOON support.")
+    sys.path.insert(0, str(folder))
+    try:
+        import _toon
+        return _toon
+    finally:
+        sys.path.pop(0)
 
 
 def add_args(p):
@@ -23,14 +38,9 @@ def add_args(p):
 
 
 def build(a):
-    scope = "\n".join(f"- `{s}`" for s in a.scope) or "- (none given)"
-    forbid = "\n".join(f"- `{s}`" for s in a.forbid) or "- everything outside the scope above"
-    return (f"# Sub-agent brief\n\n**Model tier:** {a.model}\n\n## Goal\n{a.goal}\n\n"
-            f"## You own these paths\n{scope}\n\n"
-            f"## DO NOT touch these paths (another agent runs in parallel)\n{forbid}\n\n"
-            f"## Done when\n{a.done}\n\n## Manager verifies with\n`{a.verify}`\n\n"
-            "## Report format\nChanged files, command output, anything unverified. "
-            "No secrets in the report.\n")
+    return toon_codec().dumps(dict(goal=a.goal, scope=a.scope, forbid=a.forbid,
+        boundary="DO NOT touch paths outside scope", model=a.model, done=a.done,
+        verify=a.verify, report="Changed files, checks and limitations. No secrets."))
 
 
 def run(a):
@@ -45,7 +55,7 @@ def run(a):
 
 def selftest():
     with tempfile.TemporaryDirectory() as tmp:
-        out = os.path.join(tmp, "b.md")
+        out = os.path.join(tmp, "b.toon")
         res = run(argparse.Namespace(goal="g", scope=["src/a"], forbid=["src/b"], model="haiku",
                                      done="d", verify="pytest", write=out))
         okay = res["status"] == "ok" and os.path.isfile(out) and "DO NOT touch" in res["brief"]

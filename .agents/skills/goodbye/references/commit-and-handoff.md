@@ -6,7 +6,7 @@ Procedure for `goodbye` Steps 4b-5 and the closing summary.
 
 1. Doc and memory fixes first, so the commit contains them.
 2. Continuity cache (if the repo uses a `welcome` skill): overwrite
-   `.agents/skills/welcome/state/context.md` with current HEAD, latest work
+   `.agents/skills/welcome/state/context.toon` with current HEAD, latest work
    (3-5 items) and open items. Never write secrets.
 3. Commit without asking. A commit is local and reversible.
 4. Ask one line only before push.

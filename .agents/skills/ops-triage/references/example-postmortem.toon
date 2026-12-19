@@ -1,0 +1,5 @@
+incident: DEMO-1
+impact: Search delayed
+cause: Connection exhaustion
+evidence[1]: Pool saturation
+actions[1]: Alert on pool wait time

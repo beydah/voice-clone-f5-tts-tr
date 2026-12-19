@@ -110,7 +110,7 @@ or adding secrets/environment values is forbidden. Read
 
 List every edit in the hand-off summary as
 `file:line — before -> after — reason`. Do not open a separate log file (the
-old `.claude/goodbye/docs-changes.md` path is abandoned).
+old `.claude/goodbye/docs-changes.toon` path is abandoned).
 
 If no MEMORY.toon / AGENT.md / .agents / docs structure exists, report "no
 structure, skipped"; do not invent.
@@ -186,21 +186,22 @@ if a closure record exists, do not suggest it.
 ## Step 4b — Continuity cache (only if `.agents/skills/welcome/` exists)
 
 If `.agents/skills/welcome/` does not exist, skip. Otherwise, right before the
-commit, **overwrite** (never append) `.agents/skills/welcome/outputs/context.md`.
+commit, **overwrite** (never append) `.agents/skills/welcome/state/context.toon`.
 On its next run `/welcome` compares the SHA here with `git rev-parse HEAD` to
 brief a returning user; without the file the briefing falls back to git log
 alone.
 
-```markdown
-# Context — <YYYY-MM-DD> (<skill name>)
-HEAD: <git rev-parse --short HEAD; the current one, not the expected post-commit one>
-## Latest work
-- <what was done this session, 3-5 items>
-## Open / awaiting decision
-- <item or "none">
+```toon
+HEAD: "<current SHA>"
+Date: "<YYYY-MM-DD>"
+Mode: returning
+Role: "<active role>"
+summary: []
+latest: []
+open: []
 ```
 
-The file is included in the commit. Never write secrets into it.
+Keep the cache local and ignored. Never write secrets into it.
 
 ---
 
@@ -290,11 +291,11 @@ Fill-in files in `templates/`.
 
 | File | Use when |
 | --- | --- |
-| `templates/session-report.md` | Hand-off: the full chat summary skeleton. |
-| `templates/memory-entry.md` | Step 1: dated, append-only `MEMORY.toon` entry. |
-| `templates/tomorrow-tasks.md` | Step 4: the 5 evidence-backed tasks for tomorrow. |
-| `templates/skill-suggestions.md` | Step 2: the 5 unused-but-useful skills with moment and trigger. |
-| `templates/commit-message.md` | Step 5: commit message skeleton. |
+| `templates/session-report.toon` | Hand-off: the full chat summary skeleton. |
+| `templates/memory-entry.toon` | Step 1: dated, append-only `MEMORY.toon` entry. |
+| `templates/tomorrow-tasks.toon` | Step 4: the 5 evidence-backed tasks for tomorrow. |
+| `templates/skill-suggestions.toon` | Step 2: the 5 unused-but-useful skills with moment and trigger. |
+| `templates/commit-message.toon` | Step 5: commit message skeleton. |
 
 ## Scripts
 
@@ -307,3 +308,10 @@ Stdlib Python in `scripts/`. Each supports `--json` (with a `status` field) and 
 | `scripts/uncommitted_scan.py` | Step 5: list uncommitted files per repo, flag risky ones, give a by-name staging list. |
 | `scripts/tomorrow_tasks.py` | Step 4: draft tasks from open TASKS items and TODO/FIXME markers; `--summary [--since midnight]` (Step 4b) prints the `Latest work` block for the continuity cache. |
 | `scripts/_toon.py` | Vendored copy of the kit's TOON codec (`tools/_toon.py`); keep identical, do not edit here. |
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/commit-message.toon`, `templates/memory-entry.toon`, `templates/session-report.toon`, `templates/skill-suggestions.toon`, `templates/tomorrow-tasks.toon`
+- References: `references/commit-and-handoff.md`, `references/memory-hygiene.md`, `references/prompt-engineering-tips.md`, `references/rules-and-docs-sweep.md`, `references/skill-suggestion-guide.md`

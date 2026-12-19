@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- image-gen Open Graph image, 1200x630 (--preset og). Also fits banner/thumb presets.
+     Keep the title centred-left inside the 60px safe margin; platforms may crop to 1:1. -->
+<title>{{title}}</title>
+<style>
+  :root {
+    --bg: {{bg}}; --ink: {{ink}}; --accent: {{accent}}; --muted: {{muted}};
+    --font-head: {{font_head}}; --font-body: {{font_body}};
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100vw; height: 100vh; overflow: hidden; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .og { width: 100%; height: 100%; padding: 60px 72px; display: grid;
+        grid-template-rows: auto 1fr auto; border-bottom: 12px solid var(--accent); }
+  .site { font: 600 24px/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  h1 { align-self: center; font: 700 68px/1.08 var(--font-head); letter-spacing: -0.015em; max-width: 18ch; }
+  .meta { display: flex; justify-content: space-between; font: 400 26px/1 var(--font-body); color: var(--muted); }
+  .meta b { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+  <main class="og" id="card">
+    <div class="site">{{site}}</div>
+    <h1>{{title}}</h1>
+    <div class="meta"><span>{{subtitle}}</span><b>{{url}}</b></div>
+  </main>
+</body>
+</html>

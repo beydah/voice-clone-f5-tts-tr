@@ -1,0 +1,22 @@
+<section class="card" id="{{section_id}}" aria-labelledby="{{section_id}}-h">
+  <div class="eyebrow">{{section_eyebrow}}</div>
+  <h2 id="{{section_id}}-h">{{section_title}}</h2>
+  <p class="lede">{{section_summary}}</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="eyebrow">{{metric_label}}</div>
+      <div style="font-size:28px;font-weight:700">{{metric_value}}</div>
+      <span class="badge {{ok|warn|fail}}">{{metric_status}}</span>
+    </div>
+    <!-- repeat metric cards -->
+  </div>
+
+  <table>
+    <thead><tr><th>{{col_1}}</th><th>{{col_2}}</th><th>{{col_3}}</th></tr></thead>
+    <tbody>
+      <tr><td>{{row_1_a}}</td><td>{{row_1_b}}</td><td>{{row_1_c}}</td></tr>
+    </tbody>
+  </table>
+  <p class="eyebrow">Source: {{source_ref}}</p>
+</section>

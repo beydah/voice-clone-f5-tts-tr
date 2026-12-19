@@ -96,8 +96,8 @@ Tool-specific folders such as `.cursor/` or Copilot instructions are unrelated.
 
 | Output | Path |
 | --- | --- |
-| Research notes | `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.md` |
-| Implementation plan | `.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.md` |
+| Research notes | `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.toon` |
+| Implementation plan | `.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.toon` |
 | Created skills | `.agents/skills/<skill-name>/SKILL.md` |
 | Created tools | `.agents/tools/<tool_name>.py` |
 | Created tests | `.agents/tests/test_<topic>.py` |
@@ -190,7 +190,7 @@ competitors/alternatives, solution/implementation, pitfalls/failures,
 validation/measurement. Read `references/research-playbook.md` before
 searching (query patterns, source-quality ladder, recording format).
 
-Write results to `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.md`
+Write results to `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.toon`
 (append-only; a second run the same day adds a sub-heading, not a new file).
 
 Constraints: no writes to project files during research; never record secrets,
@@ -248,7 +248,7 @@ cut questions). Wait for the answers.
 ### Write the plan file
 
 After the answers, write
-`.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.md`
+`.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.toon`
 (same spirit as Antigravity's `implementation_plan.md`: a plain file, no special
 tool mode). Read `references/plan-template.md` for the full section list
 (Role, Role Doc Updates, Research Summary, Prepared Tooling, User Decisions,
@@ -365,11 +365,11 @@ Fill-in files in `templates/`.
 
 | File | Use when |
 | --- | --- |
-| `templates/implementation-plan.md` | Stage 6: skeleton of the single plan file (filled by `plan_scaffold.py`). |
-| `templates/research-notes.md` | Stage 2: record the 5 searches with source, finding and impact. |
-| `templates/question-set.md` | Stage 6: the 5 clarifying questions with recommended defaults. |
-| `templates/subagent-brief.md` | Stage 7: brief for each delegated agent (scope, forbidden paths, done criterion). |
-| `templates/closing-summary.md` | Stage 8: Completed / Blocked / Next 5 suggestions plus commits. |
+| `templates/implementation-plan.toon` | Stage 6: skeleton of the single plan file (filled by `plan_scaffold.py`). |
+| `templates/research-notes.toon` | Stage 2: record the 5 searches with source, finding and impact. |
+| `templates/question-set.toon` | Stage 6: the 5 clarifying questions with recommended defaults. |
+| `templates/subagent-brief.toon` | Stage 7: brief for each delegated agent (scope, forbidden paths, done criterion). |
+| `templates/closing-summary.toon` | Stage 8: Completed / Blocked / Next 5 suggestions plus commits. |
 
 ## Scripts
 
@@ -377,8 +377,16 @@ Stdlib Python in `scripts/`. Each supports `--json` (with a `status` field) and 
 
 | Script | Use when |
 | --- | --- |
-| `scripts/plan_scaffold.py` | Stage 6: create `plan-implementation-<date>-<slug>.md` from the template (`--write`). |
+| `scripts/plan_scaffold.py` | Stage 6: create `plan-implementation-<date>-<slug>.toon` from the template (`--write`). |
 | `scripts/research_log.py` | Stage 2: append numbered findings and check there are exactly 5 (`--add --write`). |
 | `scripts/brief_builder.py` | Stage 7: render a sub-agent brief from goal, scope, forbidden paths and verify command. |
 | `scripts/subagent_scope_check.py` | Stage 7: after an agent finishes, fail if it changed files outside its scope. |
 | `scripts/plan_lint.py` | Before asking for approval: required sections, row counts, placeholders, secrets. |
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/closing-summary.toon`, `templates/implementation-plan.toon`, `templates/question-set.toon`, `templates/research-notes.toon`, `templates/subagent-brief.toon`
+- References: `references/creation-rules.md`, `references/delegation-model.md`, `references/naming-standards.md`, `references/plan-template.md`, `references/research-playbook.md`
+\nTOON helpers use the shared codec in the sibling welcome skill. Install both together.\n

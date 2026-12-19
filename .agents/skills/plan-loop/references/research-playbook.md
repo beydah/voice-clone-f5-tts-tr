@@ -47,7 +47,7 @@ contradicts the official docs, affiliate-style comparisons.
 - **Project impact:** the concrete change this causes in the plan
 ```
 
-Rules: append-only file `plan-research-YYYY-MM-DD.md` (a second run on the same
+Rules: append-only file `plan-research-YYYY-MM-DD.toon` (a second run on the same
 day adds a sub-heading); no copied passages; no secrets, keys or personal data
 (report the risk instead); no writes to project files during research.
 

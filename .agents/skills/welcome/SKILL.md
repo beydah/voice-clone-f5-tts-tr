@@ -56,8 +56,8 @@ what was installed in one line; skip silently if already up to date.
 - no `.agents/` directory;
 - a role was requested (or roles exist) but the role folder is missing or
   lacks `TASKS.toon` / `MEMORY.toon`;
-- no continuity traces at all: no `.agents/skills/welcome/state/context.md`
-  (legacy: `outputs/context.md`), no role `TASKS.toon`/`MEMORY.toon` entries, no
+- no continuity traces at all: no `.agents/skills/welcome/state/context.toon`
+  (legacy: `state/context.md` or `outputs/context.md`), no role `TASKS.toon`/`MEMORY.toon` entries, no
   `.agents/skills/*/outputs/*`, and no harness session log for this root.
 
 State the detected mode and why in one line. A first-time run ends by
@@ -90,7 +90,7 @@ missing, never overwrite: a kit overview at `.agents/README.md` only when
 neither `.agents/README.md` nor `.agents/docs/README.md` exists, `roles/<NN_role>/` stubs,
 `skills/welcome/{outputs,state}/`, `tools/`, `tests/`. Fix only broken relative
 links and facts that contradict code/CI; log each edit in
-`outputs/docs-changes.md`. Read `references/first-time-setup.md` for the
+`outputs/docs-changes.toon`. Read `references/first-time-setup.md` for the
 skeleton, checklist and edit log format, and `references/role-files-guide.md`
 for what each role file contains. Command:
 `python scripts/agents_bootstrap.py --root . --role <NN_role> --write --json`.
@@ -113,17 +113,17 @@ nothing gets re-written.
 
 **A6. Start.** Exactly 3 codebase proposals + 3 AI-config proposals, each:
 **What** (verb first) / **Evidence** (`file:line`) / **Done when** / **Risk**.
-No evidence, no proposal. Then write `state/context.md` and the report.
+No evidence, no proposal. Then write `state/context.toon` and the report.
 
 ## Path B — Returning: "where were we"
 
 **B1. Repo traces** (more reliable than harness logs; read in this order, skip
 what is missing):
 
-1. `state/context.md` — compare its HEAD SHA to `git rev-parse HEAD`; if
+1. `state/context.toon` — compare its HEAD SHA to `git rev-parse HEAD`; if
    different, run `git diff --name-status <sha>..HEAD` and note "N commits
    not yet reviewed".
-2. Latest `outputs/report-YYYY-MM-DD.md` — its proposals and `needs_review`
+2. Latest `outputs/report-YYYY-MM-DD.toon` — its proposals and `needs_review`
    items, listed separately as "open from last /welcome, status unknown".
 3. Role files for the adopted role (or all roles if none): open `- [ ]` items
    in `TASKS.toon`, current `PLAN.toon`, the last ~10 dated `MEMORY.toon` entries,
@@ -163,11 +163,11 @@ All under the analysis root; plural `outputs/`, never `output/`:
 
 | File | Content |
 | --- | --- |
-| `.agents/skills/welcome/state/context.md` | HEAD SHA, date, mode, role, 10-line project summary (other closing skills may update it) |
-| `.agents/skills/welcome/outputs/report-YYYY-MM-DD.md` | full report of this run |
-| `.agents/skills/welcome/outputs/docs-changes.md` | append-only docs edit log |
+| `.agents/skills/welcome/state/context.toon` | HEAD SHA, date, mode, role, 10-line project summary (other closing skills may update it) |
+| `.agents/skills/welcome/outputs/report-YYYY-MM-DD.toon` | full report of this run |
+| `.agents/skills/welcome/outputs/docs-changes.toon` | append-only docs edit log |
 
-Cache rule: same SHA → reuse `context.md`, no rescan; different SHA → read
+Cache rule: same SHA → reuse `context.toon`, no rescan; different SHA → read
 only changed files, then update.
 
 ### Chat output
@@ -198,9 +198,9 @@ template and example: `references/returning-brief-template.md`.
 
 | File | Use when |
 | --- | --- |
-| `templates/role-skeleton.txt` | First-time setup: the five role files (`AGENT.md`, `RULES.toon`, `KNOWLEDGE.toon`, `MEMORY.toon`, `TASKS.toon`), one `=== <file> ===` section each; rendered by `agents_bootstrap.py --role`. |
-| `templates/where-were-we-brief.md` | Path B3: the returning brief printed in chat and saved to the report. |
-| `templates/context-cache.md` | End of a run: `state/context.md` with HEAD SHA and 10-line summary. |
+| `templates/role-skeleton.toon` | First-time setup: the five role files (`AGENT.md`, `RULES.toon`, `KNOWLEDGE.toon`, `MEMORY.toon`, `TASKS.toon`), one name/body record per file; rendered by `agents_bootstrap.py --role`. |
+| `templates/where-were-we-brief.toon` | Path B3: the returning brief printed in chat and saved to the report. |
+| `templates/context-cache.toon` | End of a run: `state/context.toon` with HEAD SHA and 10-line summary. |
 
 ## Scripts
 
@@ -213,3 +213,10 @@ Stdlib Python in `scripts/`. Each supports `--json` (with a `status` field) and 
 | `scripts/ai_config_audit.py` | Path A: audit AGENTS.md / CLAUDE.md / settings for size, local skills dir, secrets. |
 | `scripts/continuity_scan.py` | Path B1: dirty file count, open TASKS items and unlinked plan files. |
 | `scripts/_toon.py` | Vendored copy of the kit's TOON codec (`tools/_toon.py`); keep identical, do not edit here. |
+
+## Structured outputs
+
+Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
+
+- Templates: `templates/context-cache.toon`, `templates/docs-changes.toon`, `templates/role-skeleton.toon`, `templates/setup-audit.toon`, `templates/where-were-we-brief.toon`
+- References: `references/ai-config-audit.md`, `references/first-time-setup.md`, `references/returning-brief-template.md`, `references/role-files-guide.md`, `references/session-sources.md`

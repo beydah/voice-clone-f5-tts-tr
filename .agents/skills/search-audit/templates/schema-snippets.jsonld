@@ -1,0 +1,56 @@
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "https://www.example.com/#organization",
+    "name": "Example Co",
+    "url": "https://www.example.com/",
+    "logo": "https://www.example.com/assets/logo.png",
+    "sameAs": [
+      "https://www.linkedin.com/company/example",
+      "https://x.com/example"
+    ],
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer support",
+      "email": "support@example.com"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to choose a widget",
+    "description": "A short, factual summary of the article.",
+    "image": "https://www.example.com/assets/article.jpg",
+    "datePublished": "2026-01-01",
+    "dateModified": "2026-01-15",
+    "author": { "@type": "Person", "name": "Jane Doe" },
+    "publisher": { "@id": "https://www.example.com/#organization" },
+    "mainEntityOfPage": "https://www.example.com/blog/choose-a-widget"
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": "Widget Pro",
+    "description": "Factual product description.",
+    "image": "https://www.example.com/assets/widget-pro.jpg",
+    "sku": "WP-100",
+    "brand": { "@type": "Brand", "name": "Example Co" },
+    "offers": {
+      "@type": "Offer",
+      "price": "49.00",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock",
+      "url": "https://www.example.com/products/widget-pro"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.example.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://www.example.com/blog" },
+      { "@type": "ListItem", "position": 3, "name": "How to choose a widget" }
+    ]
+  }
+]
