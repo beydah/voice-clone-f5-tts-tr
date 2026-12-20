@@ -1,0 +1,43 @@
+inputs: "The judge gets the draft, the source, this rubric and the score-tool output, nothing else. It never edits text and writes no files; it answers in its final message in the shape of templates/judge-report.toon."
+pass: 80
+dimensions[5]{dimension,measures}:
+  SEO,"key1 in title, H1, opening and meta; question-form H2/H3 where natural; natural keyword frequency; unique meta; descriptive alt; useful internal links; title/meta limits; key1 owned by one page. Numbers: quality-rules.toon targets."
+  GEO,"Quotable verifiable facts (date, number, official source name); an extractable list or table; sections open with a concrete entity name; schema complete and consistent. Stuffing lowers the score."
+  AEO,"Each main section opens with a self-contained answer; first paragraph answers the main query with key1; FAQ answers 40-60 words answer-first, mapped to real questions, identical to FAQ JSON-LD."
+  FISHING,"Title and meta serve intent and conversion using top-query wording; no panic, clickbait or fake urgency; first sentence catches the real question; siblings do not share one pattern; closing CTA links contact page and one relevant sibling."
+  TRUST,"Every claim in the source or a named official source; dates correct; no stale price/campaign; contact data only from source; no leaks; protected fields (reviews, approved bodies, locked H1/URL) untouched."
+contract[6]:
+  - Every score carries a verbatim quote from the draft; a score without one is invalid
+  - "Revisions are concrete ('change this heading to ...'), never 'improve the title'"
+  - Build the claim -> source table first; remove or flag every unsourced fact
+  - "If the score tool returned any errors, no dimension may exceed 79"
+  - An unresolved editor note caps its dimension at 70
+  - "Judge noise is about +-6; a score oscillating around 80 across rounds is reported to the user, not forced"
+anchors[4]{range,meaning}:
+  90-100,Nothing a human editor would change
+  80-89,Pass; minor polish only
+  70-79,One clear defect or an unresolved editor note
+  <70,"Several defects, or an unsourced/leaked fact (TRUST)"
+checklist[14]{n,question,dimension}:
+  1,"Keywords from the page's own topic; key1 in title, meta, first paragraph and one H2; no clash with another page?",SEO
+  2,Each H2's first paragraph gives a self-contained direct answer?,AEO
+  3,"FAQ answers 40-60 words, answer-first, topic-bearing, identical to FAQPage JSON-LD?",AEO/SEO
+  4,"Sections open with a concrete entity name, not This/It?",GEO
+  5,At least one extractable list or table?,GEO
+  6,Claim -> source table complete; unsourced facts removed or flagged?,TRUST
+  7,"Any leak, placeholder, vague attribution, source parenthesis, invented contact, template reference, AggregateRating?",TRUST
+  8,"Any past year in title/meta, single-entity example, exact duration, stale price/campaign?",TRUST
+  9,"Any off-topic cross-sell, filler, fake urgency, clickbait?",FISHING
+  10,"Title follows the type pattern, differs from siblings, uses top-query wording?",FISHING/SEO
+  11,Closing has contact link and a keyword-anchored link to a relevant sibling?,FISHING
+  12,"Score tool returns errors: []? If not, every dimension <= 79.",all
+  13,"Revision: every editor note answered as note -> change / why not?",TRUST
+  14,"Protected content untouched (reviews, approved bodies, locked H1/URL)?",TRUST
+checklist_note: Any item in the wrong direction pushes the named dimension below 80.
+examples[5]{dimension,weak,strong}:
+  SEO,Title 'Services' with key1 only in a footer sentence,Title and H1 carry key1; first paragraph repeats it once naturally
+  GEO,It depends on many factors and changes often.,"The application fee is 120 EUR (official fee page, checked 2026-01)."
+  AEO,FAQ answer starts 'Great question! There are many things...',"First sentence is the answer, then 2-3 supporting sentences, 40-60 words"
+  FISHING,Don't miss this! Last chance!,"X in Y: requirements, cost and timeline"
+  TRUST,States a deadline the source never mentions,Every number traceable in the claims table
+calibration: "Give the judge the last ~20 editor notes or the local lessons table as examples and have it penalise the errors they point to. Typical: wrong reader, panic or generic title, source parentheses, summary repeated in FAQ, forced FAQ, one meta pattern across siblings."

@@ -1,0 +1,38 @@
+purpose: "Run after every build, before publishing. Record each item as pass, fail or n/a with one line of evidence in the build record. A fail blocks publishing."
+checks[19]{id,area,check,tool}:
+  V1,build,build exited 0 and printed the files it wrote,build command
+  V2,build,second run gives an identical file hash,sha256 / artifact_diff.py
+  V3,build,diff vs previous output shows only intended changes,artifact_diff.py
+  V4,build,only declared outputs changed,git status
+  V5,build,"self-contained, zero external requests, within budget",html_size_budget.py
+  V6,truth,">= 3 facts re-derived independently (fresh query, git log, listing), not by re-running the script",manual
+  V7,truth,totals equal their parts; percentages sum to ~100,manual
+  V8,truth,"dates, ranges and as-of labels match capture time",manual
+  V9,truth,chart counts equal table counts on the same page,manual
+  V10,truth,"no placeholder, TODO, NaN, undefined, empty cell or wrong zero",grep
+  V11,a11y,"one h1, ordered headings, landmarks",manual
+  V12,a11y,"contrast >= 4.5:1 including muted text",manual
+  V13,a11y,keyboard reachable controls with visible focus,manual
+  V14,a11y,charts have text/table alternative; images have alt; nothing relies on colour alone; reduced motion,manual
+  V15,links,every href and anchor resolves,link_check.py
+  V16,render,"360, 768, 1280 px: no overflow or clipped text",browser screenshot
+  V17,render,"no console errors or failed requests; works from file://",browser
+  V18,safety,"no secret patterns (password, token, secret, postgres://, Bearer, key prefixes) or personal data",grep
+  V19,safety,no internal hostnames or absolute local paths,grep
+rubric[5]{dimension,"20_means"}:
+  truth,>= 3 facts re-derived match; totals add up; as-of date correct
+  self_contained,"one file, inline CSS/JS, works from file://, no failed requests, within budget"
+  readability,"clear hierarchy, key numbers first, no overflow at 360/768/1280, no placeholder text"
+  accessibility,"one h1, ordered headings, contrast >= 4.5:1, keyboard focus, chart text alternative"
+  safety_repro,"no secrets, personal data or local paths; rebuild gives identical hash"
+rubric_rule: Score each dimension 0-20; ship at >= 80/100 with no zero; otherwise fix and rebuild.
+build_record:
+  path: outputs/<topic>_build-record_YYMMDD.toon
+  fields[7]{field,content}:
+    artifact,output file path and sha256
+    sources,source -> capture time
+    facts,"table fact,shown,rederived,how"
+    checks,"table id,result,evidence (V1-V19)"
+    scores,"truth,self_contained,readability,accessibility,safety_repro,total"
+    changelog,"date,version,change,reason,rollback"
+    publish,"url and version id, or local only"

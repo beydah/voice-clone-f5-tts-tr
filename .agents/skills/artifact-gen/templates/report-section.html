@@ -1,0 +1,24 @@
+<!-- report-section: weekly/status narrative. Narrative text comes from the build script; every number is a variable. -->
+<section class="card" id="{{section_id}}" aria-labelledby="{{section_id}}-h">
+  <div class="eyebrow">{{period_label}}</div>
+  <h2 id="{{section_id}}-h">{{section_title}}</h2>
+  <p class="lede">{{headline}}</p>
+
+  <h3>What changed</h3>
+  <ul>
+    <li>{{change_1}} <span class="badge {{ok|warn|fail}}">{{change_1_status}}</span></li>
+    <!-- repeat items -->
+  </ul>
+
+  <h3>Why it matters</h3>
+  <p>{{impact}}</p>
+
+  <h3>Next</h3>
+  <ol>
+    <li>{{next_1}} - {{next_1_owner}}</li>
+  </ol>
+
+  <h3>Risks</h3>
+  <p>{{risks_or_none}}</p>
+  <p class="eyebrow">Source: {{source_ref}} - as of {{as_of}}</p>
+</section>

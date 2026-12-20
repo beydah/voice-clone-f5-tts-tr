@@ -1,5 +1,23 @@
-purpose: ""
-duration: ""
-voice: ""
-music: ""
-delivery: ""
+# Intake answers for one run. Fill before writing the spec; copy to outputs/<YYYY-MM-DD>_<slug>/audio-brief.toon.
+slug: ""
+date: ""
+mode: code
+use: ""
+duration_s: ""
+loop: false
+mood[0]:
+picture_events[0]{t,event}:
+sources[0]:
+style:
+  bpm: 80
+  key: C major
+  progression: I-V-vi-IV
+  palette: warm
+  avoid[2]: chiptune,trailer whooshes
+delivery:
+  lufs: -20
+  peak_dbfs: -1
+  voice_over: false
+  mux_into: ""
+  deadline: ""
+assumptions[0]:

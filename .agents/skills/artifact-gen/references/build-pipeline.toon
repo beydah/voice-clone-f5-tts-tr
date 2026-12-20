@@ -1,0 +1,37 @@
+purpose: Read at the start of every run and when a build fails or is non-deterministic.
+flow: source of truth -> build script -> generated HTML -> verify -> publish
+stages[5]{stage,input,output,gate}:
+  collect,"schema, row counts, file inventory, git history (data-sources.toon)",facts dict or facts file,fail loudly if a source is missing; never fabricate a number
+  compose,facts + narrative kept inside the build script,one HTML string,"narrative is hand-written only in the script, never in the output"
+  write,HTML string,single file in outputs/,"deterministic: same inputs give byte-identical output; the only date is an explicit argument or the last commit date"
+  verify,output file + source,build record (.toon),verification-checklist.toon
+  publish,verified file,new version of the artifact + local copy,publishing.toon
+rules[6]{id,rule}:
+  B1,"Never edit the generated file by hand; change data, narrative or script, then rebuild."
+  B2,"Builds are idempotent: two runs leave the same file. Rebuild from scratch; never patch the previous output."
+  B3,One script owns its declared outputs and nothing else in outputs/.
+  B4,Collect functions return plain data; one render function turns data into HTML; no network at build time unless the project documents it.
+  B5,No secrets or connection strings in output; redact personal data at collection time.
+  B6,"Dates, paths and thresholds are arguments or top-of-file constants, not scattered literals."
+entry_point[3]{step,action}:
+  1,"Read the project's LOCAL.md for command, working directory, inputs and outputs."
+  2,"If missing, look for tools/**/build*.py, scripts/build* or package.json scripts; ask before running anything that writes outside outputs/."
+  3,"Run once; read the exit code and the printed summary (files written, counts used)."
+build_config[11]{key,meaning,default}:
+  name,"artifact topic, used in file names",weekly-report
+  template,shell from templates/,templates/artifact-shell.html
+  sections,"section templates to fill, in order",dashboard-section.html
+  output,output path,outputs/<topic>_YYMMDD.html
+  inline,local css/js/images to inline via build_artifact.py,"[]"
+  data,"sqlite (path + required tables), csv, json sources for data_snapshot.py",from LOCAL.md
+  budget.max_bytes,size ceiling for html_size_budget.py,600000
+  budget.max_external_requests,allowed external requests,0
+  verify.min_facts_checked,facts re-derived independently,3
+  verify.viewports,render widths,"360,768,1280"
+  publish.enabled,publish after verify (needs user approval),"false"
+build_config_note: Keep the config as a TOON block in the build script folder or in LOCAL.md; the keys above are the contract.
+failures[4]{symptom,cause,fix}:
+  different output every run,"unordered dict/set, timestamps, random ids","sort keys, pass the date in, derive ids from content"
+  counts differ from source,"stale cache, wrong filter, soft-deleted rows counted",recount with the script's own query; fix the query
+  missing section,source file renamed,fail with a clear message instead of skipping
+  encoding garbage on Windows,shell heredoc or default codepage,write with encoding=utf-8; set PYTHONIOENCODING=utf-8

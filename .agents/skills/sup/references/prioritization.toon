@@ -1,0 +1,33 @@
+title: Prioritization Rubric — Major vs Minor
+purpose: "Ranking candidates: major before minor"
+load_when: "step 3, more than 5 candidates"
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[6]{id,level,heading}:
+  intro,1,Overview
+  classification,2,Classification
+  scoring-for-ties-0-2-each,2,"Scoring for ties (0-2 each, higher first)"
+  today-specific-filters,2,Today-specific filters
+  merging,2,Merging
+  labelling,2,Labelling
+items[21]{section,kind,text}:
+  intro,p,Used when there are more than five candidate rows (yesterday) or more than five possible tasks (today). Major items win; minor ones fill only when majors run out.
+  classification,table-head,Major | Minor
+  classification,row,"Visitor or user-visible behaviour change | Refactor, renaming, folder layout"
+  classification,row,"New feature, new content, new publication | Comment or docs-only change"
+  classification,row,Fix of a production bug | Test-only change
+  classification,row,"Data-accuracy or performance fix | Formatting, dependency bump"
+  classification,row,Security or compliance fix | Tooling or script tidy-up
+  classification,row,Work that unblocks others | Internal notes
+  scoring-for-ties-0-2-each,table-head,Factor | 0 | 1 | 2
+  scoring-for-ties-0-2-each,row,User impact | none | internal | visible to users
+  scoring-for-ties-0-2-each,row,Urgency | can wait | this week | breaking now
+  scoring-for-ties-0-2-each,row,"Evidence | guess | indirect | direct (log, diff, test)"
+  scoring-for-ties-0-2-each,row,Effort fit | days | hours | under an hour
+  scoring-for-ties-0-2-each,row,Unblocks others | no | maybe | yes
+  scoring-for-ties-0-2-each,p,Sort by total; break ties by urgency.
+  today-specific-filters,ol,"**Why today** must have an answer: left half-done, failing in production, or blocking the next job. No answer means no row."
+  today-specific-filters,ol,"**Cross-check stale items.** Search `MEMORY.toon` and the changelog for the same topic; if a closure record exists, do not suggest it and note the staleness in one line."
+  today-specific-filters,ol,"**No large refactors or audits.** Those belong to `/welcome`, `/plan-loop` or `/goodbye`."
+  today-specific-filters,ol,Do not suggest work the user rejected or asked not to hear about.
+  merging,p,Several commits of one piece of work become one row. Two small related fixes may merge; two unrelated majors never do.
+  labelling,p,"If fewer than five majors exist, fill with minor rows and mark each \"(minor)\" in the What cell."

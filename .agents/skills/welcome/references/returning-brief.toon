@@ -1,0 +1,28 @@
+title: Returning Brief Template
+purpose: "Path B: trace order, brief layout, empty-state rule, bounded role fixes"
+load_when: first_time_detect.py reports returning
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[7]{id,level,heading}:
+  intro,1,Overview
+  evidence-order,2,Evidence order
+  chat-template,2,Chat template
+  example,2,Example
+  empty-state-rule,2,Empty-state rule
+  mode-detection-step-0,2,Mode detection (Step 0)
+  role-fixes-and-next-tasks,2,Role fixes and next tasks (B4-B5)
+items[15]{section,kind,text}:
+  intro,p,Format for `welcome` Path B (B3-B5) and the chat output. Omit empty sections; never invent tasks.
+  evidence-order,ol,"`outputs/context.toon` - compare saved HEAD SHA with `git rev-parse HEAD`; if different run `git diff --name-status <sha>..HEAD` and say \"N commits not yet reviewed\"."
+  evidence-order,ol,"Latest `outputs/report-YYYY-MM-DD.toon` - proposals and `needs_review` items, labelled \"open from last /welcome, status unknown\"."
+  evidence-order,ol,"Role files: rows with status open/doing in `TASKS.toon`, last ~10 dated `MEMORY.toon` entries, `RULES.toon`."
+  evidence-order,ol,"`.agents/skills/*/outputs/*` - plan files are task sources; a plan absent from `TASKS.toon`/`MEMORY.toon` is \"not linked to TASKS yet\"."
+  evidence-order,ol,`git status --porcelain` - uncommitted work summary.
+  evidence-order,ol,"Harness session logs (see `session-sources.toon`), last 3 days, best effort."
+  chat-template,code,"Scope: <root> | Mode: returning (<reason>) | Role: <role|none>\n\n## Git\n<last 3 commits>  <uncommitted warning or \"clean\">\n\n## Where we were\n- Claude Code: <1-2 sentences: last exchange, unfinished list items>\n- Codex: <...>   - Antigravity: <...>   (omit harnesses with no sessions)\n- SHA drift: <N commits since last run>\n\n## Open tasks\n- [role TASKS] <item> - <evidence>\n- [unlinked plan] <file> - not linked to TASKS yet\n- [blocked] <item> - <who can unblock>\n\n## Role fixes (max 5)\n- <file> - <change> - <evidence>\n\n## Next 3 tasks\n1. What: <verb first>  Evidence: <file:line>  Done when: <check>  Risk: <low|med|high>\n2. ...\n3. ...\n\nResume first: <one sentence: most recent, least blocked, already half done>"
+  example,code,"Scope: /repo | Mode: returning (outputs/context.toon present) | Role: 02_backend\n\n## Git\na1b2c3d fix: retry on timeout | working tree clean\n\n## Where we were\n- Claude Code: last session wired the retry helper; export test still red.\n- SHA drift: 3 commits since last run.\n\n## Open tasks\n- [role TASKS] Fix export test - tests/test_export.py failing on main\n- [unlinked plan] plan-implementation-...-retry.toon - not linked to TASKS yet\n\n## Role fixes\n- TASKS.toon - ticked \"add retry helper\" - commit a1b2c3d\n\n## Next 3 tasks\n1. What: Fix failing export test. Evidence: tests/test_export.py:42. Done when: pytest passes. Risk: low."
+  empty-state-rule,p,"If nothing is open (clean tree, no tasks, no unlinked plans), say so explicitly and derive three tasks from role backlogs, `git log -5 --stat` gaps and unused skills. Ask the user which to start; never start unasked."
+  mode-detection-step-0,p,"First-time if any holds, otherwise returning: no `.agents/`; a requested or existing role lacks its folder or `TASKS.toon` / `MEMORY.toon`; no continuity traces at all (no `outputs/context.toon`, legacy `state/context.toon`, `state/context.md` or `outputs/context.md`, no role task/memory entries, no `.agents/skills/*/outputs/*`, no harness session log for this root). State the mode and the reason in one line. A first-time run ends by seeding the traces."
+  mode-detection-step-0,p,"Cache rule: same SHA as `context.toon` -> reuse it, no rescan; different SHA -> read only the changed files, then update."
+  role-fixes-and-next-tasks,li,"At most 5 small fixes to the adopted role's files: tick `TASKS.toon` items whose commit exists, add a task for an unlinked plan, fix a dead path, drop a duplicated rule. `MEMORY.toon` gets one new dated entry; old entries are never rewritten. List each as `file - change - evidence`; anything bigger becomes a proposal."
+  role-fixes-and-next-tasks,li,"Exactly 3 next tasks (What / Evidence / Done when / Risk), from the brief first. If nothing is open, say so and derive them from role backlogs, `git log -5 --stat` gaps and unused skills. Ask which to start; do not start unasked."
+  role-fixes-and-next-tasks,li,"First-time runs instead give 3 codebase + 3 AI-config proposals in the same format, after introducing the role in at most 2 lines each: who I am / what I decide / out of scope / write scope, plus a one-line list of available skills and tools."

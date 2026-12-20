@@ -1,0 +1,41 @@
+purpose: "Stage 5 contract for the single plan file. Scaffold with scripts/plan_scaffold.py from templates/implementation-plan.toon, lint with scripts/plan_lint.py."
+writing_rules[7]{id,rule}:
+  P1,"One file per task; scope changes after approval go to a dated change_log row, not a new file."
+  P2,Every proposed change names a file path and a verification step.
+  P3,"Group changes by component, not by the order you thought of them."
+  P4,Mark each item with a model tier (cheap / mid / strong) when delegation is planned.
+  P5,"Anything unverified goes to open_notes, never into a confident sentence."
+  P6,"No secrets, tokens or personal data."
+  P7,Any external path needs a live smoke test in verification_plan; a mocked test proves only chain logic.
+sections[13]{key,required,content}:
+  title,yes,task title
+  date,yes,YYYY-MM-DD
+  role,yes,<role> - one-sentence reason
+  role_doc_updates,no,"rows {file,change,reason}"
+  research_summary,yes,"5 rows {angle,finding,impact}"
+  prepared_tooling,yes,"rows {layer,name,status,reason}"
+  user_decisions,yes,"5 rows {question,answer}: scope, design, priority, risk/rollback, definition of done"
+  proposed_changes,yes,"rows {component,path,change,tier}"
+  delegation,yes,"at most 5 rows {agent,tier,scope,forbidden,done}"
+  verification_plan,yes,"rows {command,expected}; live smoke test per external path"
+  rollback,yes,"how to undo: revert commit, restore file, flag off"
+  open_notes,no,"needs verification, non-conforming names"
+  change_log,no,"dated rows {date,change} after approval"
+approval: "Summarise the plan in chat and ask: Approve and implement / Request changes / Cancel. Implement nothing before approval."
+example:
+  title: Add retry with backoff to the export job
+  role: 01_product-manager - backlog item with user-visible impact
+  research_summary[5]{angle,finding,impact}:
+    topic,exponential backoff with jitter is the documented default,use it
+    alternatives,a queue library exists but adds a dependency,rejected
+    implementation,most examples cap retries at 5,adopt
+    pitfalls,retrying non-idempotent calls duplicates data,guard writes
+    validation,assert call count with a fake clock,test design
+  proposed_changes[2]{component,path,change,tier}:
+    export job,src/export/job.py,wrap upload in retry(),mid
+    util,src/util/retry.py,new helper,cheap
+  verification_plan[2]{command,expected}:
+    pytest tests/test_retry.py,all pass
+    run one export against staging,"file present; on failure error logged, exit 1"
+  rollback: Revert the single commit.
+  open_notes[1]: "needs verification: staging rate limit"

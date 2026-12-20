@@ -8,4 +8,6 @@ user_decisions: []
 proposed_changes: []
 delegation: []
 verification_plan: []
-rollback: []
+rollback: ""
+open_notes: []
+change_log: []

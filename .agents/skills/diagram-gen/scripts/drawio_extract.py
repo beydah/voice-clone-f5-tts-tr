@@ -832,6 +832,7 @@ def to_json(path: Path, pages: list[Page], selected: list[Page]) -> str:
             for p in selected
         ],
     }
+    payload = {"status": "ok", **payload}
     return json.dumps(payload, indent=2, ensure_ascii=False)
 
 

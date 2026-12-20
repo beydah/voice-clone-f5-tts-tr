@@ -1,0 +1,22 @@
+purpose: "Read when the verified artifact is to be published, republished or kept local. Publishing to an external system needs the user's approval."
+local_copy[3]{id,rule}:
+  P1,The full HTML stays in outputs/ (or the LOCAL.md path) in the same step as any publish.
+  P2,"Stable name <topic>_YYMMDD.html (or the LOCAL.md name) so history is a git diff, not a pile of files."
+  P3,"Commit source, script and output together; the message says what changed and why."
+versioning[4]{situation,action}:
+  first publish,create the artifact; record its id and URL in LOCAL.md or outputs/<topic>_publish.toon
+  content or data changed,republish to the same artifact as a new version; never a second artifact for the same page
+  layout or script only,new version with a label saying so
+  rollback,republish the previous local file from git as a new version; never delete versions
+republish_steps[6]{step,action}:
+  1,Confirm verification passed (verification-checklist.toon).
+  2,"Read the live artifact state (id, version, sharing); pass the live version as base so a concurrent edit is not overwritten; if it moved, re-read, re-diff, retry."
+  3,Keep the sharing level; never widen it without the user.
+  4,"Publish from disk where the tool allows it, otherwise send the full document."
+  5,Re-open the URL; confirm the new version loads and key numbers match.
+  6,Record version id and date in outputs/<topic>_publish.toon and the build record.
+never_publish[3]:
+  - "secrets, personal data or internal-only details, even when private"
+  - "pages impersonating a real organization or person, or fabricated records shown as genuine"
+  - "unverified output: deliver as a local draft only"
+report: "files written, facts checked, publish link and version (or local only), sharing level, assumptions, risks"

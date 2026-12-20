@@ -1,0 +1,52 @@
+purpose: "Bring a CMS item to publish-ready quality for SEO, GEO, AEO, FISHING and TRUST. Rules come from quality-rules.toon; this flow measures them and loops until the threshold. Nothing is published: the result goes to the human-review status named in LOCAL.md."
+roles[4]{role,job,writes}:
+  coordinator,"Runs the flow: fetches sources, starts agents, collects scores, requests revisions, verifies delivery, reports.","Shared files only (index, report, rules)"
+  keyword-agent,"Plans key1-key5 before writing, one-line reason each.",Its brief only
+  writer,One per item. Writes only its own draft; runs the score tool and clears errors before the judge sees it.,Its draft only
+  judge,Scores the rubric and returns concrete revisions. Never edits text. Different model tier from the writer.,None; answers in its final message
+done_when[2]{gate,condition}:
+  score-tool,"score command returns errors: [] and automatic KPI >= 80%"
+  judge,each of the five dimensions >= 80
+rounds:
+  default_max: 3
+  local_override: LOCAL.md may set e.g. min 2 / max 5
+  stop_and_report_when[3]:
+    - total score rose by less than 2 points in a round (stagnation)
+    - scores rise while the text loses naturalness for a human reader (text shaped to the rubric)
+    - "the judge score oscillates around the threshold (noise about +-6): ask the user"
+  never: Never lower a threshold to pass. A failing item is reported as needs_review with what could not be solved and why.
+steps[6]{n,step,command,detail}:
+  1,prepare,<fetch command> --id <ID>,"Read raw source, open editor notes and if needed current official sources; read 2-3 same-type siblings. For a published item start from the live record. If the fetch reports the source changed, empty, shrank or redirected: stop and follow LOCAL.md (usually ask the user). Brief inputs: brief-guide.toon; fill templates/content-brief.toon."
+  2,write,"","Writer fills title, body, meta, keywords, FAQ and JSON-LD fields per quality-rules.toon from templates/writer-prompt.toon. Writes only its own file."
+  3,measure,<score command> --draft <file>,"Writer clears all errors; each warning is fixed or kept with a one-line reason. Coordinator gives the judge draft, source, rubric and score output; judge answers in templates/judge-report.toon shape."
+  4,revise,"","Forward failing KPIs, warnings and judge revisions for dimensions < 80. Touch only failing parts; rewriting passing sections turns progress into noise. Back to step 3."
+  5,deliver,"<deliver command> --draft <file> [--revision-note ...]","Pass templates/publish-checklist.toon first. Tool re-checks threshold, writes the delivery status, reads back. Revisions carry a 250-500 char note (templates/revision-note.toon). Report a per-round score table; draft stays in the draft folder."
+  6,measure-after,"","Optional: +14/+28 day measurement in revision-playbook.toon."
+agent_budget[7]:
+  - 5-10 sub-agents per batch; for <= 3 items use 1 writer + 1-2 judges
+  - "Order: keyword agent, then writers, then judge"
+  - Each agent is told exactly which files it may write; scopes never overlap
+  - "Shared files (rules, index, report) are written only by the coordinator"
+  - "Scratch scripts: each agent uses its own sub-folder <role>_<ids>/; no shared generic names like build.py"
+  - "Write non-ASCII content with a file-write tool or Python encoding=utf-8, not shell heredocs; set PYTHONIOENCODING=utf-8 when printing. Corrupted encoding sent over REST becomes corrupted live text"
+  - "Without sub-agents: writer and judge run as separate sequential passes with fresh context; never judge your own draft in the same pass"
+coordinator_verification[4]:
+  - Run the score command yourself and read the output
+  - Check the draft really changed (diff) and only in-scope files were written
+  - After delivery read the record back and confirm status and content
+  - "If your measurement contradicts an agent report, your measurement wins"
+lessons[10]{id,lesson}:
+  few-rules,"Turning every note into a hard rule makes text robotic (forced links, filler, invented facts)."
+  gate-vs-judge,The tool is the front gate; the judge decides done. 100% KPI can still score low.
+  verify-sources,"A search snippet is not a source; critical facts (closure, date, reason) are seen on the source page first."
+  keyword-invention,"If a keyword needs a claim the source lacks, change the keyword, not the sentence."
+  sibling-drift,Pages written in one round converge; give each writer a different angle.
+  whole-page,"Rules apply to body, FAQ and JSON-LD together."
+  tool-doubt,"Take the writer's 'the tool is wrong' seriously; if a KPI cannot pass without damaging text, suspect the tool."
+  template-first,No content decisions before the app/template change is live.
+  low-ctr,"Low CTR at position > 8: change only title/meta first."
+  plugin-scores,Some SEO plugins do not recompute on REST writes; open the item in the editor and save once (see LOCAL.md).
+prohibitions[3]:
+  - No publishing; delivery only to the delivery status
+  - No fact absent from the source or a named official source
+  - No two agents writing the same file

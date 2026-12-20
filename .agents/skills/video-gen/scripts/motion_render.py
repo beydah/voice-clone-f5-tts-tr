@@ -1,7 +1,7 @@
 """video-gen renderer: HTML/WebGL scenes -> frames (Playwright Chromium) -> MP4/GIF/Poster (bundled ffmpeg).
 
 Project folder layout (see references/code-mode.md):
-  spec.json    {"format": "youtube", "duration": 25, "fps": 30, "style": "studio",
+  spec.toon    {"format": "youtube", "duration": 25, "fps": 30, "style": "studio",
                 "capture": "png", "crf": 16, "preset": "medium", "webgl": true,
                 "audio": "audio.wav", "out": "out.mp4"}
   scenes.html  the .scene blocks (inserted into templates/scene.html)
@@ -17,7 +17,34 @@ import argparse, json, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TEMPLATE = HERE.parent / "templates" / "scene.html"
+TEMPLATE = HERE.parent / "templates" / "scene.toon"
+
+def _toon_codec():
+    """TOON codec shared with the sibling welcome skill (welcome/scripts/_toon.py)."""
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parents[1] / "welcome" / "scripts", *(p / "tools" for p in here.parents)):
+        if (folder / "_toon.py").is_file():
+            sys.path.insert(0, str(folder))
+            try:
+                import _toon
+                return _toon
+            finally:
+                sys.path.pop(0)
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon or .json data file into Python objects."""
+    p = Path(path)
+    txt = p.read_text(encoding="utf-8-sig")
+    return json.loads(txt) if p.suffix.lower() == ".json" else _toon_codec().loads(txt)
+
+
+def project_file(proj, stem):
+    """<proj>/<stem>.toon when present, else the legacy <stem>.json."""
+    toon, legacy = Path(proj) / f"{stem}.toon", Path(proj) / f"{stem}.json"
+    return legacy if legacy.exists() and not toon.exists() else toon
+
 
 # Platform presets: size + safe area (fractions of W/H kept clear of platform UI).
 FORMATS = {
@@ -50,7 +77,7 @@ def build_html(project: Path, spec: dict) -> Path:
         "duration": float(spec["duration"]),
         "fps": int(spec.get("fps", 30)),
     }
-    tpl = TEMPLATE.read_text(encoding="utf-8")
+    tpl = read_data(TEMPLATE)["html"]
     scenes = (project / "scenes.html").read_text(encoding="utf-8")
     extra = (project / "extra.js").read_text(encoding="utf-8") if (project / "extra.js").exists() else ""
     head_extra = spec.get("head_html", "")
@@ -299,7 +326,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("project", nargs="?", help="project folder with spec.json + scenes.html")
+    ap.add_argument("project", nargs="?", help="project folder with spec.toon + scenes.html")
     ap.add_argument("--preview-frames", type=int, default=0, help="write N evenly spaced PNG frames instead of a video")
     ap.add_argument("--scale", type=float, default=1.0, help="output scale (0.5 = half size draft)")
     ap.add_argument("--fps", type=int, default=0, help="override spec fps")
@@ -325,7 +352,7 @@ def main():
     else:
         proj = Path(a.project).resolve()
         try:
-            spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
+            spec = read_data(project_file(proj, "spec"))
             if spec.get("format", "reel") not in FORMATS:
                 raise ValueError(f"unknown format {spec.get('format')}")
             if not 1 <= float(spec["duration"]) <= 180:

@@ -5,7 +5,8 @@ Contract
   * folder name matches `NN_kebab-name` (e.g. 01_product-manager)
   * required files: AGENT.md (Markdown) and RULES.toon, KNOWLEDGE.toon, MEMORY.toon, TASKS.toon
     (TOON, https://toonformat.dev); every .toon file must decode
-  * optional: PLAN.toon and PLAN-archive.toon; anything else is reported as an extra (warn)
+  * PLAN.toon / PLAN-archive.toon are retired and fail: plans live in the plan-loop skill's
+    outputs (`.agents/skills/plan-loop/outputs/`); anything else is reported as an extra (warn)
   * legacy Markdown role files (RULES.md, KNOWLEDGE.md, MEMORY.md, TASKS.md, PLAN.md) fail:
     convert them with `tools/toon_convert.py md-role`
   * forbidden legacy files: README.md, HOBBY.md, ENVIRONMENT.md, RESEARCH.md
@@ -28,10 +29,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _toon  # noqa: E402
 
 REQUIRED = ("AGENT.md", "RULES.toon", "KNOWLEDGE.toon", "MEMORY.toon", "TASKS.toon")
-OPTIONAL = ("PLAN.toon", "PLAN-archive.toon")
+RETIRED = ("plan.toon", "plan-archive.toon")
 LEGACY_MD = ("rules.md", "knowledge.md", "memory.md", "tasks.md", "plan.md", "plan-archive.md")
 STATUSES = ["open", "doing", "done", "dropped"]
 FORBIDDEN = ("readme.md", "hobby.md", "environment.md", "research.md")
+PLAN_HOME = ".agents/skills/plan-loop/outputs/"
 NAME = re.compile(r"^\d{2}_[a-z0-9]+(-[a-z0-9]+)*$")
 
 
@@ -60,11 +62,14 @@ def audit_role(role: Path) -> list[tuple[str, str]]:
     for low in LEGACY_MD:
         if low in files:
             out.append(("fail", f"legacy Markdown role file {files[low]}: convert with tools/toon_convert.py md-role"))
+    for low in RETIRED:
+        if low in files:
+            out.append(("fail", f"retired role file {files[low]}: plans live in {PLAN_HOME}"))
     for name in files.values():
-        if name not in REQUIRED + OPTIONAL and name.lower() not in FORBIDDEN + LEGACY_MD:
+        if name not in REQUIRED and name.lower() not in FORBIDDEN + LEGACY_MD + RETIRED:
             out.append(("warn", f"extra file {name}"))
     data = {}
-    for name in REQUIRED[1:] + OPTIONAL:
+    for name in REQUIRED[1:]:
         f = role / name
         if f.is_file() and f.read_text(encoding="utf-8", errors="replace").strip():
             try:

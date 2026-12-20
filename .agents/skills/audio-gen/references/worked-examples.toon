@@ -1,0 +1,27 @@
+title: "Worked examples of the structured records"
+brief:
+  slug: product-walkthrough
+  use: "Product walkthrough video"
+  duration_s: 30
+  mood[3]: calm,confident,warm
+  voice_over: true
+  delivery: "48 kHz WAV + muxed MP4, -20 LUFS, music ducked 6-9 dB under VO"
+cue_sheet:
+  slug: product-walkthrough
+  bpm: 80
+  bar_s: 3
+  cues[3]{t,event,music,sfx,note}:
+    0,fade in,pad only,"",sparse intro
+    5,narration starts,"duck -7 dB","",VO window
+    26,logo,final chord + kick,bell degree 4,end on tonic
+  license: original code-made audio
+mix_report:
+  round: 1
+  wav: intro.wav
+  target_lufs: -20
+  measured_lufs: -20.3
+  peak_dbfs: -3
+  clipping: []
+  changed_axis: none (first render)
+  total: 84
+full_spec: templates/spec-example-promo-50s.toon

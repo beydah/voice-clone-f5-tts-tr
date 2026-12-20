@@ -1,0 +1,44 @@
+title: Worked 15 s code-mode reel (style brand)
+purpose: "Copyable example project for -code mode: spec, cues and scenes.html of a 15 s Instagram Reel"
+use: "Write spec to <project>/spec.toon, cues to <project>/cues.toon and scenes_html to <project>/scenes.html; put media under <project>/assets/ (motion_check.py import). Scene copy is placeholder text."
+spec:
+  format: reel
+  duration: 15
+  fps: 30
+  style: brand
+  audio: audio.wav
+  out: out.mp4
+cues:
+  duration: 15
+  bpm: 104
+  mood: upbeat
+  sfx[8]:
+    - t: 0.15
+      type: pop
+    - t: 0.9
+      type: whoosh
+      gain: 0.6
+    - t: 3
+      type: whoosh
+    - t: 7
+      type: rise
+    - t: 7
+      type: hit
+    - t: 8.6
+      type: tick
+    - t: 11
+      type: whoosh
+    - t: 12.2
+      type: chime
+annotations[5]{part,rule}:
+  hook,"pill pops at 0.1 s, headline rises at 0.35 s: first frame filled within 0.3 s, promise readable in 1 s"
+  proof,one eyebrow + one h2 + one card per scene; motion follows reading order
+  audio,"SFX sit on scene cuts (3.0, 7.0, 11.0 s) and the CTA chime; no more than one SFX per beat"
+  cta,last 2-3 s hold a single CTA inside the safe area
+  media,video uses data-src under assets/; the renderer seeks it per frame
+scene_timing[4]{start,end}:
+  0,3
+  3,7
+  7,11
+  11,15
+scenes_html: "<section class=\"scene\" data-start=\"0\" data-end=\"3\" data-out=\".25\">\n <div class=\"safe\" style=\"justify-content:center;gap:calc(var(--u)*4)\">\n  <span class=\"pill\" data-anim=\"pop\" data-at=\".1\" data-dur=\".5\" data-ease=\"back\" style=\"align-self:flex-start\">ACME · LANGUAGE SCHOOLS</span>\n  <div class=\"h1\" data-anim=\"rise\" data-at=\".35\" data-dur=\".7\">Choosing a language school abroad<br>takes <span class=\"accent\">3 steps</span>.</div>\n  <svg data-anim=\"draw\" data-at=\"1.1\" data-dur=\".9\" viewBox=\"0 0 600 40\" style=\"width:70%\"><path d=\"M5 30 C 150 5, 300 40, 595 12\" fill=\"none\" stroke=\"var(--accent)\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>\n  <div class=\"body\" data-anim=\"fade\" data-at=\"1.6\" data-dur=\".6\">City, school and budget, all in one place.</div>\n </div>\n</section>\n<section class=\"scene\" data-start=\"3\" data-end=\"7\" data-in=\".2\" data-out=\".25\">\n <div class=\"safe\" style=\"justify-content:center;gap:calc(var(--u)*3)\">\n  <div class=\"eyebrow\" data-anim=\"fade\" data-at=\".1\">01 · See the school</div>\n  <div class=\"h2\" data-anim=\"rise\" data-at=\".2\">Every school in the city on a single page</div>\n  <div class=\"card\" data-anim=\"scale\" data-at=\".45\" data-dur=\".7\" style=\"padding:calc(var(--u)*1.2);overflow:hidden\">\n   <video data-src=\"assets/clip.webm\" class=\"media\" style=\"aspect-ratio:16/10\"></video>\n  </div>\n  <div class=\"row\" data-anim=\"rise\" data-at=\"1.1\" style=\"display:flex;gap:calc(var(--u)*1.5);flex-wrap:wrap\">\n   <span class=\"pill\">Price table</span><span class=\"pill\">Course dates</span><span class=\"pill\">Accommodation</span>\n  </div>\n </div>\n</section>\n<section class=\"scene\" data-start=\"7\" data-end=\"11\" data-in=\".2\" data-out=\".25\">\n <div class=\"safe\" style=\"justify-content:center;gap:calc(var(--u)*3)\">\n  <div class=\"eyebrow\" data-anim=\"fade\" data-at=\".1\">02 · Fresh data</div>\n  <div class=\"card\" data-anim=\"rise\" data-at=\".15\" style=\"display:flex;flex-direction:column;gap:calc(var(--u)*1)\">\n   <div class=\"big accent\" data-anim=\"count\" data-to=\"107\" data-at=\".3\" data-dur=\"1.4\" data-ease=\"expo\">0</div>\n   <div class=\"body\">pages refreshed this week</div>\n  </div>\n  <div class=\"card\" data-anim=\"rise\" data-at=\"1.0\" style=\"padding:calc(var(--u)*1.2);overflow:hidden\">\n   <img src=\"assets/chart.png\" class=\"media\" data-kb=\".06\" style=\"aspect-ratio:16/9;object-position:top\">\n  </div>\n  <div class=\"body\" data-anim=\"fade\" data-at=\"1.6\">Keywords in the top 3: 80 → 122</div>\n </div>\n</section>\n<section class=\"scene\" data-start=\"11\" data-end=\"15\" data-in=\".2\">\n <div class=\"safe\" style=\"justify-content:center;align-items:flex-start;gap:calc(var(--u)*4)\">\n  <div class=\"eyebrow\" data-anim=\"fade\" data-at=\".1\">03 · Apply</div>\n  <div class=\"h1\" data-anim=\"rise\" data-at=\".25\">Free consultation<br>at <span class=\"accent\">example.com</span></div>\n  <svg data-anim=\"draw\" data-at=\".9\" data-dur=\"1.1\" viewBox=\"0 0 200 200\" style=\"width:28%\"><circle cx=\"100\" cy=\"100\" r=\"86\" fill=\"none\" stroke=\"var(--accent2)\" stroke-width=\"10\"/><path d=\"M60 104 L90 132 L144 72\" fill=\"none\" stroke=\"var(--accent2)\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>\n  <span class=\"pill\" data-anim=\"pop\" data-at=\"1.8\" data-ease=\"back\">Enrolment open · 2027</span>\n </div>\n</section>\n"

@@ -1,0 +1,28 @@
+title: Conversation History Sources
+purpose: Where to find yesterday's work that never became a commit
+load_when: "step 1, after git"
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[6]{id,level,heading}:
+  intro,1,Overview
+  locations,2,Locations
+  finding-the-newest-session,2,Finding the newest session
+  reading-cheaply,2,Reading cheaply
+  what-to-record,2,What to record
+  budget,2,Budget
+items[16]{section,kind,text}:
+  intro,p,"Secondary evidence for `sup` Step 1-2: work that never became a commit (research, live changes, decisions). Best effort; a missing folder is not an error. Read only the **tail** of the newest session file, never the whole file, and never copy secrets."
+  locations,table-head,Harness | Where | Format
+  locations,row,"Claude Code | `~/.claude/projects/<encoded-cwd>/*.jsonl` (path separators in the working directory become `-`); also `~/.claude/plans/` and `~/.claude/tasks/` | One JSON object per line: user and assistant messages, tool calls"
+  locations,row,Codex | `~/.codex/sessions/<year>/<month>/<day>/*.jsonl` | JSONL events
+  locations,row,"Antigravity / Gemini | `~/.gemini/antigravity/brain/<id>/` (task and plan Markdown files), conversation files alongside | Markdown and protobuf-like blobs; read the Markdown only"
+  locations,p,On Windows `~` is the user profile directory. Verify folder names with a listing instead of assuming them; encoding rules vary by version.
+  finding-the-newest-session,"code:bash",ls -t ~/.claude/projects/<encoded-cwd>/*.jsonl | head -3
+  finding-the-newest-session,p,"Filter by modification date to the \"yesterday\" window: `find <dir> -name '*.jsonl' -newermt \"YYYY-MM-DD 00:00\" ! -newermt \"YYYY-MM-DD+1 00:00\"`."
+  reading-cheaply,"code:bash",tail -n 60 <file>.jsonl
+  reading-cheaply,p,"Extract text fields only (for example with `python -c` and `json.loads` per line, printing `message.content` text), skipping tool output blobs. Look for:"
+  reading-cheaply,li,last user request and last assistant conclusion;
+  reading-cheaply,li,unfinished task-list items;
+  reading-cheaply,li,"decisions (\"we agreed\", \"do not do X\");"
+  reading-cheaply,li,research or live-site changes with no matching commit.
+  what-to-record,p,"One sentence per finding with the date; no quotes longer than a phrase; no credentials, tokens or personal data. If a session mentions a secret, note only \"session contains a secret; not copied\"."
+  budget,p,"Newest one or two sessions per harness, tail only, under 30 seconds. If it does not answer quickly, drop it; git history is the primary source."

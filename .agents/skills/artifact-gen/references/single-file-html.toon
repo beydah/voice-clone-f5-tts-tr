@@ -1,0 +1,35 @@
+purpose: "Read before changing the template/render code, or when a page is too large, makes external requests or breaks offline."
+self_contained[5]{id,rule}:
+  S1,"One .html file: CSS in one <style>, JS in one <script>, data in an inline <script type=application/json id=data> block."
+  S2,"No external requests at view time: no CDN scripts, stylesheets, fonts or analytics. System font stack, or a base64 subset font only within budget."
+  S3,"Images: inline SVG, or base64 for tiny assets only; summarise instead of embedding large images."
+  S4,"Works from file:// and in a sandboxed iframe: no fetch of relative files, no localStorage for core content, no cookies."
+  S5,No build step or bundler needed to view.
+size_budget[4]{size,verdict}:
+  < 250 KB,good
+  250 KB - 1 MB,acceptable; check embedded data and fonts
+  1 - 5 MB,"needs a reason; trim columns, paginate in the page script"
+  > 5 MB,do not ship; aggregate at build time
+size_reduction[4]:
+  - embed aggregates not raw rows
+  - drop unused CSS
+  - short JSON keys
+  - no duplicated data between table and chart
+structure[6]{id,rule}:
+  H1,"Landmarks <header>, <main>, <section>; headings in order; exactly one h1."
+  H2,"Responsive 360 px to desktop: fluid grid, tables in a horizontal scroll wrapper, no overflowing fixed widths."
+  H3,"Design tokens as CSS variables on :root; follow the project's design language (AGENTS.md or LOCAL.md)."
+  H4,"Contrast >= 4.5:1, visible focus, real button/a elements, a text or table alternative for every chart."
+  H5,Respect prefers-reduced-motion; no autoplay.
+  H6,"Escape every data value inserted into HTML (build-time escaping, textContent in page script)."
+anti_patterns[4]{avoid,instead}:
+  hand-editing generated HTML,edit the script and rebuild
+  "TODO, lorem ipsum, placeholder numbers",fail the build when a field is empty
+  "credentials, internal hostnames, personal data",redact at collection time
+  current date in page script for facts,bake dates in at build time
+templates[5]{file,use}:
+  artifact-shell.html,"scrolling page shell: dashboards, weekly reports"
+  paged-artifact.html,slide-style paged shell; build_artifact.py --paged-build fills it
+  dashboard-section.html,metric cards + table section
+  report-section.html,"narrative/changelog section with what changed, why, next"
+  explainer-section.html,"one-concept explainer: text, figure, table alternative"

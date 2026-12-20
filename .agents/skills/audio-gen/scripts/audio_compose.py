@@ -3,11 +3,38 @@
 
 No samples, no downloads, no licence questions. numpy + scipy + pedalboard + bundled ffmpeg.
 
-  python audio_compose.py spec.json --out mix.wav [--video in.mp4 --mux out.mp4] [--lufs -22] --json
+  python audio_compose.py spec.toon --out mix.wav [--video in.mp4 --mux out.mp4] [--lufs -22] --json
   python audio_compose.py --selftest --json
-Spec keys: see templates/spec.json in the skill.
+Spec (.toon preferred, .json accepted): see templates/spec.toon and references/mix-standards.toon.
 """
 import argparse, json, subprocess, sys, wave
+
+
+def _toon():
+    """Import the stdlib TOON codec. Lookup order: this skill's scripts/, the sibling
+    welcome skill (scripts/_toon.py, always installed), then a parent kit's tools/_toon.py."""
+    import importlib.util
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.path.join(here, "_toon.py"),
+             os.path.join(os.path.dirname(os.path.dirname(here)), "welcome", "scripts", "_toon.py")]
+    d = here
+    for _ in range(8):
+        cands.append(os.path.join(d, "tools", "_toon.py"))
+        d = os.path.dirname(d)
+    for cand in cands:
+        if os.path.isfile(cand):
+            spec = importlib.util.spec_from_file_location("_toon", cand)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon (preferred) or .json input file."""
+    text = open(path, encoding="utf-8").read()
+    return _toon().loads(text) if str(path).endswith(".toon") else json.loads(text)
 
 
 class _Lazy:
@@ -259,7 +286,7 @@ def main():
         res = selftest()
         print(json.dumps(res)); sys.exit(0 if res["status"] == "ok" else 1)
     if not a.spec: ap.error("spec required")
-    spec = json.load(open(a.spec, encoding="utf-8"))
+    spec = read_data(a.spec)
     bad = validate_spec(spec)
     if bad:
         print(json.dumps({"status": "error", "errors": bad})); sys.exit(1)

@@ -1,6 +1,6 @@
 """video-gen audio v6: studio-grade true-stereo 48kHz music beds + tactile SaaS/hardware SFX (SciPy + Pedalboard DSP with numpy fallback).
 
-cues.json:
+cues.toon:
   {"duration": 24, "bpm": 120, "mood": "tech|upbeat|calm|cinematic|none",
    "target_rms": 0.14,
    "sfx": [{"t": 0.0, "type": "sub_drop"}, {"t": 4.5, "type": "air_whoosh"}, {"t": 5.2, "type": "glass_tap"}],
@@ -12,7 +12,7 @@ SFX types (16):
   click, ui_click, glass_tap, mech_switch, tick, pop,
   chime, warm_confirm, shimmer, rise.
 
-Usage: python motion_audio.py cues.json --out audio.wav [--json]
+Usage: python motion_audio.py cues.toon --out audio.wav [--json]
        python motion_audio.py --tts "text" --out voice.wav [--voice NAME] [--rate 0] [--json]
          (EXPERIMENTAL Windows System.Speech voice-over; only when the user explicitly asks)
        python motion_audio.py --tts-voices --json
@@ -25,6 +25,33 @@ import subprocess
 import sys
 import wave
 from pathlib import Path
+
+def _toon_codec():
+    """TOON codec shared with the sibling welcome skill (welcome/scripts/_toon.py)."""
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parents[1] / "welcome" / "scripts", *(p / "tools" for p in here.parents)):
+        if (folder / "_toon.py").is_file():
+            sys.path.insert(0, str(folder))
+            try:
+                import _toon
+                return _toon
+            finally:
+                sys.path.pop(0)
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon or .json data file into Python objects."""
+    p = Path(path)
+    txt = p.read_text(encoding="utf-8-sig")
+    return json.loads(txt) if p.suffix.lower() == ".json" else _toon_codec().loads(txt)
+
+
+def project_file(proj, stem):
+    """<proj>/<stem>.toon when present, else the legacy <stem>.json."""
+    toon, legacy = Path(proj) / f"{stem}.toon", Path(proj) / f"{stem}.json"
+    return legacy if legacy.exists() and not toon.exists() else toon
+
 
 
 class _LazyNumpy:
@@ -774,7 +801,7 @@ def main():
     else:
         try:
             p = Path(a.cues).resolve()
-            cfg = json.loads(p.read_text(encoding="utf-8"))
+            cfg = read_data(p)
             bad = validate_cues(cfg)
             if bad:
                 raise ValueError("; ".join(bad))

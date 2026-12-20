@@ -1,5 +1,0 @@
-incident: DEMO-1
-timezone: UTC
-events[2]: "09:00 timeout","09:08 recovery"
-evidence[1]: synthetic check
-gaps: []

@@ -1,0 +1,24 @@
+<!-- explainer-section: one concept per section. Figure is inline SVG; the table is its text alternative. -->
+<section class="card" id="{{section_id}}" aria-labelledby="{{section_id}}-h">
+  <div class="eyebrow">{{section_eyebrow}}</div>
+  <h2 id="{{section_id}}-h">{{concept_title}}</h2>
+  <p class="lede">{{one_sentence_answer}}</p>
+  <p>{{explanation}}</p>
+
+  <figure>
+    <svg role="img" aria-labelledby="{{section_id}}-fig" viewBox="0 0 640 240" width="100%">
+      <title id="{{section_id}}-fig">{{figure_alt}}</title>
+      <!-- inline SVG figure -->
+    </svg>
+    <figcaption class="eyebrow">{{figure_caption}}</figcaption>
+  </figure>
+
+  <div style="overflow-x:auto">
+    <table>
+      <caption>{{table_caption}}</caption>
+      <thead><tr><th>{{col_1}}</th><th>{{col_2}}</th></tr></thead>
+      <tbody><tr><td>{{row_1_a}}</td><td>{{row_1_b}}</td></tr></tbody>
+    </table>
+  </div>
+  <p class="eyebrow">Source: {{source_ref}}</p>
+</section>

@@ -1,0 +1,23 @@
+purpose: "Step 2: up to five native skills that would have helped this session but were not used."
+procedure[5]:
+  - "read the current environment's own skill inventory (the list of available skills it shows you); never copy that list into a file, it goes stale"
+  - walk the session by job type and note jobs done by hand
+  - pick up to five skills that fit such a job and were never invoked
+  - repo .agents/skills/** count only when no native fit exists; label them project pattern
+  - record each item with templates/skill-suggestions.toon
+job_map[9]{job,look_for}:
+  hand-editing many files for cleanliness,reviews or simplifies changed code
+  debugging a failing test,systematic debugging
+  writing a feature plan,structured plans and specs
+  researching a library or API,current documentation lookup
+  browser or UI verification,drives a browser and takes screenshots
+  "changing settings, permissions or hooks",edits environment configuration
+  repeating the same prompt,runs a prompt on an interval or schedule
+  "producing a document, slide or sheet",generates that file type
+  security-sensitive change,reviews for vulnerabilities
+item_fields: "skill (name), moment (when it would have helped, concrete), trigger (what the user would type)"
+quality[4]:
+  - cite a real session moment; a bare skill name is rejected
+  - "fewer than five true fits: report fewer"
+  - do not suggest a skill the user rejected before
+  - a skill missed for the third time earns a rule that triggers it (a task for tomorrow)

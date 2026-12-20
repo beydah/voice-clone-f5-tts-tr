@@ -21,8 +21,8 @@ Repository `AGENTS.md`, then `.agents/README.md`, then this folder: `AGENT.md`, 
 
 ## Skills and flows
 
-- Skills: content-loop, knowledge-artifacts, diagram-gen
-- Flows: docs-update
+- Skills: content-loop, artifact-gen, diagram-gen
+- Flows: update-docs
 
 ## Tools
 

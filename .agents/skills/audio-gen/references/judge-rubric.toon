@@ -1,0 +1,18 @@
+title: "Intake questions and judge rubric"
+intake[5]{n,question,default}:
+  1,"Use and length: which video/app/platform, how many seconds, loop or one-shot?","web promo / reel bed, length = the video, one-shot"
+  2,"Purpose and feel: what should the listener feel; 3 mood words?","warm, confident, light advert drive"
+  3,"Picture events and sources: cut times, logo frame, existing video or voice-over file?","take times from the video source (scene tokens / storyboard), not by ear"
+  4,"Style and references: tempo, key, instruments, brand sound, things to avoid?","C major, I-V-vi-IV, 80 bpm, warm palette; no chiptune, no trailer whooshes"
+  5,"Delivery and constraints: loudness, voice-over ducking, mux into MP4, deadline?","-20 LUFS (-21..-23 for quiet beds), peak <= -1 dBFS, mux into the MP4, keep wav + spec"
+intake_rule: "Ask all 5 in one round with defaults; with no user channel take the defaults and list them as assumptions."
+pass_score: 80
+max_rounds: 3
+dimensions[5]{name,points,pass_looks_like}:
+  TECH,25,"LUFS within +-0.5 of target, peak <= -1 dBFS, duration = video, no clipping, status ok"
+  SYNC,20,"groove starts on the first cut, final chord on the logo frame, SFX on their events (+-1 frame)"
+  TONE,20,"matches the 3 mood words; warm palette; no chiptune timbres"
+  MIX,20,"SFX 18-24 dB under music; room for text/VO; not busy"
+  BRIEF,15,"intake answers honoured; assumptions stated; one-axis change per round"
+below_pass: "Fix the lowest dimension only, re-render, re-score."
+honesty: "You cannot listen: describe the arrangement by timestamps so the owner can judge."

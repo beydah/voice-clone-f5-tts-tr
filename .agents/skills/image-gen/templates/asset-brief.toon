@@ -1,5 +1,16 @@
-subject: ""
-framing: ""
-palette: []
-exclusions: []
-size: ""
+job: ""
+mode: code | generative | mixed
+purpose: ""
+audience: ""
+presets: []
+count: 1
+headline: ""
+support: ""
+cta: ""
+sources: []
+style: ""
+tokens: LOCAL.md
+model: ""
+constraints: []
+assumptions: []
+out_dir: outputs/<job>/

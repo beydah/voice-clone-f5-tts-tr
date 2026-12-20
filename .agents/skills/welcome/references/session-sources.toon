@@ -1,0 +1,25 @@
+title: Harness session sources and install locations
+purpose: "Where each agent harness keeps session logs, task lists, plans and global skills, so the returning brief can read recent work from any of them"
+load_when: "step B2 (session logs), or when a global skill copy is missing"
+rules[6]{id,rule}:
+  S1,Read-only. Never copy secrets found in transcripts; report the file and the risk instead.
+  S2,"Best effort: a missing folder is normal; note it in one line and move on."
+  S3,Use only logs whose recorded working directory matches the analysis root; sub-repos have their own logs.
+  S4,"Window: last 3 days; read the tail of the newest file (about 200 lines) for the last user and assistant exchange."
+  S5,"Structured task lists beat prose: an item not completed is unfinished, a non-empty blockedBy is blocked."
+  S6,"`~` is the user home (%USERPROFILE% on Windows, $HOME in Git Bash)."
+sources[8]{harness,kind,path,match}:
+  Claude Code,transcripts,~/.claude/projects/<encoded-root>/*.jsonl,"folder name is the root lower-cased with : \\ / _ turned into -; confirm by the cwd field of a type=user line"
+  Claude Code,tasks,~/.claude/tasks/<session-id>/N.json,status != completed is unfinished
+  Claude Code,plans,~/.claude/plans/*.md,last 7 days or newest 3-5 that look related
+  Claude Code,memory,~/.claude/projects/<encoded-root>/memory/,project memory index
+  Codex,transcripts,~/.codex/sessions/YYYY/MM/DD/*.jsonl,cwd in the session meta line; tail holds the last exchange and plan/todo updates
+  Codex,marker,.codex/,workspace marker in the repo
+  Antigravity / Gemini,transcripts,~/.gemini/antigravity/brain/<conversation-id>/,"task.md, implementation_plan.md, walkthrough.md, logs; pick conversations mentioning the root, newest first"
+  Antigravity / Gemini,marker,.antigravity/ or GEMINI.md,workspace marker
+global_skills[4]{dir,read_by}:
+  ~/.claude/skills/,Claude Code and editors that read it
+  ~/.codex/skills/,Codex and editors that read it
+  ~/.agents/skills/,harnesses that follow the shared .agents convention
+  ~/.gemini/antigravity/skills/,Antigravity / Gemini
+install: A missing global copy is installed with `python .agents/tools/skill_sync.py` (never copies LOCAL.md or outputs/); report it in one line.

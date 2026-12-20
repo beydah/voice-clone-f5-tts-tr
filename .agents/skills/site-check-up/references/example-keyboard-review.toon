@@ -1,3 +1,0 @@
-route: /apps
-keys[3]: Tab,Enter,Escape
-result: Focus returns to filter trigger

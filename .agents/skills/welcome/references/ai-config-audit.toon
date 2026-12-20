@@ -1,0 +1,31 @@
+title: AI Config Audit
+purpose: Checklist for AGENTS.md / CLAUDE.md / GEMINI.md / skills audit
+load_when: step A4 or when the user asks for an AI config audit
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[4]{id,level,heading}:
+  intro,1,Overview
+  files-in-scope,2,Files in scope
+  checks,2,Checks
+  output,2,Output
+items[21]{section,kind,text}:
+  intro,p,"Checklist for `welcome` step A4. Audit only the harnesses the team actually uses; others are out of scope. Report findings as `file:line - problem - fix`; fix only bounded, mechanical issues."
+  files-in-scope,table-head,File | Harness | Purpose
+  files-in-scope,row,"`AGENTS.md` | Codex, many others; the neutral standard | Project instructions"
+  files-in-scope,row,`CLAUDE.md` | Claude Code | Project instructions (can import `AGENTS.md`)
+  files-in-scope,row,`GEMINI.md` | Gemini CLI / Antigravity | Project instructions
+  files-in-scope,row,"Codex config (`~/.codex/config.toml`, project `.codex/`) | Codex | Model, approvals, sandbox, MCP"
+  files-in-scope,row,"`.claude/settings*.json` | Claude Code | Permissions, hooks, env"
+  files-in-scope,row,`.agents/skills/*/SKILL.md` | all | Workspace skills
+  files-in-scope,row,`.agents/roles/*` | all | Role documents
+  checks,ol,**Single source of truth.** Instructions live in one file; the others point to it or import it. Flag copies that have drifted apart.
+  checks,ol,"**Contradictions.** Two files giving opposite commit, test or style rules."
+  checks,ol,"**Paths exist.** Every path, command, script and tool named in instructions resolves in the repo."
+  checks,ol,"**Skill descriptions.** Each has `name` and `description` frontmatter, the description states concrete trigger phrases and what the skill does not do."
+  checks,ol,**Local vs global skills.** A local copy under a harness-specific folder that should live in `.agents/skills/`; a local skill duplicating a global one.
+  checks,ol,"**Boundaries stated.** Always / ask first / never lists: commit rules, push rules, forbidden paths, secret handling."
+  checks,ol,**Size and clarity.** Instruction files short enough to read in full; long reference material moved into linked files.
+  checks,ol,**Permissions and hooks.** Allowlists not overly broad (no blanket shell access); hooks do not silently bypass safety checks.
+  checks,ol,"**Secrets.** No tokens, keys or passwords in any instruction file, config or skill; report file name and risk only, never the value."
+  checks,ol,**MCP and tools.** Configured servers are still used and documented; no credentials inline.
+  output,code,| # | File | Finding | Severity | Proposed fix |
+  output,p,"Produce at most three AI-config proposals in the first-time run (What / Evidence / Done when / Risk). No evidence, no proposal."

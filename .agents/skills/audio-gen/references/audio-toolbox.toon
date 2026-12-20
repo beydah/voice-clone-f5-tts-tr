@@ -1,0 +1,21 @@
+title: "Audio toolbox: music and SFX in code (researched 2026-12-10)"
+scope: "Libraries, tools and patterns for code-made audio; nothing is downloaded at render time."
+skills[5]{name,source,idea}:
+  audiocraft-audio-generation,"Orchestra-Research / NousResearch hermes-agent","MusicGen text-to-music + AudioGen SFX; needs a GPU, too heavy for CPU-only runs"
+  code-to-music,cam10001110101/claude-skills-base,"compose with music21: chords and progressions as data, render via synth"
+  generating-sounds-with-ai,raphaelsalaja/skill,"UI sound rules: short, soft attack, key-matched, quieter than music"
+  in-app-audio,horace4444/extend-my-claude-code,"UI/interaction SFX categories (tap, confirm, transition)"
+  audiogen,zeveck/audiogen,"ElevenLabs music/SFX via API (paid key; ask before using)"
+tools[5]{name,use}:
+  ffmpeg (imageio-ffmpeg),"mux, two-pass loudnorm, ebur128 measurement"
+  pyfxr,"sfxr-style procedural SFX (wheels for Win/Mac/Linux)"
+  FluidSynth (pyfluidsynth),"realistic instruments from MIDI with a CC0/GPL soundfont"
+  pyo,"real-time DSP synthesis server, many generators"
+  AudioCraft,"generative music/SFX when a GPU is present (-ai mode)"
+libraries[5]{name,use}:
+  numpy + scipy.signal,"oscillators, Karplus-Strong plucks, filtered-noise whooshes, envelopes"
+  pedalboard,"reverb, chorus, compressor, limiter, filters, VST3 hosting"
+  pretty_midi / mido,"write the arrangement as MIDI, render with FluidSynth"
+  music21,"theory: scales, chord progressions, voice leading"
+  pydub / soundfile,"slicing, crossfades, file IO"
+render_requirements[4]: numpy,scipy,pedalboard,imageio-ffmpeg

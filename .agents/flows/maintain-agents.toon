@@ -1,0 +1,30 @@
+name: maintain-agents
+version: 1
+description: "Sync canonical skills from the dotagents kit, keep LOCAL.md overrides and the size contract, and run the agent audits and tests."
+est_time: 10-20 min
+skills[1]: plan-loop
+tools[6]: skill_sync.py,skill_lint.py,agents_layout_audit.py,flow_lint.py,role_contract_audit.py,tools_audit.py
+roles[1]: 04_qa-engineer
+note: "Commands run from the repository root. The kit lives at `../dotagents`; repo-only skills are edited here."
+purpose: Keep `.agents/` current with the kit and within the size contract.
+use_when[1]:
+  - The kit has a new commit or an audit reports drift.
+avoid_when[1]:
+  - "Editing a canonical SKILL.md in place."
+inputs[1]:
+  - The kit commit to adopt.
+steps[6]{id,kind,auto,text,run}:
+  s1,tool,true,Record the test baseline.,python -m pytest .agents/tests -q -p no:cacheprovider
+  s2,tool,true,Dry-run the sync.,python .agents/tools/skill_sync.py --source ../dotagents/skills --project . --json
+  s3,approval,false,Apply only after reading the dry-run; never touch LOCAL.md or outputs/.,""
+  s4a,tool,true,Lint skills and flows.,python .agents/tools/skill_lint.py --project --json
+  s4b,tool,true,(cont.),python .agents/tools/flow_lint.py --json
+  s5,tool,true,Check layout and size contract.,python .agents/tools/agents_layout_audit.py --root . --consumer --json
+failure[1]:
+  - "A LOCAL.md changed during sync: restore it."
+outputs[1]:
+  - "Notes in `.agents/skills/plan-loop/outputs/<YYMMDD>_agents/` (git-ignored)."
+done[1]:
+  - All audits pass; tests no worse than the baseline.
+related[1]{flow,why}:
+  run-daily-cycle,reports the sync.

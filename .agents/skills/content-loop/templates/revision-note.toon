@@ -1,6 +1,15 @@
-revision: ""
-issue: ""
-before: ""
-after: ""
-rationale: ""
-evidence: ""
+item: "{{id}}"
+round: 1
+notes[1]{note,change}:
+  "",""
+changes[1]{before,after,reason}:
+  "","",""
+no_regression:
+  score_rerun: ""
+  judge_kept_80: true
+  diff_in_scope: true
+delivery_note: ""
+measure:
+  publish: ""
+  plus14: ""
+  plus28: ""

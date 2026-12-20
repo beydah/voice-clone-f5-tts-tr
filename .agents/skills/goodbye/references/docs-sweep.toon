@@ -1,0 +1,25 @@
+purpose: "Step 1: find stale, contradictory or missing facts in agent rule files and project docs; fix only with evidence."
+budget: "about 15 files, targeted reads; never walk all of docs/**; 5-8 fixes per run, the rest reported as left open"
+scan[4]{source,scope}:
+  "AGENT.md, AGENTS.md, CLAUDE.md, GEMINI.md, .claude/CLAUDE.md",agent rules
+  ".agents/**/*.md and *.toon (roles, tool READMEs; not logs)",agent-specific docs
+  docs/**/*.md,only files touched or implied by this session
+  "README.md, CHANGELOG.md",entry points; the changelog is dated history
+questions[3]{id,ask,test}:
+  Q1,Stale or wrong?,"contradicts something changed this session (deleted tool still referenced, old command/path/API, finished TODO still open); evidence must be code or git state"
+  Q2,Contradiction?,"two files state conflicting rules on one topic; if unclear which is right, do not fix: report needs_review and ask"
+  Q3,Missing and important?,"a gotcha, a reason, a new tool/skill/rule written nowhere; append it to the most suitable existing file"
+allowed[4]:
+  - "verifiable factual correction (version, count, path, command)"
+  - rewriting a dead path when exactly one file has that basename
+  - appending a missing rule or gotcha
+  - marking a done TODO with evidence
+forbidden[4]:
+  - deleting sections or rewriting whole files
+  - reinterpreting decisions or requirement text
+  - writing an open decision as closed
+  - adding secrets or environment values
+absent_structure: "the project does not use it: skip silently, never invent it"
+rule_capture: a rule the user stated this session is appended to the relevant rules file (RULES.toon rows are dated) and followed; a rule said in three sessions is promoted to a rules file or skill
+report_line: "file:line - before -> after - reason"
+report_counts: "fixed N, left open M, needs_review K; no separate log file"

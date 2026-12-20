@@ -1,0 +1,28 @@
+title: Table Format
+purpose: Column rules and an example of the two tables
+load_when: rendering the output
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[5]{id,level,heading}:
+  intro,1,Overview
+  column-rules,2,Column rules
+  example,2,Example
+  below-the-tables-max-3,2,Below the tables (max 3 lines)
+  rules,2,Rules
+items[17]{section,kind,text}:
+  intro,p,"Output contract for `sup`: two tables, exactly five rows each, columns **When / What / Why / How / Net Value**, plus at most three lines of text."
+  column-rules,table-head,Column | Yesterday table | Today table
+  column-rules,row,"When | time or part of day (\"09:40\", \"afternoon\") | suggested order and duration (\"1st, ~2 h\")"
+  column-rules,row,"What | what changed, in plain words, merged across commits | the task, verb first"
+  column-rules,row,"Why | the reason or trigger | why today: half-done, failing in production, blocks next job"
+  column-rules,row,How | the approach in a few words | the intended approach
+  column-rules,row,"Net Value | outcome delivered, past tense | expected outcome, future tense"
+  column-rules,p,"Cells: about 10 words max, no line breaks, no file lists. Net Value is a business or user outcome, not a technical one (\"pricing info is reliable\", not \"edited pricing.py\")."
+  example,code,"## Yesterday (2026-12-05)\n\n| When | What | Why | How | Net Value |\n| --- | --- | --- | --- | --- |\n| 09:40 | Checkout retries failed payments | Users lost carts on timeouts | Backoff helper in payment client | Fewer abandoned orders |\n| 11:15 | Fixed wrong VAT on invoices | Customer complaint | Corrected rounding rule | Invoices are accurate |\n| 14:00 | Search results load faster | Slow on mobile | Cached category query | Pages open noticeably quicker |\n| afternoon | New pricing page published | Launch request | Copy and layout from brief | Visitors can compare plans |\n| 17:30 | Cleaned unused scripts (minor) | Repo clutter | Removed 6 files | Easier maintenance |\n\n## Today\n\n| When | What | Why | How | Net Value |\n| --- | --- | --- | --- | --- |\n| 1st, ~2 h | Fix failing export test | Red on main since yesterday | Mock the clock | Release unblocked |\n| 2nd, ~1 h | Check 404s on new pricing page | Possible broken links | Open page, check status codes | No dead links for visitors |"
+  below-the-tables-max-3,ol,"The date used if \"yesterday\" was shifted (\"no activity yesterday; Dec 3 used\")."
+  below-the-tables-max-3,ol,Skill-copy note if `sup` was added to the repo.
+  below-the-tables-max-3,ol,"Commit and push result (\"committed abc1234; push? y/n\")."
+  rules,li,"Exactly five rows per table; fewer only when five real items do not exist, and then one line says how many were found."
+  rules,li,No row without evidence; mark minor rows as minor.
+  rules,li,No long paragraphs; anything outside the tables defeats the purpose.
+  rules,li,Never put secrets or personal data in cells.
+  rules,li,"No activity at all: write \"no record found\" and go straight to Today."

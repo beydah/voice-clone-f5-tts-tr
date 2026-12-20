@@ -16,21 +16,24 @@ import tempfile
 
 
 def _toon():
-    """Import the stdlib TOON codec: the vendored scripts/_toon.py (a copy of the kit's
-    tools/_toon.py, kept identical by tests) or, failing that, the nearest parent kit's."""
+    """Import the stdlib TOON codec. Lookup order: this skill's scripts/, the sibling
+    welcome skill (scripts/_toon.py, always installed), then a parent kit's tools/_toon.py."""
     import importlib.util
+    import os
     here = os.path.dirname(os.path.abspath(__file__))
-    for i in range(6):
-        cand = os.path.join(here, "_toon.py") if i == 0 else os.path.join(here, "tools", "_toon.py")
-        if i == 0 and not os.path.isfile(cand):
-            cand = os.path.join(here, "tools", "_toon.py")
+    cands = [os.path.join(here, "_toon.py"),
+             os.path.join(os.path.dirname(os.path.dirname(here)), "welcome", "scripts", "_toon.py")]
+    d = here
+    for _ in range(8):
+        cands.append(os.path.join(d, "tools", "_toon.py"))
+        d = os.path.dirname(d)
+    for cand in cands:
         if os.path.isfile(cand):
             spec = importlib.util.spec_from_file_location("_toon", cand)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             return mod
-        here = os.path.dirname(here)
-    raise SystemExit("tools/_toon.py not found above this script")
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
 
 
 def add_args(p):

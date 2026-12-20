@@ -1,0 +1,92 @@
+principle: "Few rules, natural text. Numeric gates block only where breaking them causes real harm. Numbers are defaults; LOCAL.md may override. The shared block goes verbatim into the writer brief and the judge check; a number not in it cannot block either side."
+source_fidelity[4]:
+  - "No fact absent from the source (raw text, official site, brief): number, fee, date, location, programme name, duration, capacity, accreditation, campus, contact data"
+  - The judge extracts every fact into a claim -> source table; an unsourced claim is deleted or flagged 'to verify' for the editor; the writer never verifies its own draft
+  - "Unsourced generalisations ('some schools', 'often') are forbidden"
+  - "Numbers are copied exactly: not rounded, not softened to 'many'"
+targets[14]{id,metric,target,type,note}:
+  total-words,Total words (body + FAQ),1000-2000,warning,short content 500-750 accepted with reason
+  h2,H2 count,"5",warning,""
+  h3,H3 count,"10",warning,""
+  question-headings,Question headings outside FAQ,"5",warning,""
+  faq-answer,FAQ answer length,40-60 words,blocking,""
+  seo-title,SEO title,<= 60 chars,blocking,""
+  meta,Meta description,"about 120-158 chars, key1 in first 60",warning,""
+  passive,Passive sentences,< 8%,warning,""
+  transitions,Transition words,>= 35% of sentences,warning,""
+  long-sentences,Sentences > 20 words,< 25%,warning,scripts/readability_score.py
+  section-length,Paragraph / section without subheading,<= 150 / <= 300 words,warning,""
+  same-start,Same first word in consecutive sentences,max 2,warning,headings included
+  keyword-counts,key1/key2/key3/key4/key5 occurrences,10/9/8/7/6 (+-1),warning,scripts/keyword_density.py
+  schema,Schema types,"BreadcrumbList, Organization, Service, WebSite, FAQPage",blocking,missing type blocks
+targets_note: "Structure and length targets are never forced: if content is naturally short the writer states why and the judge may accept it. No filler to hit a number."
+keyword_model[7]:
+  - "key1-key4: content-specific, most searched, conversion-oriented; one-line reason each (who searches it and why); no aimless informational keyword"
+  - "key5: exactly one term from the approved keyword list, never a second"
+  - "No clash: the same key1 or key5 is never assigned to two pages; check site-wide assignments"
+  - "key1 appears in title, H1, first paragraph and meta; elsewhere repetition stays natural; SEO-plugin focus keyword = key1"
+  - "No year, no 'cheap', no negative-list term (free, guaranteed); no internal process name nobody searches"
+  - "Frequency is a warning: if it does not fit naturally, change the keyword set, not the sentence"
+  - "Keywords and JSON-LD live in their own fields, never embedded in the body"
+leak_ban[2]:
+  - "Editor notes, instructions, bracket placeholders ([...], ((...)), TODO), judge comments and 'to verify' markers never reach the text (scripts/leak_check.py)"
+  - "Template phrases are forbidden: 'our list', 'listed on <site>', 'see the list above', any sentence about how the content was produced"
+publishing_hygiene[3]:
+  - "If the SEO plugin computes a live score, wait until analysis finishes (>= 25 s) before saving and re-read the score after saving"
+  - Parse schema JSON to validate it; every FAQ schema question is visible on the page
+  - No AggregateRating or self-serving Review markup
+accuracy[7]:
+  - "Current-info exception: if a source fact clearly changed, update it with about 5 searches; list them in a separate field (e.g. research_sources), never in the body"
+  - "Source conflict: the official body wins; record the conflict in a warnings field (max 5 short items)"
+  - "No vague attribution ('according to sources', source parentheses); naming an official body is product-specific (LOCAL.md)"
+  - No invented contact data; send the reader to the contact form only
+  - Leave uncertain structured-data fields empty
+  - "Fee freshness: fees only from a dated source record; re-verify if older than 30 days, otherwise omit the amount"
+  - Use the entity's current name (old name at most once); a closed entity is written in past tense and marked closed
+reader_tone[8]:
+  - The text serves the reader's decision; detail without decision value gets one sentence or nothing
+  - "Name the reader correctly and consistently (parent for junior programmes, institution on B2B pages); safety language for minors is soft"
+  - "Natural language: no half or verbless sentences, calques, personified institutions, rare official words, em dash"
+  - "Year policy: a year appears only with a dated sourced fact; year-bound info sits in one year-titled section; no past year in title/meta; no fake-freshness year"
+  - "No single example, no exact duration in general text; give ranges"
+  - "Answer first: first paragraph is a 25-80 word plain answer carrying key1; each H2 opens with a self-contained direct answer"
+  - An abbreviation in the title is spelled out at its first body occurrence
+  - "CTA invites doing it together, gives no homework, is page-specific, comes after the FAQ and links to the contact page"
+links_templates[7]:
+  - Never reference template elements ('pick from the list above'); the page's own form may be mentioned
+  - Do not repeat a list/table the template already prints
+  - No irrelevant cross-sell; a paragraph ends on its own topic
+  - "Internal links: only helpful targets, descriptive anchors; >= 3-5 distinct targets (warning), <= 2 per section, <= 1 per paragraph, same link <= 2 times, about <= 3 per 500 words; no closed/404 targets; links sit inside sentences"
+  - No external body links except named official sources if LOCAL.md allows
+  - "Hub/list pages explain the topic; an entity gets at most one sentence + link, no entity images or price tables"
+  - "Intent ownership: a commercial query belongs to one page; informational question titles belong to blog posts; link both ways with consistent anchors"
+headings[3]:
+  - "H1 and headings use the phrase the reader would search; no generic headings (Quick Overview, About, Things to Know, Summary, FAQ, Guide); opening H2 is not a copy of the H1; no empty heading"
+  - "One title pattern per content type, distinguishing variable first; check 2-3 same-type titles; category names as on the site"
+  - "If the theme prints the H1, the body starts at H2"
+title_patterns[4]{type,pattern,example}:
+  entity-profile,"[Entity] [City] [Service]",Example Academy London English Course
+  exam-concept,"[Name]: What Is It? [2-3 topics]","IELTS: Types, Sections and Scoring"
+  location-list,"[Country/City] [Category] Programmes",Australia English and Business Programmes
+  hub,"[Site page name]: [scope]","Special Purpose Programmes: Business, Medicine, Law"
+title_patterns_note: Real patterns per type live in LOCAL.md.
+faq_schema[3]:
+  - "FAQ questions carry the page topic, come from real search intent, vary in form, never answer 'unknown', never repeat the summary"
+  - "Each answer 40-60 words, answer in the first sentence, its own <p>; FAQ, highlights and summary items are separate <p>/<li> elements"
+  - FAQ JSON-LD matches the visible FAQ word for word
+originality[4]:
+  - "Do not reuse siblings' title, opening, FAQ, meta or CTA pattern; no sentence that fits if the entity name were swapped (n-gram overlap above about 25% warns); write different information, not reworded templates"
+  - Move 1-2 concrete source details into title and opening
+  - Do not write sections the source has no content for; keep the source's section skeleton when revising
+  - Meta gives the page's most concrete answer (a number if the body has one) in one natural sentence
+filler_test: "Delete each paragraph's last sentence; if the paragraph is still complete, that sentence was filler: remove it."
+examples[9]{error,bad,good}:
+  cross-sell,Application paragraph ends 'our other programmes are also worth a look',Paragraph ends on its topic
+  template-reference,Choose from the country list above,Not mentioned
+  invented-contact,write to campaign@example.com,Only the contact form link
+  single-example,as at school X,General statement
+  exact-duration,6 weeks from application to result,usually between 2 weeks and 2 months
+  topicless-faq,Is consulting paid?,Is language school enrolment consulting paid?
+  wrong-reader,your school (institution page),your institution
+  year,2025 discounts,No year
+  vague-attribution,According to the official site the process has 3 steps,The process has 3 steps

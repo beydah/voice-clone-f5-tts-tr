@@ -20,18 +20,12 @@ A stand-up: yesterday, today, commit. Target 5-10 minutes (siblings: `/goodbye` 
 
 A project's own full `sup` flow wins. `LOCAL.md` in this folder overrides this file.
 
-## Harnesses
+## Environment
 
-| Harness | Conversation history | Ask tool |
-| --- | --- | --- |
-| Claude Code | `~/.claude/projects/<encoded-cwd>/*.jsonl` | `AskUserQuestion` |
-| Codex | its local session files (tail only) | its ask tool |
-| Antigravity / Gemini | its local session/brain files (tail only) | its ask tool |
-
-Cursor and MiniMax Code read `~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`;
-OpenBot imports skills as zip files. Install a missing global copy with
-`python .agents/tools/skill_sync.py` (never `outputs/` or `state/`). Sub-agents are almost
-never needed.
+Ask the user with the environment's question tool, otherwise in chat. Session-log locations of
+each harness are in `references/conversation-history.toon`. Sub-agents are almost never needed;
+if one is, use the cheapest capable model. A missing global copy is installed with
+`python .agents/tools/skill_sync.py` (never copies `outputs/` or `LOCAL.md`).
 
 ## Budgets
 
@@ -47,26 +41,27 @@ Drop an item whose evidence takes longer than ~30 seconds. A missing row beats a
 
 ## Workflow
 
-0. **Copy in** `sup` if the repo has `.agents/skills/` without it (`references/git-history-recipes.md`).
+0. **Copy in** `sup` if the repo has `.agents/skills/` without it (`references/git-history.toon`).
 1. **Yesterday.** The previous calendar day, or the latest day with activity (state which date
-   you used). Sources: `scripts/git_yesterday.py` / `references/git-history-recipes.md`, then
-   `references/conversation-history-sources.md` for work that never became a commit. Describe
+   you used). Sources: `scripts/git_yesterday.py` / `references/git-history.toon`, then
+   `references/conversation-history.toon` for work that never became a commit. Describe
    what changed, not the commit message; merge commits of one piece of work into one row.
 2. **Today.** Add current code (`scripts/todo_extract.py`, half-done work) and production
-   (`references/production-checks.md`). Each row needs a reason it is today. Before suggesting
+   (`references/production-checks.toon`). Each row needs a reason it is today. Before suggesting
    an apparently open item, grep `MEMORY.toon` and `docs/CHANGELOG.md` for a closure record.
 3. **Rank.** With more than 5 candidates, major beats minor (user-visible behaviour, content,
    production, data accuracy, performance over refactors, docs, tests). Fill with marked minor
-   rows only if needed. Rubric: `references/prioritization-rubric.md`.
-4. **Commit.** Refresh the welcome continuity cache if present, commit by file name without
+   rows only if needed. Rubric: `references/prioritization.toon`.
+4. **Commit.** Refresh the welcome continuity cache (`.agents/skills/welcome/outputs/context.toon`) if present, commit by file name without
    asking (`scripts/dirty_repos.py`), then ask one line before push (`scripts/push_status.py`).
 
 ## Output contract
 
 Two tables and at most three lines, nothing else. Cells about 10 words. Net Value is the
 outcome delivered, past tense for Yesterday and future for Today. Render with
-`scripts/standup_table.py` from `templates/standup.json`; column rules and an example in
-`references/table-format.md`.
+`scripts/standup_table.py` from a filled `templates/standup-tables.toon`; save the run with
+`--write outputs/standup-YYYY-MM-DD.toon` (TOON by default; `.md` only on request). Column rules and an example in
+`references/table-format.toon`.
 
 ```
 ## Yesterday (<date>)
@@ -92,15 +87,24 @@ The three lines: the date used if shifted, the copy-in note, the commit/push res
 
 ## Files
 
+| References (`.toon`) | Load when |
+| --- | --- |
+| `references/git-history.toon` | steps 0, 1, 4: one-day window, copy-in, cache refresh |
+| `references/conversation-history.toon` | step 1: work that never became a commit |
+| `references/production-checks.toon` | step 2 |
+| `references/prioritization.toon` | step 3, more than 5 candidates |
+| `references/table-format.toon` | rendering the tables |
+
+
 | Templates | Use |
 | --- | --- |
 | `templates/yesterday-log.toon` | notes on yesterday's commits and session tail |
 | `templates/today-plan.toon` | candidates and the chosen 5 |
 | `templates/blockers.toon` | blockers, open questions, dirty or unpushed state |
-| `templates/standup-tables.toon` | the two 5-row tables |
-| `templates/standup.json` | input for `standup_table.py` |
+| `templates/standup-tables.toon` | the two 5-row tables; input for `standup_table.py` |
+| `templates/production-check.toon` | the 2-3 light production checks and their results |
 
-| Scripts (`--json`, `--selftest`, read-only unless `--write`) | Use |
+| Scripts (`--json`, `--selftest`, read-only unless `--write`; tests in `tests/`) | Use |
 | --- | --- |
 | `scripts/git_yesterday.py` | one-day commit window ranked by size |
 | `scripts/todo_extract.py` | TODO/FIXME candidates |

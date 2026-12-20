@@ -1,0 +1,27 @@
+purpose: "Read when adding or checking a fact. Every number on the page traces to a source below, extracted by the build script."
+fact_registry[5]{fact,source,extraction,check}:
+  table/column count,database schema,information_schema or ORM metadata,compare with migration files
+  row counts,database,"SELECT COUNT(*) per table, read-only account",verifier re-runs the same query
+  "file counts, sizes",inventory folders,walk the tree with documented include/exclude globs,re-list independently
+  "commits, dates, authors",git history,see git_patterns,compare with git log
+  "statuses, owners",tracker or role files,parse the file the project names,open the source record
+registry_note: "Keep a registry (fact -> source -> query) in the build script or LOCAL.md. scripts/data_snapshot.py captures counts from SQLite, CSV and JSON."
+schema_rules[5]{id,rule}:
+  D1,Read-only connection; never print the connection string.
+  D2,"Record schema as table -> columns (name, type, nullable) -> keys; draw relations from foreign keys, not naming guesses."
+  D3,Take row counts once per build and store the capture time for the as-of label.
+  D4,"Large tables: exact count only if cheap, otherwise label approx. and state the method."
+  D5,"Exclude test, soft-deleted or seed rows only when the page says so."
+git_patterns[5]{need,command}:
+  commits per ISO week,"git log --no-merges --date=format:%G-W%V --pretty=format:%ad | sort | uniq -c"
+  changes in a period,"git log --no-merges --since=<from> --until=<to> --pretty=format:%h|%ad|%an|%s --date=short"
+  most-touched files,"git log --since='30 days ago' --name-only --pretty=format: | sort | uniq -c | sort -rn | head -20"
+  lines added/removed,"git log --since='7 days ago' --numstat --pretty=format: | awk '{a+=$1; d+=$2} END {print a, d}'"
+  stable generated-on date,git log -1 --format=%cs -- <path>
+git_rules[4]:
+  - pin ranges with explicit dates or refs
+  - "exclude generated/vendored paths with pathspecs (-- . ':!dist' ':!*.lock')"
+  - never include author emails
+  - fail on a shallow clone when history is needed
+inventories: "Define what counts (extensions, folders, ignore rules); output a stable sorted list of relative paths so counts and diffs reproduce."
+narrative: "Titles, explanations and risk notes are hand-written in the build script and reference facts only through variables, never retyped numbers."

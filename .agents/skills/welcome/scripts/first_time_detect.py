@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Decide whether /welcome runs first-time setup or the returning brief.
 
-Mode is `first-time` when `.agents/` or the welcome state file is missing, and
-`returning` otherwise. For returning mode it compares the HEAD recorded in
-state/context.toon (a line `HEAD: <sha>`) with the current git HEAD to say whether
-the cache is fresh. Read-only.
+Mode is `first-time` when `.agents/` or the welcome continuity cache is missing, and
+`returning` otherwise. The cache is `.agents/skills/welcome/outputs/context.toon`; the legacy
+paths `state/context.toon`, `state/context.md` and `outputs/context.md` are still read. For
+returning mode it compares the HEAD recorded in the cache (a line `HEAD: <sha>`) with the
+current git HEAD to say whether the cache is fresh. Read-only.
 """
 import argparse
 import json
@@ -28,12 +29,23 @@ def git_head(root):
         return ""
 
 
+CACHE_PATHS = [("outputs", "context.toon"), ("state", "context.toon"),
+               ("state", "context.md"), ("outputs", "context.md")]
+
+
+def find_cache(agents):
+    """Return the first existing cache path (new location first), else the new location."""
+    base = os.path.join(agents, "skills", "welcome")
+    for folder, name in CACHE_PATHS:
+        path = os.path.join(base, folder, name)
+        if os.path.isfile(path):
+            return path
+    return os.path.join(base, *CACHE_PATHS[0])
+
+
 def detect(root):
     agents = os.path.join(root, ".agents")
-    ctx = os.path.join(agents, "skills", "welcome", "state", "context.md")
-    preferred = os.path.join(os.path.dirname(ctx), "context.toon")
-    if os.path.isfile(preferred):
-        ctx = preferred
+    ctx = find_cache(agents)
     head = git_head(root)
     if not os.path.isdir(agents) or not os.path.isfile(ctx):
         return {"mode": "first-time", "has_agents": os.path.isdir(agents),
@@ -43,6 +55,7 @@ def detect(root):
     cached = m.group(1) if m else ""
     fresh = bool(head and cached and head.startswith(cached[:7]))
     return {"mode": "returning", "has_agents": True, "git_head": head,
+            "cache_path": os.path.relpath(ctx, root).replace("\\", "/"),
             "cached_head": cached, "cache": "fresh" if fresh else "stale"}
 
 
@@ -55,13 +68,13 @@ def run(a):
 def selftest():
     with tempfile.TemporaryDirectory() as tmp:
         first = detect(tmp)
-        state = os.path.join(tmp, ".agents", "skills", "welcome", "state")
-        os.makedirs(state)
-        with open(os.path.join(state, "context.md"), "w", encoding="utf-8") as fh:
+        out = os.path.join(tmp, ".agents", "skills", "welcome", "outputs")
+        os.makedirs(out)
+        with open(os.path.join(out, "context.toon"), "w", encoding="utf-8") as fh:
             fh.write("HEAD: abcdef1\n")
         back = detect(tmp)
     okay = first["mode"] == "first-time" and back["mode"] == "returning" \
-        and back["cache"] == "stale"
+        and back["cache"] == "stale" and back["cache_path"].endswith("outputs/context.toon")
     return {"status": "ok" if okay else "fail", "check": "first-time vs returning"}
 
 

@@ -1,0 +1,23 @@
+purpose: "Step 3: five constructive observations on how the session was instructed, including what worked."
+habits[15]{habit,signal,better}:
+  state the goal and the done criterion,agent stopped early or overbuilt,"Goal: X. Done when: test Y passes."
+  give the file or path,agent searched broadly,"In src/a/b.py, function c..."
+  one task per request,"mixed asks, one half forgotten","split, or number the items"
+  say what not to touch,unwanted edits,Do not change the public API.
+  "name constraints once, in a rules file",same rule repeated three times,move it to AGENTS.md or RULES.toon
+  paste the exact error,"paraphrased failure, guesswork",paste the full message and command
+  show an example of the desired output,several format retries,show one sample row or section
+  ask for a plan before large work,large wrong turn,List the steps first; wait for OK.
+  match the model to the job,costly model on mechanical work,delegate mechanical parts to a cheaper model
+  point to evidence sources,agent assumed facts,Check git log and the test output.
+  reset context at a topic change,long drifting thread,start a new session with a short note
+  "verify, do not trust",done accepted without a check,Run X and show the output.
+  name the audience,wrong tone or depth,"For a non-technical reader, 5 lines."
+  keep instructions positive and specific,do-not-be-verbose ignored,Answer in at most 5 bullets.
+  capture decisions as they happen,same decision rediscovered,Add this to MEMORY.toon.
+selection[3]:
+  - "find moments where the agent assumed, asked, redid work, or the user repeated information"
+  - find moments that worked and say why
+  - "pick five, ordered by impact on the next session"
+item_fields: "observation (concrete moment or short quote), why (effect: assumption, rework, cost), suggestion (the request rephrased)"
+escalation: "a tip seen for the third time becomes a rules-file entry or skill update, listed among tomorrow's tasks"

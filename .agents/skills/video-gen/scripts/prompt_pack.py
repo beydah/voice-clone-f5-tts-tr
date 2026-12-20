@@ -1,4 +1,4 @@
-"""video-gen prompt_pack: validate a generative prompt package against references/model-limits.json.
+"""video-gen prompt_pack: validate a generative prompt package against references/model-limits.toon.
 
 Input: a run folder (reads 04_video-prompts.md, else prompts.json), or one of those files.
 Markdown format: fenced blocks with info string `videoprompt`, `key: value` lines; `prompt:` and
@@ -15,7 +15,34 @@ import tempfile
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-LIMITS = SKILL / "references" / "model-limits.json"
+LIMITS = SKILL / "references" / "model-limits.toon"
+
+def _toon_codec():
+    """TOON codec shared with the sibling welcome skill (welcome/scripts/_toon.py)."""
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parents[1] / "welcome" / "scripts", *(p / "tools" for p in here.parents)):
+        if (folder / "_toon.py").is_file():
+            sys.path.insert(0, str(folder))
+            try:
+                import _toon
+                return _toon
+            finally:
+                sys.path.pop(0)
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon or .json data file into Python objects."""
+    p = Path(path)
+    txt = p.read_text(encoding="utf-8-sig")
+    return json.loads(txt) if p.suffix.lower() == ".json" else _toon_codec().loads(txt)
+
+
+def project_file(proj, stem):
+    """<proj>/<stem>.toon when present, else the legacy <stem>.json."""
+    toon, legacy = Path(proj) / f"{stem}.toon", Path(proj) / f"{stem}.json"
+    return legacy if legacy.exists() and not toon.exists() else toon
+
 KEYS = ("scene", "model", "duration", "aspect", "refs", "prompt", "negative", "first_frame", "last_frame",
         "shots", "dialogue", "dialogue_lang")
 MULTILINE = ("prompt", "negative", "shots", "dialogue")
@@ -123,7 +150,7 @@ def validate(scenes, limits):
 
 
 def run(path, limits_path=LIMITS):
-    limits = json.loads(Path(limits_path).read_text(encoding="utf-8"))
+    limits = read_data(limits_path)
     scenes, src = load(path)
     v, w = validate(scenes, limits)
     return {"status": "ok" if not v else "fail", "source": str(src), "limits_updated": limits.get("updated"),

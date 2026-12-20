@@ -1,0 +1,4 @@
+date: ""
+budget: 2-3 read-only requests
+checks[1]{target,request,expected,result,row_for_today}:
+  "","","","",false

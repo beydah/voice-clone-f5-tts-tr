@@ -1,5 +1,5 @@
-owner: ""
-problem: ""
-impact: ""
-dependency: ""
-next_action: ""
+date: ""
+blockers[1]{owner,problem,impact,dependency,next_action}:
+  "","","","",""
+dirty_repos: []
+unpushed: []

@@ -26,6 +26,7 @@ def cli(*args):
 def build(root):
     (root / "skills" / "welcome").mkdir(parents=True)
     (root / "skills" / "welcome" / "SKILL.md").write_text("x", encoding="utf-8")
+    (root / "skills" / "welcome" / "tests").mkdir()
     (root / "tools").mkdir()
     (root / "tests").mkdir()
     (root / "roles" / "01_pm").mkdir(parents=True)
@@ -50,8 +51,10 @@ def test_misplaced_tests_and_singular_output_fail(tmp_path):
     a = build(tmp_path / ".agents")
     (a / "tools" / "tests").mkdir()
     (a / "skills" / "welcome" / "output").mkdir()
+    (a / "skills" / "welcome" / "state").mkdir()
+    (a / "skills" / "welcome" / "tests").rmdir()
     types = {f["type"] for f in mod.audit(a)["findings"]}
-    assert {"misplaced_tests", "singular_output"} <= types
+    assert {"misplaced_tests", "singular_output", "skill_state_folder", "skill_without_tests"} <= types
 
 
 def test_missing_skill_md_bad_names_and_non_toon_flow(tmp_path):
@@ -83,7 +86,7 @@ def test_consumer_size_contract(tmp_path):
     for i in range(5):
         (a / "flows").mkdir(parents=True, exist_ok=True); (a / "flows" / f"f{i}.toon").write_text("name: x\n")
         (a / "roles" / f"0{i}_r").mkdir(parents=True)
-        (a / "skills" / f"s{i}").mkdir(parents=True); (a / "skills" / f"s{i}" / "SKILL.md").write_text("x")
+        (a / "skills" / f"s{i}").mkdir(parents=True); (a / "skills" / f"s{i}" / "SKILL.md").write_text("x"); (a / "skills" / f"s{i}" / "tests").mkdir()
         (a / "tools").mkdir(exist_ok=True); (a / "tools" / f"t{i}.py").write_text("")
         (a / "tests").mkdir(exist_ok=True); (a / "tests" / f"test_t{i}.py").write_text("")
     assert mod.audit(tmp_path, consumer=True)["status"] == "pass"
@@ -91,3 +94,6 @@ def test_consumer_size_contract(tmp_path):
     kinds = {f["type"] for f in mod.audit(tmp_path, consumer=True)["findings"]}
     assert {"size_contract", "non_python_test", "data_folder"} <= kinds
     assert mod.audit(tmp_path)["counts"]["fail"] == 0
+    for i in range(5, 26):
+        (a / "tests" / f"test_x{i}.py").write_text("")
+    assert any("at most 25" in f["message"] for f in mod.audit(tmp_path, consumer=True)["findings"])

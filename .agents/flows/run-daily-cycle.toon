@@ -1,0 +1,30 @@
+name: run-daily-cycle
+version: 1
+description: "Open, run and close a session on voice-clone_f5-tts_tr: welcome brief, stand-up from Git activity, wrap-up with memory hygiene and tomorrow's tasks."
+est_time: 10-25 min
+skills[3]: welcome,sup,goodbye
+tools[1]: daily_git_activity.py
+roles[1]: 01_product-manager
+note: "Commands run from the repository root. Commit messages in English; one question before any push."
+purpose: Keep continuity between sessions without inventing history.
+use_when[2]:
+  - "\"/welcome\", \"where were we\", \"/sup\"."
+  - "\"/goodbye\", \"wrap up\"."
+avoid_when[1]:
+  - "Planning a feature list: use skill `plan-loop`."
+inputs[1]:
+  - "Optional role, e.g. `/welcome 02_ml-engineer`."
+steps[5]{id,kind,auto,text,run}:
+  s1,skill,false,Run skill `welcome` with the chosen role.,""
+  s2,tool,true,Collect recent Git activity.,python .agents/tools/daily_git_activity.py --repo . --json
+  s3,skill,false,Run skill `sup` for the two five-row tables.,""
+  s4,manual,false,Do the day's work through the matching flow.,""
+  s5,skill,false,"Run skill `goodbye`: memory, docs, five tasks for tomorrow; commit by named paths.",""
+failure[1]:
+  - "A `.wav`, token or model file shows up as untracked-but-not-ignored: never stage it; fix `.gitignore`."
+outputs[1]:
+  - "`.agents/skills/sup/outputs/`, `.agents/skills/goodbye/outputs/` (git-ignored)."
+done[1]:
+  - Stand-up tables shown; nothing pushed without a yes.
+related[1]{flow,why}:
+  maintain-agents,when the kit changed.

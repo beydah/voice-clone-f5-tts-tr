@@ -1,5 +1,13 @@
-asset: ""
-composition: ""
-legibility: ""
-rights: ""
-issues: []
+image: ""
+round: 1
+scores:
+  message: 0
+  brand_fit: 0
+  craft: 0
+  format_fit: 0
+  accuracy_safety: 0
+total: 0
+pass: false
+hard_fails: []
+fixes: []
+next: re-render | revision prompt | deliver

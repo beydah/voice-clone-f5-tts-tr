@@ -1,0 +1,123 @@
+updated: 2026-12-10
+note: Limits checked 2026-12-10. null = not published. Conservative values are used where sources disagree; see references/generative.toon (model limits section) for sources. Kling 4.0 and Seedance 2.5 added 2026-12-10; Seedance 2.0 appears only under speech_only_models.
+models:
+  "veo-3.1":
+    label: "Veo 3.1 (veo-3.1-generate-001, Vertex AI / Gemini Enterprise Agent Platform)"
+    min_duration_s: 4
+    max_duration_s: 8
+    allowed_durations_s[3]: 4,6,8
+    duration_with_refs_s: 8
+    max_refs: 3
+    aspects[2]: "9:16","16:9"
+    resolutions[3]: 720p,1080p,4k
+    fps: 24
+    first_last_frame: true
+    extension: true
+    max_prompt_chars: 3000
+    negative_prompt: true
+    max_negative_chars: 500
+    native_audio: true
+    prompt_language: en
+    speech_languages: English-centric; no official list
+    turkish_speech: false
+    turkish_speech_note: Not in the official list; do not leave Turkish speech to the model; use Turkish TTS + lip-sync or a voice-over in edit.
+  "veo-3.1-fast":
+    label: Veo 3.1 Fast (veo-3.1-fast-generate-001)
+    min_duration_s: 4
+    max_duration_s: 8
+    allowed_durations_s[3]: 4,6,8
+    duration_with_refs_s: 8
+    max_refs: 3
+    aspects[2]: "9:16","16:9"
+    resolutions[2]: 720p,1080p
+    fps: 24
+    first_last_frame: true
+    extension: true
+    max_prompt_chars: 3000
+    negative_prompt: true
+    max_negative_chars: 500
+    native_audio: true
+    prompt_language: en
+    speech_languages: English-centric; no official list
+    turkish_speech: false
+    turkish_speech_note: Not in the official list; do not leave Turkish speech to the model; use Turkish TTS + lip-sync or a voice-over in edit.
+  "kling-3.0":
+    label: Kling VIDEO 3.0 (kling-v3)
+    min_duration_s: 3
+    max_duration_s: 15
+    allowed_durations_s: null
+    duration_with_refs_s: null
+    max_refs: 4
+    max_elements: 3
+    aspects[3]: "9:16","16:9","1:1"
+    resolutions[2]: 720p,1080p
+    fps: null
+    first_last_frame: true
+    multi_shot: true
+    max_prompt_chars: 2500
+    negative_prompt: true
+    max_negative_chars: 2500
+    native_audio: true
+    prompt_language: en
+    speech_languages[5]: zh,en,ja,ko,es
+    turkish_speech: false
+    turkish_speech_note: Not in the official list; do not leave Turkish speech to the model; use Turkish TTS + lip-sync or a voice-over in edit.
+  "kling-4.0":
+    label: Kling VIDEO 4.0
+    min_duration_s: 3
+    max_duration_s: 30
+    allowed_durations_s: null
+    duration_with_refs_s: null
+    max_refs: 10
+    max_refs_total: 15
+    max_ref_videos: 5
+    max_ref_video_total_s: 30
+    aspects[3]: "9:16","16:9","1:1"
+    resolutions[2]: 720p,1080p
+    resolution_note: 4K only on some aggregators; not verified
+    fps: null
+    first_last_frame: true
+    multi_shot: true
+    max_shot_chars: 512
+    max_prompt_chars: null
+    max_prompt_tokens: 8000
+    limit_unit: tokens
+    negative_prompt: true
+    max_negative_chars: null
+    native_audio: true
+    prompt_language: en
+    speech_languages[5]: zh,en,ja,ko,es
+    turkish_speech: false
+    turkish_speech_note: Not in the official list; do not leave Turkish speech to the model; use Turkish TTS + lip-sync or a voice-over in edit.
+  "seedance-2.5":
+    label: Seedance 2.5
+    min_duration_s: 4
+    max_duration_s: 30
+    allowed_durations_s: null
+    duration_with_refs_s: null
+    max_refs: 30
+    max_refs_total: 50
+    max_ref_videos: 10
+    max_ref_video_total_s: 30
+    max_ref_audios: 10
+    max_ref_audio_total_s: 30
+    aspects[3]: "9:16","16:9","1:1"
+    resolutions[2]: 480p,720p
+    resolution_note: Sources conflict (API 480p/720p; some pages 1080p/4K); 720p is the safe value
+    fps: null
+    first_last_frame: true
+    multi_shot: false
+    max_prompt_chars: null
+    max_prompt_note: No published prompt limit found
+    negative_prompt: false
+    native_audio: true
+    dialogue_format: double quotes
+    prompt_language: en
+    speech_languages[10]: en,zh,ja,ko,es,fr,de,pt,ru,ar
+    turkish_speech: false
+    turkish_speech_note: Not in the official list; do not leave Turkish speech to the model; use Turkish TTS + lip-sync or a voice-over in edit.
+speech_only_models:
+  "seedance-2.0":
+    speech_languages[5]: en,zh,ja,ko,+ others
+    turkish_speech: false
+    note: "Reference only; other limits not verified, so not selectable in prompt_pack."

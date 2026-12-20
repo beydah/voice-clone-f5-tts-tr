@@ -1,0 +1,38 @@
+purpose: "Paths, names, bootstrap (Stage 0) and role-doc checklist (Stage 1). Sibling skills use it when creating files."
+legacy: An existing file that breaks these rules is not renamed (broken-reference risk); note it in open_notes.
+names[9]{entity,rule,example}:
+  role folder,NN_kebab-case,02_automation-engineer
+  research file,plan-research-YYYY-MM-DD.toon,plan-research-2026-09-04.toon
+  plan file,plan-implementation-YYYY-MM-DD-<topic>.toon,plan-implementation-2026-09-04-ssr-parity.toon
+  question set,plan-questions-YYYY-MM-DD-<topic>.toon,plan-questions-2026-09-04-ssr-parity.toon
+  sub-agent brief,brief-YYYY-MM-DD-<topic>-<agent>.toon,brief-2026-09-04-ssr-parity-a1.toon
+  closing summary,plan-closing-YYYY-MM-DD-<topic>.toon,plan-closing-2026-09-04-ssr-parity.toon
+  skill folder,kebab-case/SKILL.md,.agents/skills/ssr-data-parity/SKILL.md
+  tool file,snake_case.py,.agents/tools/render_parity_audit.py
+  test file,test_snake_case.py,.agents/tests/test_render_parity.py
+general[7]{id,rule}:
+  N1,"Only a-z, 0-9, - and _ in file names; no spaces, accents or capitals."
+  N2,Dates are ISO 8601 YYYY-MM-DD in these names.
+  N3,"<topic> is at most 5 words, kebab-case, identifies the task."
+  N4,A second research run the same day appends to the existing research file.
+  N5,"A second plan the same day has a different topic, so a separate file."
+  N6,Verify a directory exists before adding a file; create it if not.
+  N7,"Output priority: .toon > .md > .html > .pdf > .docx; plan-loop records are always .toon."
+locations[4]{output,path}:
+  "research, plans, questions, briefs, closing summaries",.agents/skills/plan-loop/outputs/
+  created skills,.agents/skills/<skill-name>/SKILL.md
+  created tools,.agents/tools/<tool_name>.py
+  created tests,.agents/tests/test_<topic>.py
+location_rules: "Write only under the project's .agents/, never a local .claude/. Each skill keeps its results in its own outputs/ (plural). The plan-loop outputs are the single plan record; roles keep no separate plan file. The legacy .agents/auto/ folder is abandoned."
+bootstrap:
+  check: test -d .agents && echo exists || echo missing
+  missing: "create .agents/skills/, .agents/tools/, .agents/tests/, .agents/skills/plan-loop/outputs/ and a short .agents/README.md describing each folder in one paragraph; never rewrite that README later"
+  present: only create .agents/skills/plan-loop/outputs/ if absent
+role_choice: "The role the user named; else the AGENT.md closest to the task (one-sentence reason); else 01_product-manager or the lowest-numbered role; no roles folder: ask."
+role_docs[5]{file,check}:
+  AGENT.md,"role definition, limits and decision authority are current"
+  RULES.toon,rules still match practice; append new user rules as dated rows
+  KNOWLEDGE.toon,domain and technical knowledge is still true
+  MEMORY.toon,append-only decision log; add this run's decisions
+  TASKS.toon,open and closed items reflect reality
+role_doc_rules: "Read every file at the start of each run. Check factual accuracy (claims vs code, git, live state), stale references and missing records. Unsure: leave it and add a needs-verification note. Never rewrite dated history. Do 5-8 fixes; record each as a role_doc_updates row {file,change,reason}."

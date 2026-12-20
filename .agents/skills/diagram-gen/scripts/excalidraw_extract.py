@@ -663,6 +663,7 @@ def to_json(path: Path, scene: Scene) -> str:
             "edges": [asdict(edge) for edge in scene.edges],
         },
     }
+    payload = {"status": "ok", **payload}
     return json.dumps(payload, indent=2, ensure_ascii=False)
 
 

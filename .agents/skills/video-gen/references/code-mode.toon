@@ -1,0 +1,101 @@
+title: Code mode reference
+purpose: "Code mode: project folder, scene contract, motion and encoding rules, audio plan, formats, safe areas, styles, brand tokens"
+load_when: "Any -code run, before writing spec, scenes and cues"
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[14]{id,level,heading}:
+  intro,1,Overview
+  1-roles-and-project-folder,2,1. Roles and project folder
+  2-scene-contract-templatesscenehtml,2,2. Scene contract (`templates/scene.toon`)
+  3-deterministic-webgl-threejs-inside,2,3. Deterministic WebGL / Three.js inside scenes
+  4-motion-encoding-rules,2,4. Motion & encoding rules
+  5-audio-plan-cuesjson,2,5. Audio plan (`cues.toon` -> `scripts/motion_audio.py` v6)
+  6-judge-rounds-and-duration,2,6. Judge rounds and duration changes
+  7-formats-styles-and-brand,2,"7. Formats, styles and brand"
+  1-formats-and-duration-templates,3,1. Formats and duration templates
+  duration-templates-scene-boundaries-seconds,4,"Duration templates (scene boundaries, seconds)"
+  2-styles,3,2. Styles
+  topic-specific-custom-style,4,Topic-specific custom style
+  brand-overlay,4,Brand overlay
+  3-brand-tokens---product-specific,3,3. Brand tokens - product-specific
+items[81]{section,kind,text}:
+  intro,p,"Read when running `/video-gen -code`: project layout, scene contract, WebGL/Three.js determinism, motion rules, audio plan, judge rounds."
+  1-roles-and-project-folder,li,"**Director** (you): intake -> storyboard -> scene code -> render."
+  1-roles-and-project-folder,li,"**Judge**: `contact.png` + `motion_check.py` output -> rubric in SKILL.md (pass >= 80). Visual review may go to a small-tier sub-agent; ask it for a text report, not the image."
+  1-roles-and-project-folder,code,"outputs/<YYYY-MM-DD>_<slug>/\n  spec.toon     {\"format\":\"youtube\",\"duration\":25,\"fps\":30,\"style\":\"studio\",\"capture\":\"png\",\"crf\":16,\"audio\":\"audio.wav\",\"out\":\"out.mp4\"}\n  scenes.html   <section class=\"scene\" data-start data-end> blocks\n  extra.js      optional: window.__extraReady (Promise) & async window.SCENE_UPDATE(scene, localT, t)\n  cues.toon     audio plan (48kHz stereo)\n  assets/       images, webm clips, svg, local three.min.js\n  preview/      preview frames            (git-ignored)\n  out.mp4, contact.png                    (git-ignored)"
+  2-scene-contract-templatesscenehtml,li,"`.scene[data-start][data-end]` in seconds; `data-in` / `data-out` set the scene fade time. Final scene automatically stays visible at `t == duration` (never blank)."
+  2-scene-contract-templatesscenehtml,li,"Children: `data-anim` = `fade | rise | drop | left | right | scale | zoom-in | pop | blur | wipe | reveal-up | tilt-in | type | count | draw`"
+  2-scene-contract-templatesscenehtml,li1,"`data-at` (or `data-delay`, seconds relative to the scene), `data-dur`, `data-ease` = `expo | out | quart | inout | expoInOut | back | spring | linear`"
+  2-scene-contract-templatesscenehtml,li1,"`data-exit` = `fade | rise | drop | scale | left | right | blur`, `data-exit-at`, `data-exit-dur`."
+  2-scene-contract-templatesscenehtml,li1,"`tilt-in`: optional `data-ry` (default `-10`) and `data-rx` (default `6`) for Linear/Vercel 3D perspective settles."
+  2-scene-contract-templatesscenehtml,li1,"`count`: `data-to`, `data-from`, `data-dec`, `data-prefix`, `data-suffix`. `draw`: SVG stroke reveal."
+  2-scene-contract-templatesscenehtml,li,"`[data-kb=\".08\"]` slow zoom on an image (Ken Burns)."
+  2-scene-contract-templatesscenehtml,li,"`<video data-src=\"assets/x.webm\" data-offset=\"2\" loop>` plays frame-locked."
+  2-scene-contract-templatesscenehtml,li,"Classes: `.safe`, `.eyebrow`, `.h1`, `.h2`, `.body`, `.big`, `.card`, `.glass`, `.pill`, `.accent`, `.media`, `.stage-grid`, `.device-3d`, `.tabular`."
+  2-scene-contract-templatesscenehtml,li,Unit `var(--u)` = 1% of the short side; the type scale grows automatically in vertical formats.
+  2-scene-contract-templatesscenehtml,li,"Worked example: `references/example-reel.toon` (spec and cues in its header comment)."
+  3-deterministic-webgl-threejs-inside,li,"`motion_render.py` launches Chromium with `--enable-webgl --ignore-gpu-blocklist --use-angle=swiftshader --enable-unsafe-swiftshader` by default (`spec.webgl: true`)."
+  3-deterministic-webgl-threejs-inside,li,"Never drive Three.js with `requestAnimationFrame`! Instead:"
+  3-deterministic-webgl-threejs-inside,ol1,"Load Three.js locally from `assets/` via `spec.head_html` (`<script src=\"assets/three.min.js\"></script>`)."
+  3-deterministic-webgl-threejs-inside,ol1,"Create `new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })`."
+  3-deterministic-webgl-threejs-inside,ol1,Set `window.__extraReady = Promise.resolve(...)` if loading assets/textures asynchronously.
+  3-deterministic-webgl-threejs-inside,ol1,"In `window.SCENE_UPDATE = (scene, localT, t) => { ... }`, compute mesh rotation, camera position, and material color purely as functions of `localT` / `t`, then call `renderer.render(threeScene, camera)` synchronously!"
+  4-motion-encoding-rules,table-head,Token | Seconds | Use
+  4-motion-encoding-rules,row,"micro | 0.15-0.25 | badge, tick, pop"
+  4-motion-encoding-rules,row,short | 0.35-0.55 | text entrance (rise/reveal-up/fade)
+  4-motion-encoding-rules,row,"medium | 0.65-0.95 | card, 3D tilt-in, media, line drawing"
+  4-motion-encoding-rules,row,"long | 1.1-1.5 | counter, large transition, blur-in"
+  4-motion-encoding-rules,row,scene-in/out | 0.18-0.30 | scene opacity transition
+  4-motion-encoding-rules,li,"Default capture is lossless `png` pipe (`spec.capture: \"png\"`) encoded at `libx264 -profile:v high -level 4.1 -crf 16` with explicit `bt709` color metadata (`lanczos+accurate_rnd+full_chroma_int`) and `+faststart` for crystal-clear UI typography."
+  4-motion-encoding-rules,li,"Export README GIF & poster directly from the rendered MP4: `python scripts/motion_render.py <project> --gif demo.gif --gif-fps 15 --gif-width 960 --poster poster.png --poster-at 1.5 --json`"
+  4-motion-encoding-rules,li,"Reading order = entrance order: eyebrow -> title -> visual -> detail -> CTA. Stagger 0.08-0.15 s, at most 5 entrances per scene, one hero element per scene."
+  4-motion-encoding-rules,li,"On-screen time >= words / 3 s + 0.5 s. First 1 s = motion + promise; last 2-3 s = one CTA, readable while still."
+  4-motion-encoding-rules,li,"Cuts on beats: multiples of `60/bpm`."
+  4-motion-encoding-rules,li,"**Determinism:** compute everything from `t`. No CSS animation/transition, `Math.random`, `Date.now`, `setInterval`."
+  5-audio-plan-cuesjson,p,"Synthesizes **48 kHz true stereo** WAV using **SciPy + Spotify Pedalboard** DSP (pure-numpy fallback when absent): pink/brown noise sweeps, modal glass/mechanical UI taps, tape-saturated mono sub-bass, plate reverb, sidechain SFX ducking, Mid/Side low-end tightening, and `-1 dBFS` bus limiter."
+  5-audio-plan-cuesjson,"code:json","{\"duration\": 24, \"bpm\": 120, \"mood\": \"tech\", \"target_rms\": 0.14,\n \"sfx\": [{\"t\": 0.0, \"type\": \"sub_drop\"}, {\"t\": 4.5, \"type\": \"air_whoosh\"}, {\"t\": 5.2, \"type\": \"glass_tap\"}, {\"t\": 14.8, \"type\": \"warm_confirm\"}],\n \"files\": [{\"path\": \"assets/voice.wav\", \"t\": 0.5, \"gain\": 1.0}],\n \"duck\": 0.35, \"music_gain\": 1.0, \"sfx_gain\": 0.90}"
+  5-audio-plan-cuesjson,li,"mood: `tech` (Moog-filtered 8th bass + stereo pluck arp + kick/hat + plate glue), `upbeat`, `calm`, `cinematic`, `none`."
+  5-audio-plan-cuesjson,li,"SFX (16): `whoosh`, `air_whoosh`, `swoosh_down`, `hit`, `sub_drop`, `bass_swell`, `click`, `ui_click`, `glass_tap`, `mech_switch`, `tick`, `pop`, `chime`, `warm_confirm`, `shimmer`, `rise` (`rise`/`bass_swell` climax on cue)."
+  5-audio-plan-cuesjson,li,At most 1 whoosh per cut; hit/sub_drop/shimmer/warm_confirm only for key narrative beats; video must work muted.
+  6-judge-rounds-and-duration,li,"`motion_check.py` checks resolution, duration, BT.709 tags, audio presence, and **blank opening/ending frames**. Fix `status: fail` before scoring."
+  6-judge-rounds-and-duration,li,Below 80 -> fix the **single** root cause of the lowest dimension; max 3 rounds.
+  6-judge-rounds-and-duration,li,`spec.duration` and `cues.duration` must match.
+  7-formats-styles-and-brand,p,"Read when choosing the platform format and storyboard timing (section 1), the visual style preset (section 2), or applying a product brand (section 3)."
+  1-formats-and-duration-templates,table-head,spec.format | Size | Ratio | Safe area (left/right/top/bottom) | Platform
+  1-formats-and-duration-templates,row,"reel | 1080x1920 | 9:16 | 7/12/11/20 % | Instagram Reels"
+  1-formats-and-duration-templates,row,"tiktok | 1080x1920 | 9:16 | 7/14/9/22 % | TikTok (right icon column, bottom caption)"
+  1-formats-and-duration-templates,row,"shorts | 1080x1920 | 9:16 | 7/12/9/18 % | YouTube Shorts"
+  1-formats-and-duration-templates,row,"story | 1080x1920 | 9:16 | 6/6/13/16 % | Instagram Story"
+  1-formats-and-duration-templates,row,"feed45 | 1080x1350 | 4:5 | 6/6/6/8 % | Instagram feed"
+  1-formats-and-duration-templates,row,"square | 1080x1080 | 1:1 | 6/6/6/8 % | Square post"
+  1-formats-and-duration-templates,row,"youtube | 1920x1080 | 16:9 | 5/5/6/8 % | YouTube landscape"
+  1-formats-and-duration-templates,row,"linkedin | 1920x1080 | 16:9 | 5/5/6/8 % | LinkedIn 16:9 Launch"
+  1-formats-and-duration-templates,row,"github | 1280x720 | 16:9 | 5/5/6/8 % | GitHub README 16:9"
+  1-formats-and-duration-templates,row,"youtube4k | 3840x2160 | 16:9 | 5/5/6/8 % | YouTube 4K (slow render)"
+  1-formats-and-duration-templates,p,"FPS: 30 by default. For an \"on twos\" feel in paper/pixel styles, quantize `t` in `extra.js` with `Math.floor(t*12)/12`. Render time is about 3-4x the video duration (1080p PNG pipe)."
+  duration-templates-scene-boundaries-seconds,table-head,Duration | Hook | Body | CTA
+  duration-templates-scene-boundaries-seconds,row,10 | 0-2.5 | 2.5-7.5 (1-2 scenes) | 7.5-10
+  duration-templates-scene-boundaries-seconds,row,15 | 0-3 | 3-11 (2 scenes) | 11-15
+  duration-templates-scene-boundaries-seconds,row,20 | 0-3 | 3-16 (3 scenes) | 16-20
+  duration-templates-scene-boundaries-seconds,row,25 | 0-3.5 | 3.5-21.5 (4 scenes) | 21.5-25
+  duration-templates-scene-boundaries-seconds,row,30 | 0-3.5 | 3.5-26 (4 scenes) | 26-30
+  duration-templates-scene-boundaries-seconds,p,"Other durations: hook 15-20 %, CTA 15-20 %, split the body into equal scenes (3-5 s each). For a looping video, make the last frame match the first."
+  2-styles,p,"`spec.style` selects the `[data-style]` token set in `templates/scene.toon`. Every style defines these tokens: `--bg --card --line --ink --ink2 --mute --accent --accent2 --warn --font --mono --display --radius`. Define the same tokens when adding a new style."
+  2-styles,table-head,"# | style | Look | Motion | Fits | Risk"
+  2-styles,row,"01 | `brand` **(default)** | Geist + Geist Mono, light theme #f9fafb, white card, #e5e7eb line, 10px radius, mono uppercase eyebrow, badge | rise/fade, short stagger, counter, line drawing | Reports, product, education, corporate announcements | Very plain, so the hook must be strong"
+  2-styles,row,"02 | `editorial` | Cream paper, Instrument Serif headline, thin rules, orange accent | Slow wipe, one big number, real-scale comparison | Data stories, news, research | Slow pace can bore in short formats"
+  2-styles,row,"03 | `kinetic` | Black ground, neon lime accent, giant type, square corners | Fast pop/scale, word by word, beat-locked cuts | TikTok/Reels hooks, campaigns, announcements | Legibility: >= 0.3 s per word"
+  2-styles,row,"04 | `cinematic` | Navy ground + radial light, serif headline, gold secondary accent | Blur-in, slow Ken Burns, long transitions | Brand film, premium, travel/study abroad | Low-contrast text on dark"
+  2-styles,row,"05 | `playful` | Warm cream, thick black outline, rounded corners, coral/blue | back/spring easing, pop, bounce | Students, summer school, social content | Loses seriousness for corporate topics"
+  2-styles,row,"06 | `studio` | Obsidian #09090b + cyan #06b6d4 glow, glass cards, Inter + JetBrains Mono, tabular-nums | expo easing, 3D tilt-in, reveal-up, beat-synced WebGL | DevTools, SaaS, 3D/CAD, GitHub & LinkedIn launches | Avoid low-contrast gray body text"
+  topic-specific-custom-style,p,"If the topic calls for another language (blueprint, risograph, VHS, 8-bit, map), define a new `[data-style=\"x\"]` block in the `<style>` at the top of `scenes.html`. Rules: derive the palette from the style's real source, at most 2 font families, one dominant accent color, text contrast >= 4.5:1. Mix styles (2) only as one main style plus one texture layer."
+  brand-overlay,p,"When a product brand is requested, overlay the tokens from the brand table below (or `LOCAL.md`) on top of the style (`[data-style=\"brand\"]{--accent:#...}`) and put the logo SVG under `assets/`."
+  3-brand-tokens---product-specific,p,Fill this file per project (or put the values in `LOCAL.md`). Write `TODO (verify)` for unknown fields.
+  3-brand-tokens---product-specific,table-head,Field | Value
+  3-brand-tokens---product-specific,row,Product / site | TODO (verify)
+  3-brand-tokens---product-specific,row,Primary color (`--accent`) | TODO (verify)
+  3-brand-tokens---product-specific,row,Secondary color (`--accent2`) | TODO (verify)
+  3-brand-tokens---product-specific,row,Font | TODO (verify) (else the style's font)
+  3-brand-tokens---product-specific,row,Logo SVG path | TODO (verify)
+  3-brand-tokens---product-specific,row,CTA text / URL | TODO (verify)
+  3-brand-tokens---product-specific,row,Default style | brand
+  3-brand-tokens---product-specific,p,"Usage: put `<style>[data-style=\"brand\"]{--accent:#...;--accent2:#...}</style>` at the top of `scenes.html`."

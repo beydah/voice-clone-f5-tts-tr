@@ -1,0 +1,37 @@
+title: First-Time Setup — Bootstrap Checklist
+purpose: "Path A: first visit setup, baseline, bootstrap, cache write"
+load_when: first_time_detect.py reports first-time
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[6]{id,level,heading}:
+  intro,1,Overview
+  a1-project-detection,2,A1. Project detection
+  a2-agents-skeleton,2,A2. `.agents/` skeleton
+  git-baseline-before-any-write,2,Git baseline (before any write)
+  a3-bounded-docs-fixes,2,A3. Bounded docs fixes
+  ending-the-run,2,Ending the run
+items[25]{section,kind,text}:
+  intro,p,"Detailed contract for `welcome` Path A (steps A1-A3). Everything is \"create only what is missing, never overwrite\"."
+  a1-project-detection,table-head,Signal | Reads as
+  a1-project-detection,row,"`package.json` | Node project (check `scripts`, workspaces for monorepo)"
+  a1-project-detection,row,"`pyproject.toml`, `requirements.txt` | Python"
+  a1-project-detection,row,"`go.mod`, `Cargo.toml`, `composer.json`, `Gemfile` | Go, Rust, PHP, Ruby"
+  a1-project-detection,row,Several manifests in sibling folders | monorepo or multi-repo workspace
+  a1-project-detection,row,"`Dockerfile`, `docker-compose.yml`, CI folder | deployment surface"
+  a1-project-detection,p,"Count surfaces with Glob: routes/pages, API handlers, tests, source files. Skip `node_modules/ .git/ dist/ build/ .next/ vendor/ .venv/ __pycache__/`. Read the project README (root or `docs/README.md`), `CONTRIBUTING.md`, a few `docs/**/*.md` and `CHANGELOG.md`; stop after the picture is clear."
+  a2-agents-skeleton,code,".agents/\n  README.md            create only if this and docs/README.md are both missing\n  roles/<NN_role>/     AGENT.md RULES.toon KNOWLEDGE.toon MEMORY.toon TASKS.toon\n  skills/welcome/      outputs/   (context.toon continuity cache, reports, docs-changes.toon)\n  tools/               python tools: argparse, --json, mandatory `status` field\n  tests/               pytest, marked static or live"
+  a2-agents-skeleton,p,"Checklist:"
+  a2-agents-skeleton,li,"[ ] `.agents/` created only if missing; existing files untouched."
+  a2-agents-skeleton,li,"[ ] Role folder named `NN_kebab-case`; files as stubs (see `role-files.toon`)."
+  a2-agents-skeleton,li,"[ ] `MEMORY.toon` first dated entry: \"role created from first /welcome run\"."
+  a2-agents-skeleton,li,"[ ] `skills/welcome/outputs/` exists (plural name); no `state/` folder."
+  a2-agents-skeleton,li,"[ ] Skill sync / global install reported in one line."
+  git-baseline-before-any-write,ol,"No git: write a stack-appropriate `.gitignore` (at least `.env*`, OS and editor junk, build and dependency folders), `git init`, inspect `git status` for secrets, build output and database files, then commit `chore: baseline commit`."
+  git-baseline-before-any-write,ol,"Git present: read `git log -3` and `git status --porcelain`. Uncommitted work means every later edit is flagged \"made on top of uncommitted work\"."
+  git-baseline-before-any-write,ol,Stage by file name; verify with `git log -1 --oneline`.
+  a3-bounded-docs-fixes,p,"Allowed:"
+  a3-bounded-docs-fixes,li,"Broken relative link or inline path in a `*.md` file: if exactly one file with that basename exists, rewrite the path; otherwise list as `needs_review`."
+  a3-bounded-docs-fixes,li,"A verifiable fact that contradicts code or CI (version, count, command output): update the doc to match the running truth."
+  a3-bounded-docs-fixes,p,"Forbidden: deleting sections, rewriting files, reinterpreting decisions or requirements, adding secrets, touching dated history (changelog, logs)."
+  a3-bounded-docs-fixes,p,"Log each edit in `outputs/docs-changes.toon`:"
+  a3-bounded-docs-fixes,code,"changes[N]{date,file_line,before,after,reason}:  (one row per edit, see templates/docs-changes.toon)"
+  ending-the-run,p,"Write `outputs/context.toon` (HEAD SHA, date, mode, role, ten-line project summary) and the dated report so the next `/welcome` detects \"returning\"."

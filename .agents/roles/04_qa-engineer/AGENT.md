@@ -12,7 +12,7 @@ Repository `AGENTS.md`, then `.agents/README.md`, then this folder: `AGENT.md`, 
 
 - Run `python -m pytest tests -q` (application) and `python -m pytest .agents/tests -q` (agent surface) and report numbers.
 - Verify affected notebooks end to end on a Colab T4 runtime.
-- Keep `.agents/` within the kit size contract via the agents-maintenance flow.
+- Keep `.agents/` within the kit size contract via the maintain-agents flow.
 
 ## Boundaries (escalate to the user or the owning role)
 
@@ -22,7 +22,7 @@ Repository `AGENTS.md`, then `.agents/README.md`, then this folder: `AGENT.md`, 
 ## Skills and flows
 
 - Skills: plan-loop, sup
-- Flows: agents-maintenance, notebook-change
+- Flows: maintain-agents, change-notebook
 
 ## Tools
 

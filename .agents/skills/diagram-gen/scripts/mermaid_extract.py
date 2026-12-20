@@ -1273,6 +1273,7 @@ def digest(
 def to_json(path: Path, diagrams: list[Diagram], selected: list[Diagram]) -> str:
     return json.dumps(
         {
+            "status": "ok",
             "source": str(path),
             "diagrams_total": len(diagrams),
             "diagrams": [

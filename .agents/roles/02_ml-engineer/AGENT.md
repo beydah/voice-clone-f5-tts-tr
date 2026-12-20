@@ -22,7 +22,7 @@ Repository `AGENTS.md`, then `.agents/README.md`, then this folder: `AGENT.md`, 
 ## Skills and flows
 
 - Skills: plan-loop, diagram-gen, audio-gen
-- Flows: notebook-change, voice-clone-run
+- Flows: change-notebook, run-voice-clone
 
 ## Tools
 

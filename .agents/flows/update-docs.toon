@@ -1,0 +1,30 @@
+name: update-docs
+version: 1
+description: "Write or revise the English documentation (README, ARCHITECTURE, USAGE, AUDIO_GUIDELINES) and Turkish narration scripts so they match the code and read well."
+est_time: 20-60 min
+skills[3]: content-loop,artifact-gen,diagram-gen
+tools[0]:
+roles[2]: 05_content-editor,01_product-manager
+note: "Commands run from the repository root. Docs and code comments are English; narration scripts are Turkish."
+purpose: Keep the toolkit understandable for first-time Colab users and accurate for local users.
+use_when[2]:
+  - After a pipeline or CLI change.
+  - New narration scripts for demos or the batch blog corpus.
+avoid_when[1]:
+  - "Changing behavior: use change-notebook first."
+inputs[1]:
+  - The change or the script brief.
+steps[5]{id,kind,auto,text,run}:
+  s1,skill,false,"Run skill `content-loop` (its LOCAL.md: narration scripts and docs instead of CMS items).",""
+  s2,manual,false,"Check every command and flag against `source/voice_clone/cli.py` and `source/clean_audio.py`.",""
+  s3,skill,false,Update the pipeline diagram in `docs/ARCHITECTURE.md` with `diagram-gen` when stages change.,""
+  s4,manual,false,"Narration scripts: spoken Turkish, numbers written out, no URLs; terms the model mispronounces go to `PHONETIC_DICTIONARY`.",""
+  s5,approval,false,Commit by named paths; push only with the user's yes.,""
+failure[1]:
+  - "A documented flag does not exist: fix the doc or file a change-notebook."
+outputs[1]:
+  - "`.agents/skills/content-loop/outputs/<YYMMDD>_<slug>/` (git-ignored)."
+done[1]:
+  - Docs and scripts match the code; links resolve.
+related[1]{flow,why}:
+  run-voice-clone,narration scripts are synthesized there.

@@ -1,25 +1,8 @@
-goal: ""
-questions[5]:
-  - id: 1
-    question: ""
-    options: []
-    recommendation: ""
-  - id: 2
-    question: ""
-    options: []
-    recommendation: ""
-  - id: 3
-    question: ""
-    options: []
-    recommendation: ""
-  - id: 4
-    question: ""
-    options: []
-    recommendation: ""
-  - id: 5
-    question: ""
-    options: []
-    recommendation: ""
-decisions: []
+topic: ""
+questions[5]{id,kind,question,options,recommendation,answer}:
+  1,scope,"","","",""
+  2,design,"","","",""
+  3,priority,"","","",""
+  4,risk-rollback,"","","",""
+  5,definition-of-done,"","","",""
 assumptions: []
-unresolved: []

@@ -1,5 +1,21 @@
-file: ""
-channels: ""
-sample_rate: ""
-peak_db: ""
+# Per-round render report. One file per round: outputs/<run>/mix-report-r<N>.toon.
+slug: ""
+round: 1
+spec: spec.toon
+wav: mix.wav
+mp4: ""
+target_lufs: -20
+measured_lufs: ""
+peak_dbfs: ""
+duration_s: ""
 clipping: []
+changed_axis: ""
+scores:
+  tech: ""
+  sync: ""
+  tone: ""
+  mix: ""
+  brief: ""
+  total: ""
+assumptions[0]:
+next: ""

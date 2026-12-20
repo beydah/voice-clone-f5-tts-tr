@@ -29,6 +29,8 @@ def make_skill(root, name, body="body", local=None):
     (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: test skill\n---\n{body}\n", encoding="utf-8")
     (d / "references").mkdir()
     (d / "references" / "a.md").write_text("ref", encoding="utf-8")
+    (d / "tests").mkdir()
+    (d / "tests" / "test_a.py").write_text("import pytest\n", encoding="utf-8")
     (d / "outputs").mkdir()
     (d / "outputs" / "x.txt").write_text("skip me", encoding="utf-8")
     if local:
@@ -41,7 +43,7 @@ def test_dry_run_writes_nothing(tmp_path):
     src, home = tmp_path / "skills", tmp_path / "home"
     make_skill(src, "welcome")
     res = mod.run(src, home, ["welcome"])
-    assert res["status"] == "changes" and res["count"] == 6 and not res["applied"]
+    assert res["status"] == "changes" and res["count"] == 9 and not res["applied"]
     assert not (home / ".claude").exists()
 
 
@@ -55,6 +57,7 @@ def test_install_global_copies_all_harness_dirs_and_skips_outputs(tmp_path):
     for rel in (".claude/skills", ".codex/skills", ".agents/skills", ".gemini/skills", ".gemini/antigravity/skills"):
         assert (home / rel / "sup" / "SKILL.md").is_file()
         assert (home / rel / "sup" / "references" / "a.md").is_file()
+        assert (home / rel / "sup" / "tests" / "test_a.py").is_file()
         assert not (home / rel / "sup" / "outputs").exists()
         assert not (home / rel / "sup" / "LOCAL.md").exists()
     assert mod.run(src, home, ["sup"])["status"] == "pass"
@@ -153,3 +156,43 @@ def test_prune_removes_stale_files_but_keeps_local_outputs_and_other_skills(tmp_
     assert (dst / "LOCAL.md").read_text(encoding="utf-8") == "mine"
     assert (dst / "outputs" / "run.txt").exists() and other.exists()
     assert mod.run(src, home, ["sup"], prune=True)["status"] == "pass"
+
+
+def test_openbot_dist_writes_one_zip_per_skill(tmp_path):
+    import zipfile
+    main = load().main
+    src = tmp_path / "skills" / "demo"
+    (src / "references").mkdir(parents=True)
+    (src / "SKILL.md").write_text("---\nname: demo\ndescription: d\n---\n", encoding="utf-8")
+    (src / "references" / "a.md").write_text("x", encoding="utf-8")
+    (src / "outputs").mkdir()
+    (src / "outputs" / "local.txt").write_text("x", encoding="utf-8")
+    out = tmp_path / "dist"
+    assert main(["--source", str(tmp_path / "skills"), "--openbot-dist", str(out)]) == 0
+    names = zipfile.ZipFile(out / "demo.zip").namelist()
+    assert "demo/SKILL.md" in names and "demo/references/a.md" in names
+    assert not any("outputs" in n for n in names)
+
+
+def test_prune_removes_empty_state_but_keeps_state_with_data(tmp_path):
+    mod = load()
+    src, home = tmp_path / "skills", tmp_path / "home"
+    make_skill(src, "sup")
+    make_skill(src, "welcome")
+    (src / "sup" / "state").mkdir()
+    (src / "sup" / "state" / "x.toon").write_text("k: v", encoding="utf-8")
+    mod.run(src, home, ["sup", "welcome"], write=True, global_only=True)
+    root = home / ".claude" / "skills"
+    assert not (root / "sup" / "state").exists()  # a stray source state/ is never copied
+    (root / "sup" / "state").mkdir()
+    (root / "sup" / "state" / ".gitkeep").write_text("", encoding="utf-8")
+    (root / "welcome" / "state").mkdir()
+    (root / "welcome" / "state" / "cache.toon").write_text("k: v", encoding="utf-8")
+    res = mod.run(src, home, ["sup", "welcome"], prune=True)
+    assert res["status"] == "changes" and res["pruned"] == []
+    assert res["pruned_state"] == [str(root / "sup" / "state")]
+    assert res["state_kept"] == [str(root / "welcome" / "state")]
+    res = mod.run(src, home, ["sup", "welcome"], write=True, global_only=True, prune=True)
+    assert res["status"] == "applied"
+    assert not (root / "sup" / "state").exists()
+    assert (root / "welcome" / "state" / "cache.toon").is_file()

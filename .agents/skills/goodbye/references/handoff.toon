@@ -1,0 +1,36 @@
+purpose: "Steps 4-5 and the closing summary: tasks, continuity cache, commit, push."
+order[5]:
+  - "doc and memory fixes first, so the commit contains them"
+  - tasks for tomorrow
+  - continuity cache
+  - commit without asking (local and reversible)
+  - ask one line only before push
+tasks:
+  count: "exactly five, fewer if five evidenced ones do not exist"
+  sources: "unfinished work, look-later topics, unresolved problems, uncommitted changes, TODO/FIXME markers, Step 1 needs_review items"
+  fields: "what (verb-first sentence), evidence (session moment or file:line), why tomorrow"
+  rules: no task without evidence; a problem seen a third time earns a task that turns it into a rule or skill update; grep MEMORY.toon and docs/CHANGELOG.md for a closure record first
+  draft: scripts/tomorrow_tasks.py --json collects open TASKS.toon rows and TODO markers
+cache:
+  when: only if .agents/skills/welcome/ exists
+  path: .agents/skills/welcome/outputs/context.toon
+  rule: "overwrite, never append, right before the commit; /welcome compares HEAD with git rev-parse HEAD; never secrets"
+  command: "python scripts/tomorrow_tasks.py --cache --json (fills HEAD, Date, latest, open; add Role and summary by hand)"
+  shape: templates/continuity-cache.toon
+commit[7]:
+  - "run git status --porcelain (scripts/uncommitted_scan.py --json flags risky files); nothing to commit: say so"
+  - stage this session's files by name; never git add -A or git add . (another session's staged files would leak in)
+  - re-read git status --porcelain right before committing; take only your own files
+  - "never stage .env, key files, credential files or secret folders"
+  - "message in the repo's style (git log and its rules file: language, prefixes docs: feat: fix: refactor:): <prefix>: <what changed and why>"
+  - "verify with git log -1 --oneline; maintenance noise such as fatal: renaming pack can leave the commit intact"
+  - "hook failure: find and fix the cause, retry; never --no-verify, --force, reset --hard or rebase -i"
+push: "git remote -v; a remote exists: ask one line (Push to origin/<branch>?); no remote: do not ask; no upstream: get approval before push -u"
+multi_repo: commit in every affected repo with its own rules; nested product repo changes go to that repo's own history
+summary_sections[5]{section,content}:
+  Doc improvements,"file:line - before -> after - reason; fixed N, needs_review K (or no structure, skipped)"
+  5 skills,skill / moment / trigger
+  5 tips,observation / why / suggestion
+  5 tasks,what / evidence / why tomorrow
+  Git,"commit <hash> <message>; push: asked | pushed | no remote"
+summary_rule: the chat is the hand-off; fill templates/session-report.toon in your head or in outputs/ only if the user asks for a file

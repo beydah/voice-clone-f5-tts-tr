@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Render the two stand-up tables (Yesterday, Today) from a JSON file.
+"""Render the two stand-up tables (Yesterday, Today) from a TOON (or JSON) file.
 
-Input JSON: {"date": "...", "yesterday": [row, ...], "today": [row, ...]} where
+Input (templates/standup-tables.toon): {"date": "...", "yesterday": [row, ...], "today": [row, ...]} where
 a row has when, what, why, how, net_value. Output is Markdown with the columns
 When / What / Why / How / Net Value. Warns unless each table has exactly 5 rows.
 --write FILE saves TOON unless a .md file is explicitly requested.
@@ -18,19 +18,20 @@ COLS = [("when", "When"), ("what", "What"), ("why", "Why"), ("how", "How"),
 
 # A synced skill set shares the same audited TOON implementation.
 def toon_codec():
-    folder = Path(__file__).resolve().parents[2] / "welcome" / "scripts"
-    if not (folder / "_toon.py").is_file():
-        raise RuntimeError("Sync the welcome skill alongside this skill for TOON support.")
-    sys.path.insert(0, str(folder))
-    try:
-        import _toon
-        return _toon
-    finally:
-        sys.path.pop(0)
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parents[1] / "welcome" / "scripts", *(p / "tools" for p in here.parents)):
+        if (folder / "_toon.py").is_file():
+            sys.path.insert(0, str(folder))
+            try:
+                import _toon
+                return _toon
+            finally:
+                sys.path.pop(0)
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
 
 
 def add_args(p):
-    p.add_argument("--input", help="standup JSON file")
+    p.add_argument("--input", help="stand-up file: .toon (templates/standup-tables.toon) or .json")
     p.add_argument("--write", metavar="FILE")
 
 

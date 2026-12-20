@@ -1,0 +1,17 @@
+rules[5]{id,rule}:
+  R1,Outputs only under outputs/ (git-ignored) or the folder LOCAL.md names.
+  R2,"Use the user's exact wording; never invent prices, dates, claims or testimonials."
+  R3,"Only reference images the user owns or may use; no real public figures, no third-party logos, never imitate a living artist by name."
+  R4,"Paid generation, uploads and publishing are separate, user-approved steps."
+  R5,"Records (briefs, packs, reviews, hand-offs) are .toon; the image itself is PNG (JPG < 1 MB only when the platform compresses PNG badly)."
+export_checks[4]{id,check}:
+  E1,PNG at exact preset size x scale (verify with the --json output width/height).
+  E2,No text in unsafe zones; nothing clipped; glyphs and emoji render (no tofu boxes).
+  E3,"Contact sheet at 25 % zoom: the headline still reads."
+  E4,"Set within the byte budget: scripts/asset_budget.py."
+offline_scripts[3]{script,use,input}:
+  scripts/crop_box.py,Centered crop rectangle for a target ratio,"{\"width\":1200,\"height\":1000,\"ratio\":0.8}"
+  scripts/contrast_ratio.py,WCAG contrast between two hex colors,"{\"foreground\":\"#ffffff\",\"background\":\"#000000\"}"
+  scripts/asset_budget.py,List images over a byte budget,"{\"limit\":500,\"bytes\":{\"cover\":450,\"detail\":650}}"
+offline_usage: python scripts/<name>.py --input FILE --json (input .toon or .json) or --selftest
+output_priority: .toon > .md > .html > .pdf > .docx > image formats; images stay PNG because the deliverable is an image.

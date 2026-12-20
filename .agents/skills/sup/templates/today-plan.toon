@@ -1,5 +1,5 @@
 date: ""
-goal: ""
-actions: []
-dependencies: []
-done_when: ""
+candidates[1]{what,why_today,source,evidence,major,closure_checked}:
+  "","","","",false,false
+chosen: []
+dropped: []

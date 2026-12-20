@@ -1,0 +1,37 @@
+purpose: "Generative mode: write a prompt pack the user (or a later approved step) runs in the model's own interface. No API calls, no keys. Validate with scripts/prompt_pack.py against references/model-limits.toon."
+deprecated: Google Imagen models are deprecated (2026); do not plan with them.
+routing[5]{need,model,notes}:
+  "Photoreal people, product shots, consistent character across many images",nano-banana-pro,Many reference images; strong in-image text; conversational edits
+  "Fast iterations, simple edits",nano-banana,Fewer refs; keep prompts short
+  "Exact text, posters, UI-like layouts, instruction-following",gpt-image,"Only 1:1, 3:2, 2:3; crop afterwards with scripts/crop_box.py"
+  "Stylised art, mood boards, painterly looks",midjourney,"--ar, --no, --sref style ref, --oref object/character ref"
+  "Open-weight / self-hosted, precise edits with a reference",flux,"No negative prompt: phrase avoidances positively"
+prompt_blocks[8]{order,block,text}:
+  1,subject,"Who/what, count, pose or action, expression, wardrobe/material."
+  2,setting,"Place, time of day, props, background depth."
+  3,composition,"Shot size, angle, lens feel (35 mm, 85 mm), framing, negative space for text, rule of thirds."
+  4,lighting,"Key direction, quality (soft/hard), colour temperature, time of day."
+  5,style,Photographic / illustration / 3D / flat vector; palette from brand tokens; film stock or medium.
+  6,text_rendering,"Only if text must appear: exact string in double quotes, font style, placement; max ~6 words. Long or legal text: leave space and add it in code mode."
+  7,aspect,"Ratio from model limits and intended use (feed, OG, story)."
+  8,constraints,"Avoid list in negative only where the model supports it; otherwise positive phrasing (clean background with no text; hands relaxed, five fingers)."
+prompt_style: Write each prompt as natural prose built from the blocks in this order.
+consistency_rules[4]{id,rule}:
+  C1,"Build a character sheet first (neutral pose, front + 3/4 + profile, plain background); reuse it as ref 1 in every later prompt."
+  C2,Name the character the same way in every prompt and restate 3 fixed traits.
+  C3,Keep a style ref (palette/lighting sample) as ref 2; product or logo as ref 3.
+  C4,Record per image which refs were used (refs list) so revisions are reproducible.
+edits: "Describe only the change and what must stay; one change per edit turn; mask the region when supported. Outpainting: name the new ratio and what fills the new area. Pack entry: edit true + edit_of <id>."
+revisions: "After each review write: Fix: <defect> -> <fix>. Keep: <lock list>. Max 3 rounds per image, then change the base prompt or the model."
+pack_format:
+  top_level: "title, purpose, brand (tokens used), refs (id, description, path), images"
+  image_fields: "id, model, aspect, prompt, optional negative, refs (ids), text (exact in-image strings), edit (bool) + edit_of, revisions (strings)"
+  file: outputs/<job>/prompt-pack.toon (JSON also accepted)
+procedure[7]{step,text}:
+  1,Route the model per image; one line with the reason.
+  2,List refs; for a recurring character generate the sheet first.
+  3,Write prompts from the blocks.
+  4,Add edits as separate entries.
+  5,"Copy templates/prompt-pack.toon to outputs/<job>/prompt-pack.toon, fill it, run python scripts/prompt_pack.py outputs/<job>/prompt-pack.toon --json until status ok (or warn with each warning explained)."
+  6,"Hand off outputs/<job>/prompts.toon: one copy-ready block per image (model, ratio, refs to attach, prompt, negative/--no) plus the revision template."
+  7,"When results return, judge with the rubric and append revision prompts, max 3 rounds."

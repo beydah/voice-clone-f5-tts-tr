@@ -19,15 +19,16 @@ SECRET = re.compile(r"(?i)\b(api[_-]?key|token|password|secret)\s*[:=]\s*\S{6,}"
 
 # A synced skill set shares the same audited TOON implementation.
 def toon_codec():
-    folder = Path(__file__).resolve().parents[2] / "welcome" / "scripts"
-    if not (folder / "_toon.py").is_file():
-        raise RuntimeError("Sync the welcome skill alongside this skill for TOON support.")
-    sys.path.insert(0, str(folder))
-    try:
-        import _toon
-        return _toon
-    finally:
-        sys.path.pop(0)
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parents[1] / "welcome" / "scripts", *(p / "tools" for p in here.parents)):
+        if (folder / "_toon.py").is_file():
+            sys.path.insert(0, str(folder))
+            try:
+                import _toon
+                return _toon
+            finally:
+                sys.path.pop(0)
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
 
 
 def add_args(p):

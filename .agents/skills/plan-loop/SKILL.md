@@ -17,80 +17,74 @@ description: >
 Turn a task list into an approved plan, then act as the manager who delegates and verifies.
 Target time 25-30 minutes (siblings: `/sup` 5-10, `/goodbye` 15-20).
 
-The skill writes a plain plan file and asks for approval with the harness's ask tool. It does
-not use Claude Code Plan Mode, Codex plan mode or Antigravity's plan-approval flow: they differ
-per harness and add cost without adding anything here.
+The plan is a plain TOON file in `outputs/`; approval is a question to the user. Do not use any
+built-in plan mode: it differs per environment and adds nothing here. The plan-loop outputs are
+the only plan record; roles keep no separate plan file.
 
 ## Precedence
 
 A project's own full `plan-loop` flow wins over this one. `LOCAL.md` in this folder (role and
 plan locations, live-server rules) overrides this file on conflict.
 
-## Harnesses
-
-| Harness | Ask tool | Model ladder (cheap -> strong) |
-| --- | --- | --- |
-| Claude Code | `AskUserQuestion` (4 questions per call) | `haiku` / `sonnet` / `opus` |
-| Codex | its ask tool, else a chat question | `sol` / `terra` / `luna` |
-| Antigravity / Gemini | its ask tool, else a chat question | `flash_lite` / `flash` / `pro` |
-
-Cursor and MiniMax Code read `~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`;
-OpenBot imports skills as zip files. If this skill is missing from the global skill folder,
-install it with `python .agents/tools/skill_sync.py` (never copy `outputs/` or `state/`) and
-mention it in one line.
-
 ## Inputs
 
 - `$TASK`: the user's task list or goal.
-- `$ROLE`: one role for the whole run (rules in `references/naming-standards.md`).
+- `$ROLE`: one role for the whole run (`references/naming-standards.toon`, `role_choice`).
 
 ## Output contract
 
-- `outputs/plan-research-YYYY-MM-DD.toon` (append-only per day) and
-  `outputs/plan-implementation-YYYY-MM-DD-<topic>.toon` (one plan per run).
-- Role-doc fixes, any created skills/tools/tests, commits, and a closing summary in chat.
-- All paths follow `references/naming-standards.md`; read it before creating a file or folder.
+All records are `.toon` in `.agents/skills/plan-loop/outputs/` (names in
+`references/naming-standards.toon`):
+
+- `plan-research-YYYY-MM-DD.toon` (append-only per day)
+- `plan-questions-YYYY-MM-DD-<topic>.toon`
+- `plan-implementation-YYYY-MM-DD-<topic>.toon` (one plan per task)
+- `brief-YYYY-MM-DD-<topic>-<agent>.toon` (one per sub-agent)
+- `plan-closing-YYYY-MM-DD-<topic>.toon`
+
+Plus role-doc fixes, any created skills/tools/tests, commits and a closing summary in chat.
 
 ## Budgets
 
 | Stage | Limit |
 | --- | --- |
-| 1. Role docs | 5-8 fixes; the rest go to the plan's "Open Notes" |
+| 1. Role docs | 5-8 fixes; the rest go to the plan's `open_notes` |
 | 2. Research | 5 searches, at most 2 sources each |
-| 3-5. Skill/tool/test | one inventory pass per layer |
-| 6. Questions + plan | 5 questions in one round (two if the tool takes 4), one plan file |
-| 7. Delegation | at most 5 sub-agents |
+| 3. Skill/tool/test | one inventory pass per layer, 5 slots each |
+| 4-5. Questions + plan | 5 questions in one round, one plan file |
+| 6. Delegation | at most 5 sub-agents |
 | New files | 15 in total; more needs approval |
 
 If evidence for a stage does not come quickly, mark it "needs verification" and move on.
 
 ## Workflow
 
-0. **Bootstrap** `.agents/` if missing (`references/naming-standards.md`, Stage 0).
-1. **Role docs.** Pick `$ROLE`, then check and fix its `AGENT.md` and `.toon` files for
-   accuracy, stale references and missing records. Never rewrite dated history. Checklist in
-   `references/naming-standards.md`.
-2. **Research.** Five searches, one per angle: topic, alternatives, implementation, pitfalls,
-   measurement. Read `references/research-playbook.md` first. No project writes, no secrets,
-   summarise in your own words.
-3. **Skills, tools, tests** (5 slots each, not a quota). Per slot: existing is enough -> pick it;
-   incomplete -> propose an update in the plan; nothing exists -> create it, but only with
-   evidence. Inventory the project first and never duplicate a global skill. Read
-   `references/creation-rules.md` before creating anything.
-4. **Questions.** Ask exactly 5: scope, design choice, priority/dependency, risk/rollback,
-   definition of done. Wait for answers.
-5. **Plan.** Write the plan file with `scripts/plan_scaffold.py`, filling the sections in
-   `references/plan-template.md`. The verification plan needs a live smoke test for any external
-   path: a mocked test proves only the chain logic. Run `scripts/plan_lint.py`, summarise in chat
-   and ask "Approve and implement / Request changes / Cancel". Do not implement before approval.
-6. **Delegate.** You are the manager. Split the work into disjoint scopes, give each to the
-   cheapest adequate model, and put a "do not touch these paths" block in every brief
-   (`scripts/brief_builder.py`). Skip delegation when the job fits one file and one pass. Have
-   visual checks reported as text. Contract: `references/delegation-model.md`.
-7. **Verify.** A sub-agent's "done" is not evidence. Run `scripts/subagent_scope_check.py`, read
-   the changed files, run the tests or lint, confirm the done criterion.
-8. **Close.** Suggest exactly 5 evidenced next tasks, commit, print Completed / Blocked / Next 5.
-   Details and stop conditions: end of `references/delegation-model.md`.
+0. **Bootstrap** `.agents/` if missing (`references/naming-standards.toon`, `bootstrap`).
+1. **Role docs.** Pick `$ROLE`, read every file in its folder and fix `AGENT.md` and the
+   `.toon` files for accuracy, stale references and missing records. Never rewrite dated
+   history. Checklist: `references/naming-standards.toon`, `role_docs`.
+2. **Research.** Five searches, one per angle (topic, alternatives, implementation, pitfalls,
+   validation) per `references/research-playbook.toon`. Copy `templates/research-notes.toon`
+   to the day's research file and fill it with `scripts/research_log.py --add --write`.
+3. **Skills, tools, tests** (5 slots each, not a quota). Inventory first; pick, propose an
+   update, or create with evidence. Never duplicate a global skill. Rules:
+   `references/creation-rules.toon`.
+4. **Questions.** Ask the user exactly 5 (scope, design, priority, risk/rollback, definition of
+   done), using an ask tool if the environment has one, else plain chat. Draft them in
+   `templates/question-set.toon` with a recommended default each; save answers there. Wait.
+5. **Plan.** `scripts/plan_scaffold.py --write` creates the plan from
+   `templates/implementation-plan.toon`; fill the sections in `references/plan-format.toon`.
+   Any external path needs a live smoke test. Run `scripts/plan_lint.py`, summarise in chat and
+   ask "Approve and implement / Request changes / Cancel". Implement nothing before approval.
+6. **Delegate.** Split the work into disjoint file scopes and give each to the cheapest
+   adequate model (a sub-agent if the environment offers one; else do it yourself). Every brief
+   comes from `scripts/brief_builder.py` (shape: `templates/subagent-brief.toon`) and carries a
+   "do not touch these paths" block. Skip delegation when the job fits one file and one pass.
+   Contract: `references/delegation-model.toon`.
+7. **Verify.** A sub-agent's "done" is not evidence. Run `scripts/subagent_scope_check.py`,
+   read the changed files, run the tests or lint, confirm the done criterion.
+8. **Close.** Exactly 5 evidenced next tasks, commit, fill `templates/closing-summary.toon`
+   and print Completed / Blocked / Next 5. Stop conditions: `references/delegation-model.toon`.
 
 ## Boundaries
 
@@ -102,21 +96,29 @@ If evidence for a stage does not come quickly, mark it "needs verification" and 
 
 ## Files
 
-| Templates | Use |
+| References (`.toon`) | Use |
 | --- | --- |
-| `templates/research-notes.toon` | Stage 2 record of the 5 searches |
-| `templates/question-set.toon` | the 5 questions with recommended defaults |
-| `templates/implementation-plan.toon` | plan skeleton (filled by `plan_scaffold.py`) |
-| `templates/subagent-brief.toon` | per-agent scope, forbidden paths, done criterion |
-| `templates/closing-summary.toon` | Completed / Blocked / Next 5 plus commits |
+| `references/naming-standards.toon` | names, locations, bootstrap, role choice, role-doc checklist |
+| `references/research-playbook.toon` | 5 angles, source ladder, recording and routing of findings |
+| `references/creation-rules.toon` | skill / tool / test slot decisions and rules |
+| `references/plan-format.toon` | plan sections, writing rules, worked example |
+| `references/delegation-model.toon` | model tiers, brief blocks, verification, closing, stop conditions |
+
+| Templates (`.toon`) | Used in |
+| --- | --- |
+| `templates/research-notes.toon` | Stage 2 research file |
+| `templates/question-set.toon` | Stage 4 questions and answers |
+| `templates/implementation-plan.toon` | Stage 5 plan (via `plan_scaffold.py`) |
+| `templates/subagent-brief.toon` | Stage 6 briefs (via `brief_builder.py`) |
+| `templates/closing-summary.toon` | Stage 8 closing record |
 
 | Scripts (`--json`, `--selftest`, read-only unless `--write`) | Use |
 | --- | --- |
-| `scripts/research_log.py` | append findings, check there are exactly 5 |
+| `scripts/research_log.py` | fill research rows, check there are exactly 5 |
 | `scripts/plan_scaffold.py` | create the plan file from the template |
 | `scripts/plan_lint.py` | sections, row counts, placeholders, secrets before approval |
 | `scripts/brief_builder.py` | render a sub-agent brief |
 | `scripts/subagent_scope_check.py` | fail if an agent changed files outside its scope |
 
-Reusable records are TOON; keep native formats for configs, pages and media. The TOON helpers
-use the shared codec in the sibling `welcome` skill, so install both together.
+`tests/` holds one pytest file per script (`python -m pytest skills/plan-loop/tests -q`). The
+TOON helpers use the shared codec in the sibling `welcome` skill, so install both together.

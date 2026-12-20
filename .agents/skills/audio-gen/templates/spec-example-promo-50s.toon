@@ -1,0 +1,100 @@
+duration: 50
+bpm: 80
+key_root: 48
+progression[4]: I,V,vi,IV
+groove_from: 9
+break[2]: 36,40.5
+logo: 43.97
+melody[2]: 18,36
+melody_degrees[4]: 4,2,0,1
+music_gain_db: -3
+sfx[20]:
+  - t: 8.65
+    kind: whoosh
+    gain: 0.05
+  - t: 14.65
+    kind: whoosh
+    gain: 0.05
+  - t: 22.65
+    kind: whoosh
+    gain: 0.05
+  - t: 28.65
+    kind: whoosh
+    gain: 0.05
+  - t: 34.65
+    kind: whoosh
+    gain: 0.05
+  - t: 3.07
+    kind: bell
+    degree: 4
+    octave: 0
+    pan: -0.3
+    gain: 0.07
+  - t: 4.07
+    kind: bell
+    degree: 6
+    octave: 0
+    pan: 0
+    gain: 0.07
+  - t: 5.07
+    kind: bell
+    degree: 0
+    octave: 1
+    pan: 0.3
+    gain: 0.07
+  - t: 12.333333333333334
+    kind: tock
+    freq: 1300
+    pan: -0.15
+    gain: 0.06
+  - t: 12.7
+    kind: tock
+    freq: 1340
+    pan: 0.15
+    gain: 0.06
+  - t: 13
+    kind: tock
+    freq: 1380
+    pan: -0.15
+    gain: 0.06
+  - t: 13.233333333333333
+    kind: tock
+    freq: 1420
+    pan: 0.15
+    gain: 0.06
+  - t: 13.433333333333334
+    kind: tock
+    freq: 1460
+    pan: -0.15
+    gain: 0.06
+  - t: 13.633333333333333
+    kind: tock
+    freq: 1500
+    pan: 0.15
+    gain: 0.06
+  - t: 18.03
+    kind: whoosh
+    len: 0.5
+    gain: 0.06
+  - t: 24.5
+    kind: tock
+    freq: 1700
+    gain: 0.05
+  - t: 24.933333333333334
+    kind: tock
+    freq: 1700
+    gain: 0.05
+  - t: 25.4
+    kind: tock
+    freq: 1700
+    gain: 0.05
+  - t: 25.833333333333332
+    kind: tock
+    freq: 1700
+    gain: 0.05
+  - t: 26.333333333333332
+    kind: bell
+    degree: 0
+    octave: 1
+    len: 1.5
+    gain: 0.07

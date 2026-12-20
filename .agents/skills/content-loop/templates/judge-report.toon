@@ -1,0 +1,25 @@
+item: "{{id_or_url}}"
+round: 1
+threshold: 80
+scores:
+  SEO: 0
+  GEO: 0
+  AEO: 0
+  FISHING: 0
+  TRUST: 0
+evidence:
+  SEO: ""
+  GEO: ""
+  AEO: ""
+  FISHING: ""
+  TRUST: ""
+claims[1]{claim,source}:
+  "",""
+revisions[1]{dimension,issue,evidence,fix}:
+  TRUST,Claim without a source,quoted sentence,Remove the claim or add a source
+checks:
+  score_tool_errors: 0
+  leaks_found: 0
+  faq_matches_jsonld: true
+  editor_notes_answered: true
+pass: false

@@ -1,6 +1,14 @@
 date: ""
-goal: ""
-changes: []
-checks: []
-unresolved: []
-next: ""
+repo: ""
+docs:
+  fixed: 0
+  left_open: 0
+  needs_review: 0
+skills: []
+tips: []
+tasks: []
+git:
+  commit: ""
+  message: ""
+  push: ""
+doc_edits: []

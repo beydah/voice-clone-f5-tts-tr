@@ -1,0 +1,40 @@
+title: Git History Recipes
+purpose: "One-day git window commands, copy-in, multi-repo and cache refresh"
+load_when: "steps 0, 1 and 4"
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[7]{id,level,heading}:
+  intro,1,Overview
+  yesterdays-commits-one-repo,2,Yesterday's commits (one repo)
+  variants,2,Variants
+  cross-repo-workspace-with-nested-repos,2,Cross-repo (workspace with nested repos)
+  interpreting,2,Interpreting
+  safety,2,Safety
+  repo-copy-and-commit-details,2,Repo copy and commit details
+items[27]{section,kind,text}:
+  intro,p,Read-only commands for `sup` Step 1-2. Replace dates with real ones. Prefer one-day windows and `--shortstat`; use `git show` only for one or two commits whose meaning is unclear.
+  yesterdays-commits-one-repo,"code:bash","git log --since=\"YYYY-MM-DD 00:00\" --until=\"YYYY-MM-DD 00:00\" \\\n  --pretty=format:'%h | %ad | %an | %s' --date=format:'%H:%M' --shortstat"
+  yesterdays-commits-one-repo,p,"Relative form (GNU date): `--since=\"yesterday 00:00\" --until=\"today 00:00\"`."
+  variants,table-head,Need | Command
+  variants,row,"Per-author counts | `git shortlog -sn --since=\"...\" --until=\"...\"`"
+  variants,row,"Files touched in a window | `git log --since=\"...\" --until=\"...\" --name-only --pretty=format:` then sort -u"
+  variants,row,One commit's meaning | `git show --stat --format=%B <sha>`
+  variants,row,Diff size between two points | `git diff --shortstat <sha1>..<sha2>`
+  variants,row,Changed file list since a saved SHA | `git diff --name-status <sha>..HEAD`
+  variants,row,Last day with activity | `git log -1 --date=short --pretty=%ad`
+  variants,row,"Activity by day (last 14) | `git log --since=\"14 days ago\" --date=short --pretty=%ad \\ | sort \\ | uniq -c`"
+  variants,row,"Other branches' work | `git log --all --since=\"...\" --until=\"...\" --oneline`"
+  variants,row,Uncommitted work | `git status --porcelain` and `git diff --stat`
+  variants,row,"Stale branches | `git branch --sort=-committerdate --format='%(refname:short) %(committerdate:short)'`"
+  variants,row,"TODO/FIXME left in code | `git grep -n -E \"TODO\\ | FIXME\"`"
+  cross-repo-workspace-with-nested-repos,"code:bash","for d in */; do\n  [ -d \"$d/.git\" ] || continue\n  echo \"== $d\"\n  git -C \"$d\" log --since=\"YYYY-MM-DD 00:00\" --until=\"YYYY-MM-DD 00:00\" \\\n    --pretty=format:'%h %ad %s' --date=format:'%H:%M' --shortstat\ndone"
+  cross-repo-workspace-with-nested-repos,p,Nested repos are separate histories; commits and push approvals are per repo.
+  interpreting,li,Merge several commits of the same work into one row.
+  interpreting,li,"Rewrite subjects as what changed, in plain words; do not paste messages."
+  interpreting,li,Classify major vs minor with `prioritization.toon`.
+  interpreting,li,"Timezones: `%ad` uses the commit's author timezone; add `--date=local` to normalise to the machine."
+  interpreting,li,"\"Yesterday\" with no commits: take the latest active day and state its date."
+  safety,p,"Read-only commands only in the investigation phase. Never rewrite history, never `git add -A`, never force push."
+  repo-copy-and-commit-details,li,"If the working directory has `.agents/skills/` but no `sup/`, copy the global `sup/` folder (SKILL.md, references/, scripts/, templates/, tests/) into it (canonical source if no global copy: the main workspace's `.agents/skills/sup/`) and say so in one line. If `.agents/skills/` does not exist, create nothing: that repo does not use the pattern."
+  repo-copy-and-commit-details,li,"Continuity cache (only if `.agents/skills/welcome/` exists): before committing, overwrite `.agents/skills/welcome/outputs/context.toon (legacy state/context.toon: move it there)` in the `/goodbye` Step 4b format (HEAD SHA, yesterday/today summary, open items). Local and ignored; no secrets."
+  repo-copy-and-commit-details,li,"Commit with `git status --porcelain` read first and files staged by name. Confirm with `git log -1 --oneline`; `fatal: renaming pack` style maintenance noise does not mean failure."
+  repo-copy-and-commit-details,li,"Nested sub-project repos are committed in their own git; ask push approval per repo that has a remote. If push is declined, the commit stays."

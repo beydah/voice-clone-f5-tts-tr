@@ -21,8 +21,8 @@ If it is missing, locate the build entry point (`tools/**/build*.py`, `scripts/b
 
 ## Step 1 - Intake: 5 questions
 
-Ask all five in one message, each with a recommended default so the user can answer "defaults" or
-change one line. With no user channel (sub-agent, scheduled run), proceed with the defaults and list
+Ask the user all five in one message, each with a recommended default so the user can answer "defaults" or
+change one line. When no one can answer (sub-agent, scheduled run), proceed with the defaults and list
 them as **Assumptions** in the report. Skip a question only when the brief already answers it.
 
 | # | Question | Recommended default |
@@ -35,79 +35,52 @@ them as **Assumptions** in the report. Skip a question only when the brief alrea
 
 ## Workflow
 
-1. **Resolve the build** from `LOCAL.md` (command, working directory, inputs, outputs). New project:
-   copy `templates/build-config.json`, `templates/artifact-shell.html` and
-   `templates/dashboard-section.html` into the repo's build folder and fill them.
-2. **Check inputs** are current: database reachable, git history available, inventory folders
-   present. `python scripts/data_snapshot.py <source> --json` captures counts. Stop and report when a
-   source is missing rather than inventing numbers.
-3. **Run the build** exactly as documented. It must be deterministic and idempotent. To inline
-   local CSS/JS/images into one file: `python scripts/build_artifact.py --entry <in.html> --out <out.html> --write`.
-4. **Verify** (see Quality bar): `html_size_budget.py`, `link_check.py`, `artifact_diff.py` against
-   the previous build, then render at desktop and mobile widths (browser pane or Playwright
-   screenshot; a small-tier sub-agent can do the visual pass) and fill `templates/build-record.toon`.
-5. **Save locally in the same step as any publish.** The full HTML stays in `outputs/` (or the
-   `LOCAL.md` path). Republish to the existing artifact as a new version; never delete old versions.
-6. **Changelog and report**: fill the `changelog` block of `templates/build-record.toon`; report files written, facts
-   checked, publish link (if any), assumptions and risks.
+1. **Resolve the build** from `LOCAL.md` (command, working directory, inputs, outputs; config keys
+   in `references/build-pipeline.toon` `build_config`). New project: copy the shell
+   (`templates/artifact-shell.html`, or `templates/paged-artifact.html` for slide-style pages) and the
+   section templates you need into the repo's build folder.
+2. **Check inputs** are current (`references/data-sources.toon`):
+   `python scripts/data_snapshot.py --sqlite <db> --table <t> --json` captures counts. Stop and
+   report when a source is missing rather than inventing numbers.
+3. **Run the build** exactly as documented; deterministic and idempotent. To inline local
+   CSS/JS/images: `python scripts/build_artifact.py --entry <in.html> --out <out.html> --write`.
+   Paged pages: `--paged-build <pages_dir>` then `--paged-check <file>`.
+4. **Verify** with `references/verification-checklist.toon` (checks V1-V19, rubric):
+   `html_size_budget.py`, `link_check.py`, `artifact_diff.py` against the previous build, then render
+   at 360 / 768 / 1280 px (a cheap sub-agent can do the visual pass if the environment offers one).
+   Write the build record to `outputs/<topic>_build-record_YYMMDD.toon` using the `build_record`
+   fields in that reference.
+5. **Publish only when asked** (`references/publishing.toon`): save the full HTML locally in the same
+   step, republish as a new version of the same artifact, never delete old versions.
+6. **Report**: files written, facts checked, publish link (if any), assumptions and risks.
 
-## Quality bar (judge rubric)
+## Templates
 
-Score each line 0-20; ship at >= 80/100 with no zero. Below that, fix and rebuild.
-
-| Dimension | 20 means |
+| Template | Use when |
 |---|---|
-| Truth | >= 3 facts re-derived independently from the source match; totals add up; "as of" date correct |
-| Self-contained | One HTML file, inline CSS/JS, works from `file://`, no failed requests, within size budget |
-| Readability | Clear hierarchy, key numbers first, no overflow at 360 / 768 / 1280 px, no placeholder text |
-| Accessibility | One `h1`, ordered headings, contrast >= 4.5:1, keyboard focus, text alternative for charts |
-| Safety and reproducibility | No secrets, tokens, personal data or local paths; rebuild gives an identical hash |
+| `templates/artifact-shell.html` | Scrolling page: dashboard, weekly report, explainer page |
+| `templates/paged-artifact.html` | Slide-style page; filled by `build_artifact.py --paged-build` |
+| `templates/dashboard-section.html` | Metric cards plus a table |
+| `templates/report-section.html` | Narrative status: what changed, why, next, risks |
+| `templates/explainer-section.html` | One concept: answer, explanation, SVG figure, table alternative |
+
+## Quality bar
+
+Score truth, self-contained, readability, accessibility, safety/reproducibility 0-20 each
+(definitions in `references/verification-checklist.toon`); ship at >= 80/100 with no zero.
 
 ## Rules
 
 - Never edit generated outputs by hand; change inputs or the build script and rebuild.
-- Each build owns only its declared outputs; do not touch other artifacts' files.
-- Narrative lives in the build script, facts come from the repo. Redact connection strings and personal data.
-- Follow the project's design language (repo `AGENTS.md` or `LOCAL.md`).
+- Each build owns only its declared outputs.
+- Narrative lives in the build script; facts come from the repo. Redact connection strings and personal data.
+- Follow the project's design language (repo `AGENTS.md` or `LOCAL.md`); page rules in `references/single-file-html.toon`.
 - Publishing to external systems is a separate, user-approved step.
 
-## Harness and install
+## Files
 
-| Harness | Skill location | Notes |
-|---|---|---|
-| Claude Code | `.agents/skills/artifact-gen/` or `~/.claude/skills/artifact-gen/` | Publishing uses the artifact tools when available |
-| Codex | `~/.codex/skills/artifact-gen/` or repo `.agents/skills/` | Save HTML locally; publish only if asked; ask intake as one numbered message |
-| Antigravity / Gemini | repo `.agents/skills/` or `~/.gemini/antigravity/skills/artifact-gen/` | Same local-first rule |
-
-Cursor and MiniMax Code read `~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`; OpenBot imports the skill as a zip.
-
-Sub-agent tiers: small = haiku / sol / flash_lite, medium = sonnet / terra / flash, large = opus / luna / pro.
-Global install: copy this folder (without `outputs/`, `state/`) into the harness skill folder, or run
-`python .agents/tools/skill_sync.py --install-global` when that tool exists.
-
-## File map
-
-| Path | Use |
-|---|---|
-| [references/build-pipeline.md](references/build-pipeline.md) | Stages from source of truth to publish, determinism, failure causes |
-| [references/single-file-html.md](references/single-file-html.md) | Template/render rules: size, offline, a11y structure |
-| [references/data-sources.md](references/data-sources.md) | Schema, row counts, inventories, git history commands |
-| [references/verification-checklist.md](references/verification-checklist.md) | Full post-build checklist, before publishing |
-| [references/publishing.md](references/publishing.md) | Publishing, republishing as a new version, local copy |
-| [templates/artifact-shell.html](templates/artifact-shell.html) | Light-theme single-file page shell (inline CSS/JS) |
-| [templates/paged-artifact.html](templates/paged-artifact.html) | Paged single-file artifact shell (one slide section per page, pips, prev/next, keyboard, `#sN`); filled by `build_artifact.py --paged-build` |
-| [templates/dashboard-section.html](templates/dashboard-section.html) | Metric cards and table section for the shell |
-| [templates/build-config.json](templates/build-config.json) | Build inputs, sources, size budget, verify settings |
-| [templates/build-record.toon](templates/build-record.toon) | Per-build verification record with fact spot-checks plus the changelog entry |
-| [scripts/build_artifact.py](scripts/build_artifact.py) | Inline local CSS, JS and images into one HTML file (`--write`); `--paged-build DIR` / `--paged-check FILE` build and verify a paged artifact from page fragments |
-| [scripts/html_size_budget.py](scripts/html_size_budget.py) | Size breakdown and external-request budget |
-| [scripts/link_check.py](scripts/link_check.py) | Anchors, ids, local refs (`--probe-external` for network) |
-| [scripts/data_snapshot.py](scripts/data_snapshot.py) | Row counts from SQLite (read-only), CSV and JSON |
-| [scripts/artifact_diff.py](scripts/artifact_diff.py) | Compare two builds: size, ids, numbers, text |
-
-All scripts: stdlib Python, `--json` with `status` ok/warn/fail, `--selftest`, read-only unless `--write`.
-Outputs go to `outputs/` (git-ignored); resumable state to `state/`.
-
-## Structured outputs
-
-Reusable records and reports are TOON (fill the matching template with verified values); pages, configs and media keep native formats. Read older Markdown reports when resuming.
+- `references/` (TOON): `build-pipeline`, `single-file-html`, `data-sources`, `verification-checklist`, `publishing`.
+- `scripts/` (stdlib Python, `--json` with `status` ok/warn/fail, `--selftest`, read-only unless `--write`):
+  `build_artifact.py` (inline assets, paged build/check), `html_size_budget.py`, `link_check.py`,
+  `data_snapshot.py`, `artifact_diff.py`. Tests in `tests/` (`python -m pytest skills/artifact-gen/tests -q`).
+- `outputs/`: pages (`<topic>_YYMMDD.html`), build records and publish records (`.toon`).

@@ -1,0 +1,29 @@
+title: Role Files Guide
+purpose: What each role file holds and how it may be edited
+load_when: "adopting a role or fixing role files (A5, B4)"
+format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
+sections[4]{id,level,heading}:
+  intro,1,Overview
+  stub-contents,2,Stub contents
+  review-checklist-bounded-max-5,2,"Review checklist (bounded: max 5 fixes per run)"
+  role-adoption,2,Role adoption
+items[19]{section,kind,text}:
+  intro,p,"Contracts for `.agents/roles/<NN_role-name>/`. Used by `welcome` (A2, B4) and by sibling skills that read roles. Folder name: two digits, hyphen, kebab-case (`01_product-manager`)."
+  intro,table-head,File | Purpose | Edit policy
+  intro,row,"`AGENT.md` | Who the role is, what it decides, what is out of scope, write scope | Update when authority or scope genuinely changes"
+  intro,row,"`RULES.toon` | `rules[N]{id,added,rule}` table | Append a dated row when the user states a new rule, then follow it"
+  intro,row,`KNOWLEDGE.toon` | Durable domain/technical facts | Edit to keep true; remove what is false; no secrets
+  intro,row,`MEMORY.toon` | Dated decision log | **Append-only**; never rewrite earlier entries
+  intro,row,"`TASKS.toon` | Open and closed work items | Tick items only with evidence (commit, test, file)"
+  stub-contents,p,"The stubs come from `templates/role-skeleton.toon` (rendered by `scripts/agents_bootstrap.py --role NN_name --write`): AGENT.md is Markdown (who I am, what I decide, out of scope, write scope); RULES.toon is `rules[N]{id,added,rule}`; KNOWLEDGE.toon holds facts rows; MEMORY.toon is an append-only `entries` table (date, decision, reason); TASKS.toon is `tasks[N]{id,status,title,done_at}` with status open, doing, done or blocked."
+  review-checklist-bounded-max-5,ol,"Factual accuracy: any claim contradicting code, git history or live state?"
+  review-checklist-bounded-max-5,ol,"Stale references: deleted files, removed tools, roles that no longer exist?"
+  review-checklist-bounded-max-5,ol,"Missing records: a decision, task or fact from this session not yet written?"
+  review-checklist-bounded-max-5,ol,Duplicated or contradicting rules between `RULES.toon` and `AGENT.md`.
+  review-checklist-bounded-max-5,ol,Unlinked plans in skill `outputs/` folders that need a `TASKS.toon` item.
+  review-checklist-bounded-max-5,p,"If unsure a claim is true, do not change it; note \"needs verification\". Anything larger than a small fix becomes a proposal, not an edit."
+  role-adoption,li,"Argument matches a role folder or title (ignore case and punctuation): adopt it."
+  role-adoption,li,"Ambiguous or unmatched: list candidates and ask."
+  role-adoption,li,"Argument but no role system: adopt it as a perspective; create the folder only with the user's agreement."
+  role-adoption,li,"No argument: list roles and ask; never pick a default."
+  role-adoption,li,"No PLAN.toon in role folders: plans live in `.agents/skills/plan-loop/outputs/` and are linked from TASKS.toon."

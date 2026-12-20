@@ -1,5 +1,2 @@
-date: ""
-title: ""
-fact: ""
-why: ""
-follow_up: ""
+entries[1]{date,title,fact,why,follow_up}:
+  YYYY-MM-DD,"","","",""

@@ -1,6 +1,18 @@
-assignment: ""
-audience: ""
-sources: []
-voice: ""
-constraints: []
-acceptance: []
+role: writer
+item: "{{id}}"
+inputs[3]: content-brief.toon,raw source,references/quality-rules.toon (targets verbatim)
+write_scope: "{{draft_path}}"
+rules[3]:
+  - Only facts from the source or a named official source
+  - Answer every editor note in the notes table
+  - Clear all score-tool errors before handing off
+output:
+  title: ""
+  meta: ""
+  h1: ""
+  body: ""
+  faq: []
+  keywords: []
+  jsonld: ""
+  notes_table: []
+  warnings_kept: []

@@ -1,0 +1,22 @@
+purpose: "Step 1 for MEMORY.toon files (project, role, harness auto-memory)."
+keep_drop[5]{keep,drop}:
+  decisions and the reason behind them,step-by-step logs of what was done
+  gotchas that cost time to rediscover,facts readable from code or git in seconds
+  stable user preferences and working rules,temporary state (currently debugging X)
+  pointers to where things live,"secrets, tokens, personal data"
+  open items with an owner or trigger,items already closed in the changelog
+format[5]:
+  - "one dated row per decision: date, title, fact, why, follow_up (templates/memory-entry.toon)"
+  - "project/role MEMORY.toon is append-only: add rows, never rewrite old ones; a correction is a new row that names the one it supersedes"
+  - auto-memory indexes stay one short line per entry linking to the detail file
+  - "convert relative dates (yesterday, next week) to absolute dates"
+  - append with scripts/memory_append.py --write; it refuses secret-looking text
+checks[6]{id,sign,action}:
+  stale,"entry names a file, tool or command that no longer exists",superseding row (append-only) or fix the line (index files)
+  duplicate,two entries say the same thing,"keep the better one, link the other"
+  contradiction,two entries disagree,"no winner without evidence: needs_review and ask"
+  missing,"a gotcha, reason, rule or skill from this session is written nowhere",add to the most suitable existing file
+  oversized,an index carries long prose,move the detail into a topic file
+  secret,a value looks like a key or password,never write it; report file name and risk only
+closure_check: "before calling an item open, grep MEMORY.toon and the changelog for a closure record; if one exists, do not suggest it"
+limits: "5-8 verifiable fixes per run; no deleting sections, no reinterpreting or closing open decisions"

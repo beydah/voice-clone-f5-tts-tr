@@ -1,0 +1,27 @@
+purpose: "Stages 3-5 contract: choose or create up to 5 skills, 5 tools and 5 tests. Read before creating anything new."
+slots: "Five slots per layer is a ceiling, not a quota. Picking an existing item counts as a slot; never invent an irrelevant item to reach five, and say why when fewer fit."
+decision[3]{step,if,then}:
+  1,an existing item is enough,pick it and say why
+  2,it exists but is incomplete,propose an update in the plan; do not edit it in this stage
+  3,nothing exists,"create it, only with evidence from the task or research"
+inventory[3]{layer,how}:
+  skills,read name and description frontmatter of .agents/skills/*/SKILL.md; never add a local skill that duplicates a global one
+  tools,list .agents/tools/*.py and read each docstring or argparse description
+  tests,list .agents/tests/test_*.py
+skill_rules[5]{id,rule}:
+  K1,Path .agents/skills/<kebab-case-name>/SKILL.md with name and description frontmatter.
+  K2,"description is trigger-oriented: what it does, when it fires, which sibling it is not."
+  K3,"Body: concrete rules, examples and done criteria; harness-neutral wording."
+  K4,Covers a distinct responsibility; no overlap with an existing skill.
+  K5,Folder holds LOCAL.md and outputs/ references/ scripts/ templates/ tests/ per the kit contract.
+tool_rules[4]{id,rule}:
+  T1,"Path .agents/tools/<snake_case_name>.py, Python 3.11+, standard library only."
+  T2,argparse with --json; JSON output carries status (pass / fail / needs_review).
+  T3,"Results on stdout, errors only on stderr; one-line docstring at the top."
+  T4,Read-only by default; writes need an explicit flag.
+test_rules[4]{id,rule}:
+  Q1,"Path .agents/tests/test_<topic>.py, Python 3.11+, pytest the only external dependency."
+  Q2,"Marker required: static (file-system) or live (needs a running server)."
+  Q3,Descriptive test_ function names; asserts carry explanatory messages.
+  Q4,"One deterministic, verifiable condition per test; no bare 'file exists' tests."
+plan_row: "prepared_tooling rows use {layer,name,status,reason} with status existing / update / new."

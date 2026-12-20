@@ -1,5 +1,8 @@
-track: ""
-cues: []
-duration: ""
-credits: []
-license: ""
+# Picture events mapped to music and SFX. Times in seconds, taken from the video source, not by ear.
+slug: ""
+duration_s: ""
+bpm: ""
+bar_s: ""
+cues[0]{t,event,music,sfx,note}:
+license: original code-made audio
+credits[0]:

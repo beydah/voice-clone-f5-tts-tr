@@ -1,7 +1,19 @@
 title: "{{title}}"
+item:
+  id: ""
+  type: ""
+  status: new
+  reader: ""
+  intent: ""
 keywords: []
+keyword_reasons: []
+serp:
+  query: ""
+  top3: []
+  gaps: []
+search_console: no data
 sources: []
-audience: ""
-objective: ""
-tone: ""
-exclusions: []
+entity_status: ""
+siblings: []
+angle: ""
+editor_notes: []

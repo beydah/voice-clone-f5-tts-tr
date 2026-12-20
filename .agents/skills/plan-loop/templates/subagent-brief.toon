@@ -1,7 +1,14 @@
+agent: ""
+tier: ""
 goal: ""
 scope: []
 forbid: []
-model: ""
+work_items: []
+rules[4]:
+  - Do this work yourself. Do not start sub-agents.
+  - Do not commit. Do not use git stash / checkout / reset / clean.
+  - Do not touch paths outside scope.
+  - Report anything without evidence as left open.
 done: ""
 verify: ""
-report: ""
+report: "Changed files, checks run, what was left open. No secrets."

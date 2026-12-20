@@ -22,33 +22,59 @@ MARK = re.compile(r"\b(TODO|FIXME)\b[:\s]*(.*)")
 
 
 def _toon():
-    """Import the stdlib TOON codec: the vendored scripts/_toon.py (a copy of the kit's
-    tools/_toon.py, kept identical by tests) or, failing that, the nearest parent kit's."""
+    """Import the stdlib TOON codec. Lookup order: this skill's scripts/, the sibling
+    welcome skill (scripts/_toon.py, always installed), then a parent kit's tools/_toon.py."""
     import importlib.util
+    import os
     here = os.path.dirname(os.path.abspath(__file__))
-    for i in range(6):
-        cand = os.path.join(here, "_toon.py") if i == 0 else os.path.join(here, "tools", "_toon.py")
-        if i == 0 and not os.path.isfile(cand):
-            cand = os.path.join(here, "tools", "_toon.py")
+    cands = [os.path.join(here, "_toon.py"),
+             os.path.join(os.path.dirname(os.path.dirname(here)), "welcome", "scripts", "_toon.py")]
+    d = here
+    for _ in range(8):
+        cands.append(os.path.join(d, "tools", "_toon.py"))
+        d = os.path.dirname(d)
+    for cand in cands:
         if os.path.isfile(cand):
             spec = importlib.util.spec_from_file_location("_toon", cand)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             return mod
-        here = os.path.dirname(here)
-    raise SystemExit("tools/_toon.py not found above this script")
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
 
 
 def add_args(p):
     p.add_argument("--root", "--repo", dest="root", default=".")
     p.add_argument("--write", metavar="FILE")
     p.add_argument("--summary", action="store_true", help="print the session 'Latest work' block instead of tasks")
-    p.add_argument("--since", default="midnight", help="git --since value for --summary")
+    p.add_argument("--since", default="midnight", help="git --since value for --summary/--cache")
+    p.add_argument("--cache", action="store_true",
+                   help="overwrite the welcome continuity cache " + CACHE + " (only if the welcome skill exists)")
 
 
 def git(repo, *args):
     out = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
     return out.returncode, out.stdout.strip()
+
+
+CACHE = ".agents/skills/welcome/outputs/context.toon"
+
+
+def write_cache(repo, since):
+    """Overwrite the welcome continuity cache; returns its path or None when welcome is absent."""
+    import datetime
+    if not os.path.isdir(os.path.join(repo, ".agents", "skills", "welcome")):
+        return None
+    _, head = git(repo, "rev-parse", "HEAD")
+    _, log = git(repo, "log", f"--since={since}", "--pretty=%h %s")
+    _, dirty = git(repo, "status", "--porcelain")
+    data = {"HEAD": head, "Date": datetime.date.today().isoformat(), "Mode": "returning", "Role": "",
+            "summary": [], "latest": [l for l in log.splitlines() if l.strip()][:5],
+            "open": [l[3:].strip() for l in dirty.splitlines() if l.strip()][:5]}
+    path = os.path.join(repo, *CACHE.split("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(_toon().dumps(data))
+    return path
 
 
 def summarize(repo, since):
@@ -101,6 +127,11 @@ def collect(root):
 
 
 def run(a):
+    if getattr(a, "cache", False):
+        path = write_cache(a.root, a.since)
+        if path is None:
+            return {"status": "warn", "error": "no .agents/skills/welcome here; cache skipped"}
+        return {"status": "ok", "cache": os.path.relpath(path, a.root).replace(chr(92), "/")}
     if getattr(a, "summary", False):
         res = summarize(a.root, a.since)
         if res is None:
@@ -131,8 +162,12 @@ def selftest():
         subprocess.run(["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t.t",
                         "commit", "-q", "-m", "feat: first"], check=True)
         summ = summarize(tmp, "1 day ago")
+        os.makedirs(os.path.join(tmp, ".agents", "skills", "welcome"))
+        cache = write_cache(tmp, "1 day ago")
+        cached = _toon().loads(open(cache, encoding="utf-8").read())
     okay = len(tasks) == 2 and tasks[0]["what"] == "ship docs" and tasks[1]["evidence"] == "code.py:2" \
-        and summ and summ["commits"] == 1 and "feat: first" in summ["markdown"]
+        and summ and summ["commits"] == 1 and "feat: first" in summ["markdown"] \
+        and len(cached["HEAD"]) == 40 and cached["latest"][0].endswith("feat: first")
     return {"status": "ok" if okay else "fail", "check": "TASKS item + TODO marker + session summary"}
 
 

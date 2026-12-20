@@ -13,7 +13,7 @@ Footage subcommands (--dry-run prints commands only):
   qa        size / fps / pix_fmt / audio / loudness / true-peak pass-fail
 Caption subcommands:
   lint      SRT or ASS: chars per line, lines per cue, reading speed, min duration, overlaps
-  karaoke   JSON spec -> ASS with rounded boxes and per-word highlight (Pillow optional for exact widths)
+  karaoke   TOON/JSON spec -> ASS with rounded boxes and per-word highlight (Pillow optional for exact widths)
   coverage  word-timed transcript vs ASS/SRT: spoken words with no caption cue fail
   srt       word-timed transcript JSON -> SRT, re-chunked to CPL / lines / duration limits
 Other:
@@ -34,6 +34,33 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+def _toon_codec():
+    """TOON codec shared with the sibling welcome skill (welcome/scripts/_toon.py)."""
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parents[1] / "welcome" / "scripts", *(p / "tools" for p in here.parents)):
+        if (folder / "_toon.py").is_file():
+            sys.path.insert(0, str(folder))
+            try:
+                import _toon
+                return _toon
+            finally:
+                sys.path.pop(0)
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon or .json data file into Python objects."""
+    p = Path(path)
+    txt = p.read_text(encoding="utf-8-sig")
+    return json.loads(txt) if p.suffix.lower() == ".json" else _toon_codec().loads(txt)
+
+
+def project_file(proj, stem):
+    """<proj>/<stem>.toon when present, else the legacy <stem>.json."""
+    toon, legacy = Path(proj) / f"{stem}.toon", Path(proj) / f"{stem}.json"
+    return legacy if legacy.exists() and not toon.exists() else toon
+
 
 
 # ================================================================ footage
@@ -864,7 +891,7 @@ def subs_main(argv=None) -> int:
         elif a.cmd == "lint":
             res = lint(load_cues(a.file), a.max_cpl, a.max_lines, a.max_cps, a.min_duration)
         elif a.cmd == "karaoke":
-            text, rep = build_karaoke(json.loads(a.spec.read_text(encoding="utf-8")))
+            text, rep = build_karaoke(read_data(a.spec))
             a.out.write_text(text, encoding="utf-8-sig")
             res = {"status": "ok" if all(r.get("fits", True) for r in rep) else "warn", "out": str(a.out), "events": rep}
         elif a.cmd == "coverage":

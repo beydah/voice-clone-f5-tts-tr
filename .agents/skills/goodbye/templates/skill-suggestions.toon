@@ -1,5 +1,2 @@
-skill: ""
-evidence: ""
-friction: ""
-proposal: ""
-validation: ""
+suggestions[1]{skill,moment,trigger}:
+  "","",""

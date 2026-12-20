@@ -1,5 +1,18 @@
-date: ""
-yesterday: []
-today: []
-blockers: []
-links: []
+date: YYYY-MM-DD
+date_note: ""
+yesterday[5]{when,what,why,how,net_value}:
+  "","","","",""
+  "","","","",""
+  "","","","",""
+  "","","","",""
+  "","","","",""
+today[5]{when,what,why,how,net_value}:
+  "","","","",""
+  "","","","",""
+  "","","","",""
+  "","","","",""
+  "","","","",""
+lines: []
+commit:
+  hash: ""
+  pushed: false

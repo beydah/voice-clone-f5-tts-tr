@@ -6,11 +6,11 @@ or pillow (simple text card fallback, needs `pip install pillow`). Both are impo
 
 Usage:
   python render_image.py --list-presets [--json]
-  python render_image.py --template templates/social-card.html --vars vars.json --preset square --out outputs/x.png [--scale 2] [--json]
+  python render_image.py --template templates/social-card.toon --vars vars.toon --preset square --out outputs/x.png [--scale 2] [--json]
   python render_image.py --html page.html --preset og --out outputs/og.png
-  python render_image.py --engine pillow --vars vars.json --preset square --out outputs/card.png
+  python render_image.py --engine pillow --vars vars.toon --preset square --out outputs/card.png
   python render_image.py --selftest [--json]
-Placeholders are {{name}}; vars JSON keys fill them. Unfilled placeholders are an error.
+Placeholders are {{name}}; vars (.toon or .json) keys fill them. Unfilled placeholders are an error.
 """
 import argparse
 import json
@@ -33,6 +33,43 @@ DEFAULT_TOKENS = {
     "font_head": "'Geist', system-ui, sans-serif", "font_body": "'Geist', system-ui, sans-serif",
 }
 PH = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*\}\}")
+
+
+def _toon():
+    """Import the stdlib TOON codec. Lookup order: this skill's scripts/, the sibling
+    welcome skill (scripts/_toon.py, always installed), then a parent kit's tools/_toon.py."""
+    import importlib.util
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.path.join(here, "_toon.py"),
+             os.path.join(os.path.dirname(os.path.dirname(here)), "welcome", "scripts", "_toon.py")]
+    d = here
+    for _ in range(8):
+        cands.append(os.path.join(d, "tools", "_toon.py"))
+        d = os.path.dirname(d)
+    for cand in cands:
+        if os.path.isfile(cand):
+            spec = importlib.util.spec_from_file_location("_toon", cand)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon or .json file into Python data."""
+    text = Path(path).read_text(encoding="utf-8")
+    return _toon().loads(text) if str(path).endswith(".toon") else json.loads(text)
+
+
+def load_template(path):
+    """Return HTML from a .toon template (its html field) or a plain .html file."""
+    if str(path).endswith(".toon"):
+        data = read_data(path)
+        if not isinstance(data, dict) or not data.get("html"):
+            raise ValueError(f"{path}: .toon template has no html field")
+        return data["html"]
+    return Path(path).read_text(encoding="utf-8")
 
 
 def resolve_size(preset=None, width=None, height=None):
@@ -132,18 +169,18 @@ def selftest():
     checks["missing"] = missing == ["cta"]
     checks["wrap"] = wrap("one two three four", 9) == ["one two", "three", "four"]
     tpl = Path(__file__).resolve().parents[1] / "templates"
-    for name in ("social-card.html", "og-image.html"):
+    for name in ("social-card.toon", "og-image.toon"):
         f = tpl / name
-        checks[f"template_{name}"] = f.exists() and bool(PH.findall(f.read_text(encoding="utf-8")))
+        checks[f"template_{name}"] = f.exists() and bool(PH.findall(load_template(f)))
     ok = all(checks.values())
     return {"status": "ok" if ok else "fail", "selftest": True, "checks": checks}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--template", help="HTML template with {{placeholders}}")
+    ap.add_argument("--template", help=".toon template (html field) or .html with {{placeholders}}")
     ap.add_argument("--html", help="ready HTML file (no placeholder filling)")
-    ap.add_argument("--vars", help="JSON file with placeholder values and token overrides")
+    ap.add_argument("--vars", help=".toon or .json file with placeholder values and token overrides")
     ap.add_argument("--preset", default="square", help="size preset (see --list-presets)")
     ap.add_argument("--width", type=int)
     ap.add_argument("--height", type=int)
@@ -165,7 +202,7 @@ def main(argv=None):
             if not a.out:
                 raise ValueError("--out is required")
             size = resolve_size(a.preset, a.width, a.height)
-            values = json.loads(Path(a.vars).read_text(encoding="utf-8")) if a.vars else {}
+            values = read_data(a.vars) if a.vars else {}
             out = Path(a.out)
             out.parent.mkdir(parents=True, exist_ok=True)
             if a.engine == "pillow":
@@ -174,7 +211,7 @@ def main(argv=None):
                 src = a.template or a.html
                 if not src:
                     raise ValueError("--template or --html is required for the playwright engine")
-                html = Path(src).read_text(encoding="utf-8")
+                html = load_template(src)
                 if a.template:
                     html, missing = fill(html, values)
                     if missing:

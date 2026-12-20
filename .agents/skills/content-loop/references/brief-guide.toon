@@ -1,0 +1,30 @@
+when: "Before writing a new item or a major revision. The coordinator or keyword agent fills templates/content-brief.toon (scripts/brief_builder.py prefills it); the writer receives it with the source and quality-rules.toon. Take structure and scope from competitors, never sentences or facts."
+item_fields[5]{field,meaning}:
+  id_type,Item id and content type
+  working_title,Draft title following the type pattern
+  reader,"Who, at what decision stage"
+  intent,commercial / price / informational
+  status,new / revision of published item
+keyword_plan[5]{key,rule}:
+  key1,"Content-specific, most searched, buyer intent; owned by this page only"
+  key2,Content-specific
+  key3,Content-specific
+  key4,Content-specific
+  key5,Exactly one term from the approved list
+keyword_checks[3]:
+  - No other page uses the same key1 or key5
+  - "No keyword needs a claim the source lacks; if it does, change the keyword"
+  - "Occurrence targets: quality-rules.toon targets.keyword-counts"
+serp_note[4]:
+  - Primary query and detected intent
+  - "Top 3 results: URL and page type (guide, list, product page, forum)"
+  - "Competitor heading gaps: questions they answer that this page does not"
+  - "What not to copy: wording, facts, structure beyond scope"
+search_console: "Published items only: top 3 queries with impressions, position, CTR; write 'no data' if unavailable. Position > 8 with low CTR means change title and meta first."
+sources[4]:
+  - The raw source is primary; a search snippet is not a source
+  - "Critical facts (closure, date, price) are seen on the source page"
+  - "Record source, type (raw / official / editor note), checked-on date and what it is used for"
+  - "Entity pages: record proof the entity is still offered (open / closed / unclear + official source); unclear is reported, never written as fact"
+sibling_scan: "Title, opening, FAQ, CTA and meta pattern of 2-3 siblings; give each writer a different angle."
+editor_notes: List each open note verbatim; the writer answers every one (revision-playbook.toon).

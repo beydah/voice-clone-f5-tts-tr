@@ -1,0 +1,54 @@
+purpose: "Stages 6-8 contract: the running model is the manager; it splits, delegates cheap-first and verifies itself."
+manager_steps[3]:
+  - "Split the work into independent, self-contained parts."
+  - Give each part to the cheapest model adequate for it; never inherit the environment default.
+  - Verify every result with commands you run yourself.
+verification: "A sub-agent's done is not evidence. Read the changed files, run the relevant lint/build/test, confirm the plan's done criterion with concrete output."
+ladder[5]{tier,work,effort,example}:
+  cheap,"mechanical: moves, renames, counts, format fixes",low,git mv 67 files into a new folder
+  cheap,"search, discovery, inventory",low-medium,where does pattern X occur in these 9 repos
+  cheap,"visual interpretation and review, reported as text",low-medium,"read a screenshot, report the layout"
+  mid,multi-step work needing judgement,medium-high,align role docs with the real state
+  strong,"architecture, design or curriculum decisions",high,design a seven-day training curriculum
+ladder_note: "Map tiers to whatever the environment offers (smallest, mid and largest model). Visual work is delegated on purpose: token-heavy, low reasoning; keep images out of the manager's context."
+when[6]{choice,case}:
+  do it directly,the work fits one file and one pass
+  do it directly,the brief would be longer than the job
+  do it directly,the result is already in the manager's context
+  delegate,work spans many files or repos and intermediate output would flood the context
+  delegate,independent parts can run in parallel
+  delegate,"raw input is large but the result is small (search, inventory, visual review)"
+when_note: Delegation carries its own context cost; on easy tasks it measured about 60% overhead with no gain.
+scope_rules[3]{id,rule}:
+  D1,"At most 5 sub-agents; with a tight ordering dependency, run them one at a time."
+  D2,Split scopes by file or directory and write them in each brief; two agents writing one file lose an edit.
+  D3,Hand each agent its proposed_changes and verification_plan items verbatim; no reinterpretation.
+brief_blocks[7]{id,block,content}:
+  1,scope boundary,paths to touch and paths not to touch
+  2,work items,"numbered, each verifiable"
+  3,commit rule,"stage by name, never git add -A; confirm with git log -1 --oneline; no push (or no commit in a shared tree)"
+  4,no fabrication,anything without evidence is reported as left open
+  5,report format,"done, not done, verifying command"
+  6,render evidence (UI),"load the page with seed data in a headless browser, read the screenshot, list what was seen; a syntax check is not completion"
+  7,contract conflict,"if a contract test or audit blocks the request, stop and report; never work around the check"
+verbatim_lines[4]:
+  - Do this work yourself. Do not start sub-agents.
+  - "Do not commit. Do not use git stash / checkout / reset / clean: another agent works in the same tree in parallel."
+  - "Do not touch these paths: <the other agents' scopes>."
+  - Do not send requests to the live system. (for work that could touch one; live reads and writes stay with the manager)
+after_return: "Check the report with your own grep, tests and git status. An agent saying it ran git stash in a shared tree is a warning: inspect the parallel agents' changes in place. scripts/subagent_scope_check.py fails on files outside scope."
+task_count: "Fewer than 5 user tasks: complete to 5 from repo state, open TASKS.toon items and failing tests, each with evidence; never invent tasks."
+closing[4]{step,rule}:
+  1,Suggest exactly 5 next tasks with evidence; nothing the user rejected; do not implement or record them until picked.
+  2,"Commit in every affected repo without asking, files staged by name; confirm with git log -1 --oneline (git maintenance noise is not a failure)."
+  3,Ask one line before any push.
+  4,"Write outputs/plan-closing-YYYY-MM-DD-<topic>.toon from templates/closing-summary.toon and print Completed (what / command), Blocked (what / why / who), Next 5 (what / evidence / why)."
+stop[8]{condition,action}:
+  task unclear or too broad,ask the user to narrow it
+  no role can be chosen and .agents/roles/ is empty,ask; do not invent a role folder
+  "research surfaces a secret, credential or personal data",do not record it; report the risk
+  "conflict with an existing skill, tool or test",propose an update; do not overwrite
+  more than 15 new files,get approval
+  Stage 1 needs more than 8 fixes,"do 5-8, list the rest in open_notes"
+  the project defines its own plan-loop flow,use it instead
+  a sub-agent result cannot be verified,do not call it done; tell the user

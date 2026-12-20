@@ -13,6 +13,8 @@ the tool contract:
   warn  no matching `tests/test_<tool>.py`
 and for every `tests/test_*.py`:
   fail  not marked static or live (`pytest.mark.static` / `pytest.mark.live`)
+With `--skills-dir DIR` it also audits every skill's own `tests/test_*.py` (same marker rule;
+skill tests are collected by the root pytest.ini, `testpaths = tests skills`).
 `--max-tools N` (default 0 = unlimited) fails when there are more tools than allowed.
 Status: pass | warn | fail.
 """
@@ -87,7 +89,8 @@ def audit_test(path: Path) -> list[tuple[str, str]]:
     return []
 
 
-def audit(tools_dir: Path, tests_dir: Path | None = None, max_tools: int = 0) -> dict:
+def audit(tools_dir: Path, tests_dir: Path | None = None, max_tools: int = 0,
+          skills_dir: Path | None = None) -> dict:
     tools_dir = Path(tools_dir).resolve()
     if tests_dir is None:
         tests_dir = tools_dir.parent / "tests"
@@ -106,10 +109,15 @@ def audit(tools_dir: Path, tests_dir: Path | None = None, max_tools: int = 0) ->
     for t in tests:
         for level, msg in audit_test(t):
             (issues if level == "fail" else warnings).append(f"{t.name}: {msg}")
+    skill_tests = sorted(Path(skills_dir).glob("*/tests/test_*.py")) if skills_dir else []
+    for t in skill_tests:
+        for level, msg in audit_test(t):
+            label = f"{t.parents[1].name}/tests/{t.name}"
+            (issues if level == "fail" else warnings).append(f"{label}: {msg}")
     if max_tools and len(tools) > max_tools:
         issues.append(f"{len(tools)} tools exceed the limit of {max_tools}")
     return {"status": "fail" if issues else "warn" if warnings else "pass", "tools_dir": str(tools_dir),
-            "tool_count": len(tools), "test_count": len(tests), "tools": [t.name for t in tools],
+            "tool_count": len(tools), "test_count": len(tests), "skill_test_count": len(skill_tests), "tools": [t.name for t in tools],
             "issues": issues, "warnings": warnings}
 
 
@@ -117,10 +125,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tools-dir", type=Path, default=Path(__file__).resolve().parent)
     ap.add_argument("--tests-dir", type=Path, help="default: ../tests next to the tools directory")
+    ap.add_argument("--skills-dir", type=Path, help="also audit skills/*/tests/test_*.py markers")
     ap.add_argument("--max-tools", type=int, default=0)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    res = audit(a.tools_dir, a.tests_dir, a.max_tools)
+    res = audit(a.tools_dir, a.tests_dir, a.max_tools, a.skills_dir)
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:

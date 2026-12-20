@@ -177,6 +177,33 @@ def assets_main(argv=None):
 
 SKILL = Path(__file__).resolve().parent.parent
 
+def _toon_codec():
+    """TOON codec shared with the sibling welcome skill (welcome/scripts/_toon.py)."""
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parents[1] / "welcome" / "scripts", *(p / "tools" for p in here.parents)):
+        if (folder / "_toon.py").is_file():
+            sys.path.insert(0, str(folder))
+            try:
+                import _toon
+                return _toon
+            finally:
+                sys.path.pop(0)
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon or .json data file into Python objects."""
+    p = Path(path)
+    txt = p.read_text(encoding="utf-8-sig")
+    return json.loads(txt) if p.suffix.lower() == ".json" else _toon_codec().loads(txt)
+
+
+def project_file(proj, stem):
+    """<proj>/<stem>.toon when present, else the legacy <stem>.json."""
+    toon, legacy = Path(proj) / f"{stem}.toon", Path(proj) / f"{stem}.json"
+    return legacy if legacy.exists() and not toon.exists() else toon
+
+
 
 def _run(tool, *args):
     r = subprocess.run(
@@ -206,12 +233,13 @@ def selftest(smoke=False):
     for folder in ("references", "scripts", "templates"):
         if _limits(folder) > 5:
             fails.append(f"{folder}/ holds more than 5 files")
-    tpl = (SKILL / "templates" / "scene.html").read_text(encoding="utf-8")
+    tpl = read_data(SKILL / "templates" / "scene.toon")["html"]
     if re.findall(r'\[data-style="(\w+)"\]\{--bg', tpl)[:5] != ["brand", "editorial", "kinetic", "cinematic", "playful"]:
-        fails.append("scene.html styles")
-    doc = (SKILL / "references" / "code-mode.md").read_text(encoding="utf-8")
+        fails.append("scene.toon styles")
+    doc = read_data(SKILL / "references" / "code-mode.toon")
+    rows = {i["text"].split(" | ")[0] for i in doc["items"] if i["kind"] == "row"}
     for name in FORMATS:
-        if f"| {name} |" not in doc:
+        if name not in rows:
             fails.append(f"format {name} undocumented")
     if not smoke:
         skipped.append("render smoke test (pass --smoke)")
@@ -264,7 +292,7 @@ def main():
         return
     try:
         proj = Path(a.project).resolve()
-        spec = json.loads((proj / "spec.json").read_text(encoding="utf-8"))
+        spec = read_data(project_file(proj, "spec"))
         vid = proj / spec.get("out", "out.mp4")
         fmt = FORMATS[spec.get("format", "reel")]
         p = probe(vid)

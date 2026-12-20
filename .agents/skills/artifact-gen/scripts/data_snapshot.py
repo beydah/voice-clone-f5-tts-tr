@@ -4,11 +4,12 @@
 Use it to capture the facts an artifact will display, then compare them with
 the numbers on the page. SQLite is opened read-only (mode=ro). Status warn when
 a source is empty or a requested table is missing; fail on unreadable sources.
-The snapshot is printed; it is written to a file only with --write.
+The snapshot is printed; it is written to a file only with --write (TOON for
+.toon paths via the nearest tools/_toon.py, JSON for .json paths).
 
 Usage:
   python data_snapshot.py --sqlite app.db --csv inventory.csv --json-file summary.json --json
-  python data_snapshot.py --sqlite app.db --write snapshot.json --json
+  python data_snapshot.py --sqlite app.db --write outputs/snapshot.toon --json
   python data_snapshot.py --selftest --json
 """
 import argparse
@@ -18,6 +19,31 @@ import sqlite3
 import sys
 import tempfile
 from pathlib import Path
+
+
+def _toon():
+    """Load the TOON codec: this skill's scripts/, the sibling welcome skill, then a parent kit's tools/."""
+    import importlib.util
+    here = Path(__file__).resolve().parent
+    for cand in (here / "_toon.py", here.parents[1] / "welcome" / "scripts" / "_toon.py",
+                 *(d / "tools" / "_toon.py" for d in here.parents)):
+        if cand.is_file():
+            spec = importlib.util.spec_from_file_location("_toon", cand)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    return None
+
+
+def write_snapshot(path, snapshot):
+    path = Path(path)
+    if path.suffix == ".toon":
+        T = _toon()
+        if T is None:
+            raise RuntimeError("tools/_toon.py not found; write a .json path instead")
+        path.write_text(T.dumps(snapshot) + "\n", encoding="utf-8")
+    else:
+        path.write_text(json.dumps(snapshot, indent=2) + "\n", encoding="utf-8")
 
 
 def snap_sqlite(path):
@@ -103,7 +129,7 @@ def main(argv=None):
     p.add_argument("--csv", action="append", help="CSV file with a header row")
     p.add_argument("--json-file", action="append", help="JSON data file")
     p.add_argument("--table", action="append", help="table that must exist in each SQLite file")
-    p.add_argument("--write", metavar="PATH", help="write the snapshot JSON to PATH")
+    p.add_argument("--write", metavar="PATH", help="write the snapshot to PATH (.toon preferred, .json)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--selftest", action="store_true")
     a = p.parse_args(argv)
@@ -114,8 +140,11 @@ def main(argv=None):
     else:
         result = run(a.sqlite, a.csv, a.json_file, a.table)
         if a.write and result["status"] != "fail":
-            Path(a.write).write_text(json.dumps(result["snapshot"], indent=2) + "\n", encoding="utf-8")
-            result["written"] = a.write
+            try:
+                write_snapshot(a.write, result["snapshot"])
+                result["written"] = a.write
+            except RuntimeError as e:
+                result = {"status": "fail", "error": str(e)}
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 1 if result["status"] == "fail" else 0
 

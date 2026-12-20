@@ -94,6 +94,15 @@ def test_unknown_task_status_and_duplicate_rule_ids_fail(tmp_path):
     assert any("unknown status 'someday'" in i for i in issues) and any("unique" in i for i in issues)
 
 
+def test_plan_files_are_retired(tmp_path):
+    mod = load()
+    role = make_role(tmp_path)
+    (role / "PLAN.toon").write_text("title: x", encoding="utf-8")
+    (role / "PLAN-archive.toon").write_text("title: y", encoding="utf-8")
+    issues = mod.audit(tmp_path)["issues"]
+    assert len([i for i in issues if "retired role file" in i and "plan-loop/outputs" in i]) == 2
+
+
 def test_kit_roles_pass():
     mod = load()
     assert mod.audit(Path(__file__).resolve().parents[1])["status"] == "pass"

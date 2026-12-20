@@ -1,0 +1,9 @@
+updated: 2026-12-12
+note: "Conservative planning limits for prompt packs; re-check vendor docs before a paid run. null = not published. Imagen is deprecated (2026) and intentionally absent: route Google work to the Gemini image models (Nano Banana family)."
+aspects_format: "space-separated ratios, or any"
+models[5]{id,label,aspects,max_refs,negative_prompt,negative_syntax,edit,text_rendering,max_prompt_chars}:
+  nano-banana,Google Nano Banana (Gemini Flash image model),"1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9",3,false,"",true,good,4000
+  nano-banana-pro,Google Nano Banana Pro (Gemini Pro image model),"1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9",14,false,"",true,strong,8000
+  gpt-image,OpenAI GPT image model,"1:1 3:2 2:3",10,false,"",true,strong,32000
+  midjourney,"Midjourney (v7 or later; --ar, --no, --oref/--sref)",any,3,true,"--no a, b",true,fair,6000
+  flux,Black Forest Labs FLUX (Kontext / FLUX.2 family),any,4,false,"",true,good,4000

@@ -23,7 +23,7 @@ Repository `AGENTS.md`, then `.agents/README.md`, then this folder: `AGENT.md`, 
 ## Skills and flows
 
 - Skills: plan-loop, welcome, sup, goodbye
-- Flows: daily-cycle, docs-update, notebook-change
+- Flows: run-daily-cycle, update-docs, change-notebook
 
 ## Tools
 

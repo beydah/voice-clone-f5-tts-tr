@@ -1,0 +1,18 @@
+title: "Sound design lessons (one promo case study, 6 rounds of owner feedback)"
+note: "Feedback is paraphrased; the word-to-change mapping is what matters."
+rounds[7]{round,tried,owner_said,lesson}:
+  v1,"stock upbeat 123 bpm + 24 UI SFX","the effects sound fake","few SFX; no cartoon pops or clicks; SFX quieter than music"
+  v1b,"cinematic whoosh","I don't like the transition sound","transitions are barely audible air, not trailer whooshes"
+  v2,"piano stock",softer,"advert beds should not fight on-screen text"
+  v3,"ambient stock","sounds like sleep music","too soft loses the advert drive; keep a pulse"
+  v4,"code, D major, 107 bpm, plucks/saws","the effects are good","in-key bells + wooden tocks + air read as natural SFX"
+  v5,"code, C major, 90 bpm","not 8-bit, make it full","bright raw saws/plucks/hats read as chiptune; FM e-piano, lowpassed pad <900 Hz, saturated sine bass, deep kick, soft snare, master lowpass ~9.5 kHz"
+  v6,"80 bpm, -23 LUFS",accepted,"quiet beds preferred: -21..-23 LUFS for web promo without voice-over"
+defaults_learned[6]: "C major, I-V-vi-IV","80 bpm","warm palette","sparse intro, groove at first cut","breakdown before the logo, final chord + kick on the logo frame","music -3 dB vs SFX bus"
+feedback_map[5]{words,change_one_axis}:
+  "fake, cartoonish, too much","fewer SFX, -3..-6 dB SFX bus, swap pops/clicks for tocks/bells"
+  "harsh, 8-bit, thin","lower pad cutoff, master lowpass 9-10 kHz, add sine/saturated bass"
+  "sleepy, flat","raise bpm 5-10, add kick/clap pulse from the first cut"
+  "busy, fights the text","drop melody, keep pad + bass, -2 dB music"
+  "too loud, too quiet","change --lufs only, nothing else"
+stock_note: "Free libraries (Mixkit, Pixabay) differ on attribution, resale and Content ID; check each track's licence page. Code-made audio avoids the question."

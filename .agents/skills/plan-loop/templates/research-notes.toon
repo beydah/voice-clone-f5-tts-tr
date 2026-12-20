@@ -1,11 +1,8 @@
+date: ""
 topic: ""
 searches[5]{angle,query,source,finding,impact}:
-  Practice,"","","",""
-  Alternatives,"","","",""
-  Risk,"","","",""
-  Evidence,"","","",""
-  Implementation,"","","",""
-sources: []
-findings: []
-implications: []
-questions: []
+  topic,"","","",""
+  alternatives,"","","",""
+  implementation,"","","",""
+  pitfalls,"","","",""
+  validation,"","","",""

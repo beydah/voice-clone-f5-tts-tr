@@ -1,6 +1,10 @@
-channel: ""
-owner: ""
-rights: ""
-citations: []
-links: []
-approval: ""
+item: "{{id}}"
+checks[6]{id,pass,evidence}:
+  score,false,"errors: [] and KPI >= 80%"
+  judge,false,all five >= 80
+  leaks,false,leak_check status ok
+  faq-jsonld,false,FAQ matches JSON-LD
+  notes,false,every editor note answered
+  scope,false,diff in scope
+delivery_status: ""
+approved_by: ""

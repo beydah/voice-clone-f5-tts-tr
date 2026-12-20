@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""image-gen prompt_pack: validate a generative image prompt pack (JSON) against references/model-limits.json.
+"""image-gen prompt_pack: validate a generative image prompt pack (.toon or .json) against references/model-limits.toon.
 
 Checks: required fields, unique ids, known model, aspect ratio allowed, reference count and ids,
 prompt length, negative-prompt support, edit links, in-image text length, prompt block coverage
 (subject / composition / lighting / style / aspect hints), deprecated models (Imagen).
 
-Usage: python prompt_pack.py <pack.json> [--limits path] [--json]
+Usage: python prompt_pack.py <pack.toon|pack.json> [--limits path] [--json]
        python prompt_pack.py --selftest [--json]
 status: ok (no issues), warn (warnings only), fail (errors), error (cannot read input).
 """
@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-LIMITS = SKILL / "references" / "model-limits.json"
+LIMITS = SKILL / "references" / "model-limits.toon"
 REQUIRED_IMAGE = ("id", "model", "aspect", "prompt")
 DEPRECATED = ("imagen",)
 BLOCK_HINTS = {
@@ -24,6 +24,48 @@ BLOCK_HINTS = {
     "style": ("photograph", "illustration", "render", "vector", "painting", "style", "editorial", "palette", "3d"),
 }
 MAX_TEXT_WORDS = 6
+
+
+def _toon():
+    """Import the stdlib TOON codec. Lookup order: this skill's scripts/, the sibling
+    welcome skill (scripts/_toon.py, always installed), then a parent kit's tools/_toon.py."""
+    import importlib.util
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.path.join(here, "_toon.py"),
+             os.path.join(os.path.dirname(os.path.dirname(here)), "welcome", "scripts", "_toon.py")]
+    d = here
+    for _ in range(8):
+        cands.append(os.path.join(d, "tools", "_toon.py"))
+        d = os.path.dirname(d)
+    for cand in cands:
+        if os.path.isfile(cand):
+            spec = importlib.util.spec_from_file_location("_toon", cand)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    raise RuntimeError("TOON codec not found: install the welcome skill next to this one.")
+
+
+def read_data(path):
+    """Read a .toon or .json file into Python data."""
+    text = Path(path).read_text(encoding="utf-8")
+    return _toon().loads(text) if str(path).endswith(".toon") else json.loads(text)
+
+
+def load_limits(path):
+    """Load model limits (.toon models table or legacy .json dict) as {id: limits}."""
+    data = read_data(path)
+    models = data["models"]
+    if isinstance(models, list):
+        out = {}
+        for m in models:
+            m = dict(m)
+            a = m.get("aspects", "any")
+            m["aspects"] = "any" if a == "any" else (a.split() if isinstance(a, str) else a)
+            out[m.pop("id")] = m
+        models = out
+    return {**data, "models": models}
 
 
 def validate(pack, limits):
@@ -92,9 +134,9 @@ def validate(pack, limits):
 
 def run(path, limits_path=LIMITS):
     try:
-        pack = json.loads(Path(path).read_text(encoding="utf-8"))
-        limits = json.loads(Path(limits_path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as e:
+        pack = read_data(path)
+        limits = load_limits(limits_path)
+    except (OSError, ValueError, KeyError, RuntimeError) as e:
         return {"status": "error", "error": str(e)}
     res = validate(pack, limits)
     res["file"] = str(path)
@@ -102,7 +144,7 @@ def run(path, limits_path=LIMITS):
 
 
 def selftest():
-    limits = json.loads(LIMITS.read_text(encoding="utf-8"))
+    limits = load_limits(LIMITS)
     good = {"refs": [{"id": "c"}], "images": [
         {"id": "a", "model": "nano-banana-pro", "aspect": "4:5", "refs": ["c"],
          "prompt": "Medium shot of a woman, soft window light, editorial photograph, vertical 4:5."},
@@ -118,14 +160,14 @@ def selftest():
         "good_ok": g["status"] == "ok",
         "bad_fail": b["status"] == "fail",
         "rules": {"deprecated_model", "aspect", "ref_unknown", "duplicate_id", "missing_field", "negative_unsupported"} <= rules,
-        "template_valid": run(SKILL / "templates" / "prompt-pack.json")["status"] in ("ok", "warn"),
+        "template_valid": run(SKILL / "templates" / "prompt-pack.toon")["status"] in ("ok", "warn"),
     }
     return {"status": "ok" if all(checks.values()) else "fail", "selftest": True, "checks": checks}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("pack", nargs="?", help="prompt pack JSON")
+    ap.add_argument("pack", nargs="?", help="prompt pack .toon or .json")
     ap.add_argument("--limits", default=str(LIMITS))
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--selftest", action="store_true")

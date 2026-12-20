@@ -1,5 +1,3 @@
-date: ""
-priorities: []
-owners: []
-blockers: []
-first_action: ""
+date: YYYY-MM-DD
+tasks[1]{what,evidence,why}:
+  "","",""

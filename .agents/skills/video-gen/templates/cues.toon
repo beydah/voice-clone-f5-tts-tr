@@ -1,0 +1,8 @@
+duration: 15
+bpm: 100
+mood: upbeat
+sfx[4]{t,type}:
+  0.15,pop
+  3,whoosh
+  7,hit
+  12.2,chime

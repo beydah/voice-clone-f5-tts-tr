@@ -9,7 +9,7 @@ description: >
   revision notes", "run these ids through content-loop", or asks to write, revise or judge site
   copy. Not for auditing a whole site's search visibility (use search-audit) or for live page
   edits in WordPress/Elementor (use wp-live-change). A repo's LOCAL.md overrides this file.
-version: 4
+version: 5
 ---
 
 # content-loop: writer-judge content loop
@@ -19,11 +19,11 @@ statuses, keyword lists, brand tone, local thresholds) live only in the repo's `
 
 | Read | When |
 |---|---|
-| `references/flow.md` | Always: roles, threshold, steps, agent budget, verification |
-| `references/quality-rules.md` | Always: shared writer brief, judge checklist, target table |
-| `references/brief-template.md` | New item or major revision: key1-key5, SERP note, search-console data, sources |
-| `references/judge-rubric.md` | Briefing or running the judge, interpreting scores |
-| `references/revision-playbook.md` | Editor notes, revising a published item, no-regression proof, +14/+28 day measurement |
+| `references/flow.toon` | Always: roles, done criterion, steps, agent budget, verification, lessons |
+| `references/quality-rules.toon` | Always: shared writer brief = judge check, target table, title patterns |
+| `references/judge-rubric.toon` | Briefing or running the judge, interpreting scores, 14-item checklist |
+| `references/brief-guide.toon` | New item or major revision: key1-key5, SERP note, search-console data, sources |
+| `references/revision-playbook.toon` | Editor notes, revising a published item, no-regression proof, +14/+28 days |
 
 ## Setup (every run)
 
@@ -32,24 +32,30 @@ statuses, keyword lists, brand tone, local thresholds) live only in the repo's `
 2. No `LOCAL.md` but `.agents/` exists: create it from the product slots below, filled from
    `AGENTS.md`, `.agents/tools/`, `.agents/flows/` and `.agents/roles/*/RULES.toon`. Write
    `TODO (verify)` for anything unconfirmed; don't invent. Tell the user in one line.
-3. No `.agents/`: don't scaffold; run generically and ask for the missing product facts.
+3. No `.agents/`: don't scaffold; run generically and ask the user for the missing facts.
 4. Global install if missing: `python .agents/tools/skill_sync.py --install-global --json`, else
-   copy `SKILL.md` + `references/` (not `LOCAL.md`, `state/`, `outputs/`).
+   copy `SKILL.md`, `references/`, `templates/`, `scripts/` (not `LOCAL.md` or `outputs/`).
 
-## Loop (summary; full steps in `references/flow.md`)
+## Loop (full steps in `references/flow.toon`)
 
 1. Prepare: fetch the item, its raw source and open editor notes; read 2-3 sibling items of the
-   same type (title, opening, FAQ, CTA, meta pattern).
+   same type. Fill `templates/content-brief.toon` (`scripts/brief_builder.py` prefills it).
 2. Plan keywords: key1-key4 content-specific and buyer-intent; key5 exactly one from the approved
    list; no clash with other pages.
-3. Write (writer agent): only from the source; answer every editor note. The brief carries the
-   target table from quality-rules verbatim; the judge scores with the same table.
-4. Auto score: the product score tool returns no errors and KPI >= 80%.
-5. Judge (separate agent): claim -> source table, remove unsourced facts, hunt leaks, score
-   SEO / GEO / AEO / FISHING / TRUST 0-100 with a verbatim quote each. All five >= 80, or a
-   concrete revision list.
-6. Revise (default max 3 rounds, stop on stagnation), then deliver to the human-review status.
-   Failed items are reported, not delivered.
+3. Write: a writer sub-agent gets `templates/writer-prompt.toon`, the brief, the source and the
+   target table verbatim; it writes only its own draft.
+4. Auto score: the product score tool returns no errors and KPI >= 80%. Local helpers:
+   `keyword_density.py`, `readability_score.py`, `leak_check.py`.
+5. Judge: a separate sub-agent on a different model tier gets draft + source + rubric only,
+   builds the claim -> source table and answers in the `templates/judge-report.toon` shape.
+   All five of SEO / GEO / AEO / FISHING / TRUST >= 80, or a concrete revision list.
+6. Revise (default max 3 rounds, stop on stagnation; `revision_diff.py` proves scope), record
+   it in `templates/revision-note.toon`, pass `templates/publish-checklist.toon`, then deliver
+   to the human-review status. Failed items are reported, not delivered.
+
+If the environment has no sub-agents, run writer and judge as separate sequential passes with
+fresh context; never judge your own draft in the same pass. Use the strongest available model
+for writing and a different, cheaper capable tier for judging unless `LOCAL.md` pins models.
 
 ## Principles
 
@@ -61,17 +67,6 @@ statuses, keyword lists, brand tone, local thresholds) live only in the repo's `
   hard tool gate only where breaking it causes real harm. Too many rules make robotic text.
 - Publishing is a human action. Writing to a CMS, tracker or other external system, and any git
   push, needs the user's explicit approval first, because those changes are public.
-
-## Harness
-
-| Concept | Claude Code | Codex | Antigravity/Gemini |
-|---|---|---|---|
-| Writer / judge | `Agent` subagents: writer strongest (opus), judge a different tier (sonnet); no writing on haiku | spawned sub-agents or separate `codex exec` runs, writer strongest tier, judge different tier | Agent Manager agents, same split |
-| Judge isolation | Judge gets draft + source + rubric only, returns JSON in its final message, writes no files | Read-only run, output to stdout | Read-only agent, output as message |
-| No sub-agents | Writer and judge as separate sequential passes with fresh context; never judge your own draft in the same pass | same | same |
-
-Cursor and MiniMax Code read `~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`;
-OpenBot imports zipped skills. Model names are defaults; `LOCAL.md` may pin others.
 
 ## Product slots (filled in LOCAL.md)
 
@@ -86,22 +81,20 @@ OpenBot imports zipped skills. Model names are defaults; `LOCAL.md` may pin othe
 - Local thresholds that differ from the shared target table
 - Revision round limit, writer/judge models, credential location (never printed)
 
-## Templates and scripts
+## Scripts and outputs
 
-Templates (copy and fill, never edit in place): `templates/content-brief.toon` (brief),
-`templates/writer-prompt.toon` (writer prompt and output format), `templates/judge-report.json`
-(five scores, blockers, checks), `templates/revision-note.toon` (revision request with
-no-regression proof and +14/+28 plan), `templates/publish-checklist.toon` (final gate).
-
-Scripts (stdlib, `--json` with `status` ok/warn/fail, `--selftest`, read-only unless `--write`):
+Scripts are stdlib, `--json` with `status` ok/warn/fail, `--selftest`, read-only unless
+`--write`; each has a test in `tests/` (`python -m pytest skills/content-loop/tests -q`).
 
 | Script | Use |
 |---|---|
-| `scripts/brief_builder.py` | Fill the brief from title, keywords, sources (`--write` saves) |
+| `scripts/brief_builder.py` | Fill the brief from title, keywords, sources (`--write` saves TOON) |
 | `scripts/keyword_density.py` | Keyword count, density, first-100-words presence |
 | `scripts/readability_score.py` | Flesch score, sentence and paragraph length |
 | `scripts/leak_check.py` | Placeholders, TODOs, prompt text, local hosts, secret-like strings |
 | `scripts/revision_diff.py` | Compare two versions: similarity, headings and links lost or added |
 
-Reusable records are TOON; public copy keeps its native format. TOON helpers use the shared
+Copy templates into `outputs/` and fill them there; never edit templates in place. Records
+(briefs, judge reports, revision notes, checklists, round tables) are `.toon`; a run report
+for humans is `.md`. Public copy keeps the CMS's native format. TOON helpers use the shared
 codec in the sibling welcome skill, so install both together.

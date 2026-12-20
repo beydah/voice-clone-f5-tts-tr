@@ -110,9 +110,28 @@ _SKILL_SCRIPTS = sorted(
 _MEDIA_SKILLS = {"video-gen", "audio-gen"}  # need numpy/scipy/playwright/ffmpeg, optional extras
 
 
-@pytest.mark.static
-@pytest.mark.parametrize("script", _SKILL_SCRIPTS, ids=lambda p: f"{p.parents[1].name}/{p.name}")
-def test_skill_script_selftest(script):
+# Keep optional media checks independent so missing dependencies skip only that script.
+_GROUPED = {"plan-loop", "content-loop", "search-audit", "sup", "artifact-gen",
+            "diagram-gen", "site-check-up"}
+_CASES = {}
+for path in _SKILL_SCRIPTS:
+    skill = path.parents[1].name
+    key = skill if skill in _GROUPED else f"{skill}/{path.name}"
+    _CASES.setdefault(key, []).append(path)
+
+
+@pytest.mark.parametrize("scripts", _CASES.values(), ids=list(_CASES))
+def test_skill_script_selftest(scripts):
+    failures = []
+    for script in scripts:
+        try:
+            check_script(script)
+        except (AssertionError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
+            failures.append(f"{script.name}: {exc}")
+    assert not failures, "\n".join(failures)
+
+
+def check_script(script):
     """Every skill script that offers --selftest must pass it offline with status ok."""
     import importlib.util as _ilu
     import shutil as _shutil
@@ -124,3 +143,83 @@ def test_skill_script_selftest(script):
                         capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert r.returncode == 0, r.stderr[-500:]
     assert _json.loads(r.stdout)["status"] == "ok"
+
+
+SKILLS = TOOL.parents[1] / "skills"
+
+
+def load_codec():
+    spec = importlib.util.spec_from_file_location("_toon", TOOL.parent / "_toon.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_skill_tests_markers_are_audited(tmp_path):
+    mod = load()
+    t, tests = layout(tmp_path, {"good": VALID})
+    sk = tmp_path / "skills" / "demo" / "tests"
+    sk.mkdir(parents=True)
+    (sk / "test_a.py").write_text(TEST, encoding="utf-8")
+    (sk / "test_b.py").write_text("def test_x():\n    pass\n", encoding="utf-8")
+    res = mod.audit(t, tests, skills_dir=tmp_path / "skills")
+    assert res["skill_test_count"] == 2 and res["issues"] == ["demo/tests/test_b.py: no pytest.mark.static / pytest.mark.live marker"]
+
+
+_IGNORED = {"__pycache__", ".gitkeep", ".pytest_cache"}
+
+
+@pytest.mark.parametrize("folder", ["references", "scripts", "templates", "tests"])
+def test_skill_inventory(folder):
+    for root in SKILLS.glob("*/SKILL.md"):
+        entries = [p for p in (root.parent / folder).iterdir() if p.name not in _IGNORED] \
+            if (root.parent / folder).is_dir() else []
+        assert len(entries) == 5, (root.parent.name, folder, [p.name for p in entries])
+        if folder in ("references", "templates"):
+            assert len({p.suffix for p in entries}) == 1, (root.parent.name, folder, [p.name for p in entries])
+        if folder == "tests":
+            assert all(p.name.startswith("test_") and p.suffix == ".py" for p in entries), root.parent.name
+
+
+def test_skill_state_folder_is_retired():
+    assert not [p.parent.name for p in SKILLS.glob("*/state")]
+
+
+@pytest.mark.parametrize("folder", ["references", "templates"])
+def test_toon_records_round_trip(folder):
+    _toon = load_codec()
+    for path in SKILLS.glob(f"*/{folder}/*.toon"):
+        record = _toon.load(path)
+        assert record and _toon.loads(_toon.dumps(record)) == record, path
+
+
+def test_scaffold_is_readable_by_plan_linter(tmp_path):
+    _toon = load_codec()
+    scripts = SKILLS / "plan-loop" / "scripts"
+    title = 'Review "a:b", then test'
+    subprocess.run([sys.executable, str(scripts / "plan_scaffold.py"), "--title",
+                    title, "--write", "--out-dir", str(tmp_path)], check=True)
+    plan, = tmp_path.glob("*.toon")
+    assert _toon.load(plan)["title"] == title
+    result = subprocess.check_output([sys.executable, str(scripts / "plan_lint.py"),
+                                      "--file", str(plan), "--json"])
+    assert json.loads(result)["status"] == "ok"
+
+
+def test_role_template_contract():
+    _toon = load_codec()
+    files = _toon.load(SKILLS / "welcome/templates/role-skeleton.toon")["files"]
+    assert {f["name"] for f in files} == {"AGENT.md", "TASKS.toon", "RULES.toon",
+                                           "KNOWLEDGE.toon", "MEMORY.toon"}
+    for row in files:
+        if row["name"].endswith(".toon"):
+            body = row["body"].replace("{{ROLE}}", "01_demo").replace("{{DATE}}", "2026-12-13")
+            assert _toon.loads(body)["role"] == "01_demo"
+
+
+def test_pytest_ini_collects_skill_tests():
+    import configparser
+    ini = configparser.ConfigParser()
+    ini.read(TOOL.parents[1] / "pytest.ini", encoding="utf-8")
+    assert ini["pytest"]["testpaths"].split() == ["tests", "skills"]
+    assert "importlib" in ini["pytest"]["addopts"]

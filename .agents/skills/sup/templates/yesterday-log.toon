@@ -1,5 +1,8 @@
 date: ""
-commits: []
-reviews: []
+window: ""
+commits[1]{repo,sha,shortstat,what_changed,major}:
+  "","","","",false
+session_tail[1]{harness,last_exchange,unfinished}:
+  "","",""
 completed: []
 evidence: []
