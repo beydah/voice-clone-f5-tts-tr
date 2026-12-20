@@ -47,3 +47,20 @@ the series stays consistent. Name outputs `<topic>-<preset>-NN_YYMMDD.png`.
 - File is PNG (or JPG < 1 MB when the platform compresses PNG badly), exact preset size x scale.
 - No text in unsafe zones; nothing clipped; emoji/glyphs rendered (no tofu boxes).
 - Run a contact-sheet review at 25 % zoom: the headline must still read.
+
+
+## Code-mode procedure (moved from SKILL.md)
+
+**Requirements:** Python 3 + `playwright` with Chromium; optional `pillow` for the fallback.
+Check: `python scripts/render_image.py --list-presets --json`.
+
+1. **Plan** one line per image: preset, headline, support, CTA, visual element. Read
+   [references/code-rendering.md](code-rendering.md) for sizes, safe zones and type ramp.
+2. **Template**: copy `templates/social-card.html` (feed/story) or `templates/og-image.html`
+   (OG/banner/thumb) into `outputs/<job>/`, adjust layout; never edit the canonical templates in place.
+3. **Vars**: write `vars.json` with every `{{placeholder}}` plus brand token overrides.
+4. **Render**: `python scripts/render_image.py --template outputs/<job>/card.html --vars outputs/<job>/vars.json --preset portrait --scale 2 --out outputs/<job>/card-portrait_YYMMDD.png --json`.
+   No Chromium: `--engine pillow --vars ... --preset square --out ...` (simple card only).
+5. **Judge** with [references/judge-rubric.md](judge-rubric.md) (a small-tier sub-agent
+   looks at the PNG); fix template/vars and re-render until >= 80. Max 3 rounds, then report.
+6. **Series**: same template for every slide/size; only vars change.

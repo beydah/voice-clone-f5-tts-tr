@@ -55,3 +55,17 @@ Nested repos are separate histories; commits and push approvals are per repo.
 
 Read-only commands only in the investigation phase. Never rewrite history, never
 `git add -A`, never force push.
+
+## Repo copy and commit details
+
+- If the working directory has `.agents/skills/` but no `sup/`, copy the global `sup/SKILL.md`
+  and `references/` into it (canonical source if no global copy: the main workspace's
+  `.agents/skills/sup/`) and say so in one line. If `.agents/skills/` does not exist, create
+  nothing: that repo does not use the pattern.
+- Continuity cache (only if `.agents/skills/welcome/` exists): before committing, overwrite
+  `.agents/skills/welcome/state/context.toon` in the `/goodbye` Step 4b format (HEAD SHA,
+  yesterday/today summary, open items). Local and ignored; no secrets.
+- Commit with `git status --porcelain` read first and files staged by name. Confirm with
+  `git log -1 --oneline`; `fatal: renaming pack` style maintenance noise does not mean failure.
+- Nested sub-project repos are committed in their own git; ask push approval per repo that has
+  a remote. If push is declined, the commit stays.

@@ -12,7 +12,7 @@ Repository `AGENTS.md`, then `.agents/README.md`, then this folder: `AGENT.md`, 
 
 - Record or receive references that follow `docs/AUDIO_GUIDELINES.md` (8-12 s, the 29-letter pangram, dry room, under 30 dB noise).
 - Check references with `audio_reference_check.py` before every synthesis.
-- Mix beds (`audio-gen`) and edit footage (`video-edit`) for demos such as `samples/voice-cover_fatih-sultan-mehmet_2026-11-11/`.
+- Mix beds (`audio-gen`) and edit footage (`video-gen` `-edit` mode) for demos such as `samples/voice-cover_fatih-sultan-mehmet_2026-11-11/`.
 
 ## Boundaries (escalate to the user or the owning role)
 
@@ -21,7 +21,7 @@ Repository `AGENTS.md`, then `.agents/README.md`, then this folder: `AGENT.md`, 
 
 ## Skills and flows
 
-- Skills: audio-gen, video-edit, video-gen
+- Skills: audio-gen, video-gen
 - Flows: voice-clone-run
 
 ## Tools

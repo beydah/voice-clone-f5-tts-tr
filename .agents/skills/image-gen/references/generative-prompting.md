@@ -56,3 +56,26 @@ in-image strings), `edit` (bool, with `edit_of` id), `revisions` (list of string
 
 Rights: only use reference photos the user owns or may use; no real public figures, no logos of
 third parties, no imitation of a living artist by name.
+
+
+## Generative-mode procedure (moved from SKILL.md)
+
+No API calls and no keys: the skill writes the pack; the user (or an approved later step) runs it.
+Read [references/generative-prompting.md](generative-prompting.md) every run and
+[references/model-limits.json](model-limits.json) for ratios, reference counts and
+negative-prompt support. Imagen is deprecated (2026); do not plan with it.
+
+1. **Route the model** per image (table in the reference); one line with the reason.
+2. **References**: list refs (character sheet, style sample, product) in `refs`; for a recurring
+   character generate the sheet first and reuse it as ref 1 everywhere.
+3. **Write prompts** from the blocks: subject, setting, composition, lighting, style, text
+   rendering (exact quoted string, <= 6 words), aspect ratio, constraints. Avoid-terms go to
+   `negative` only where supported; otherwise phrase them positively.
+4. **Edits**: separate entries with `edit: true` and `edit_of`; describe only the change plus the
+   lock list.
+5. **Validate**: `python scripts/prompt_pack.py outputs/<job>/prompt-pack.json --json` until
+   `status` is `ok` (or `warn` with each warning explained). Start from `templates/prompt-pack.json`.
+6. **Hand-off**: write `outputs/<job>/prompts.toon` - one copy-ready block per image (model, ratio,
+   refs to attach, prompt, negative/`--no`), then the revision prompt template.
+7. **Review loop**: when results come back, judge with the rubric and append revision prompts
+   (`Fix: ... -> ... Keep: ...`), max 3 rounds per image.

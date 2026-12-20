@@ -114,3 +114,25 @@ When all tasks are finished:
    - **Completed** — what was done, which command verified it
    - **Blocked** — what, why, who can unblock
    - **Next 5 suggestions** — each with evidence
+
+## Stage 8 — closing details
+
+- Exactly 5 new task suggestions after the user's tasks are done, each from repo state, open
+  `TASKS.toon` items, failing tests or this run's findings, with evidence. Do not suggest work
+  the user rejected; do not implement or record them until the user picks.
+- Commit in every affected repo without asking. Stage files by name (never `git add -A`: another
+  session's staged files would leak in). Confirm with `git log -1 --oneline`; git maintenance
+  noise such as `fatal: renaming pack` does not mean the commit failed. Ask one line before push.
+- Closing summary in chat: `## Completed` (what / verifying command), `## Blocked` (what / why /
+  who can unblock), `## Next 5 suggestions` (what / evidence / why).
+
+## Stop conditions
+
+- Task unclear or too broad: ask the user to narrow it.
+- No role can be chosen and `.agents/roles/` is empty: ask; do not invent a role folder.
+- Research surfaces a secret, credential or personal data: do not record it; report the risk.
+- Conflict with an existing skill/tool/test: propose an update; do not overwrite.
+- More than 15 new files (5+5+5): get approval.
+- Stage 1 needs more than 8 fixes: do 5-8, list the rest in "Open Notes".
+- The project defines its own `/plan-loop`-like flow: use it instead.
+- A sub-agent's output cannot be verified: do not call it done; tell the user.

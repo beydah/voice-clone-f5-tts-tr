@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-10",
-  "note": "Limits checked 2026-12-10. null = not published. Conservative values are used where sources disagree; see model-limits.md for sources. Kling 4.0 and Seedance 2.5 added 2026-12-10; Seedance 2.0 appears only under speech_only_models.",
+  "note": "Limits checked 2026-12-10. null = not published. Conservative values are used where sources disagree; see references/generative.md section 6 for sources. Kling 4.0 and Seedance 2.5 added 2026-12-10; Seedance 2.0 appears only under speech_only_models.",
   "models": {
     "veo-3.1": {
       "label": "Veo 3.1 (veo-3.1-generate-001, Vertex AI / Gemini Enterprise Agent Platform)",

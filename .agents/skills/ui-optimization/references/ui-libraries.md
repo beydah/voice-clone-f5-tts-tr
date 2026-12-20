@@ -195,3 +195,20 @@ Motion row: NumberFlow (value transitions), Vaul (gesture/spring sheet), Sonner 
 - Mobile-heavy React app: shadcn/ui, Base UI, Vaul, Sonner, NumberFlow.
 - AI/agent product UI: shadcn/ui, Base UI (or Radix), Sonner, cmdk, Vaul.
 - Non-React site (pattern mode): Radix (ARIA patterns), Sonner (feedback timing), Vaul (sheet behavior), NumberFlow (installable web component), pick-ui-library (adoption advice).
+
+
+## Selection procedure
+
+Moved from SKILL.md; run it before editing UI and in every critique/audit report.
+
+Before editing UI (and in every critique/audit report as a recommendations section), pick **exactly 5** of the 8 resources in [references/ui-libraries.md](ui-libraries.md#libraries) using its [decision matrix](ui-libraries.md#decision-matrix). Excluded libraries and why: see the exclusion line at the top of ui-libraries.md.
+
+1. **Detect the stack.** Read `package.json` (react, react-dom, next, vite, astro, vue, svelte, @radix-ui/*, radix-ui, @base-ui/react, motion/framer-motion, existing sonner/vaul/cmdk), `components.json` (shadcn already initialized; note `style` and registries), `tailwind.config.*` or `@import "tailwindcss"` in CSS (Tailwind v3 vs v4), TypeScript, and the rendering model (SPA, SSR, static HTML, CMS theme, native). Record it in `state/stack.json`.
+2. **Name the needs.** From the request plus a critique pass, list the concrete gaps and classify each: *primitives* (accessible dialog/menu/popover/select/tabs), *styled components* (a coherent component set and theming), *motion* (value transitions, sheets, feedback timing, hero reveals authored in CSS per [motion-and-interaction.md](references/motion-and-interaction.md#motion-patterns-without-effects-libraries)), *specific widget* (toast, drawer/bottom sheet, command palette, animated number), *library choice itself* (the team is unsure what to adopt), *AI-interface patterns* (chat, streaming, approval cards).
+3. **Score.** For each of the 8: fit to stack (0-3, hard 0 if a React-only install is impossible and it has no pattern value) + fit to needs (0-3) + accessibility (0-2) + cost/weight and consistency with libraries already installed (0-2). Libraries already in the project get +1 (consistency beats novelty). Never stack two primitive layers (Radix and Base UI) in one install; choose one and use the other only as a reference.
+4. **Pick exactly 5.** Highest scores, with at least one primitives/system source and at least one specific-widget source when such a need exists. Mode guard: Operate and Read surfaces take at most one motion-led pick (NumberFlow or Vaul chosen mainly for motion); Persuade and Experience may take two. No effects library is installed; larger motion is CSS.
+5. **State why.** Output a table (library, role in this project, score, concrete change it drives) using [templates/library-selection-report.toon](templates/library-selection-report.toon); save to `outputs/library-selection-YYYY-MM-DD.toon` and `state/last-selection.json`.
+6. **Apply.** Make the improvements with the picked libraries: install only what the user's project can run (React + bundler), preferring the shadcn CLI path when `components.json` exists; respect existing tokens/DESIGN.md; keep each change small and verifiable. **Non-React projects** (plain HTML, CMS themes, Vue/Svelte without ports, native): do not install; use the picks as pattern references (behavior, ARIA, timing, layout) and reimplement natively. NumberFlow also ships a framework-agnostic web component, which may be installed in non-React web projects.
+7. **Verify.** Keyboard pass, screen-reader labels, reduced-motion behavior, bundle impact noted, screenshots at shipping sizes.
+
+Installing packages or running a registry CLI changes the user's project: do it inside the requested scope only, and list every added dependency in the final report.

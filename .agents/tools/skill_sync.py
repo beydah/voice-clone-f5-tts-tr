@@ -35,7 +35,7 @@ from pathlib import Path
 
 CANONICAL_SKILLS = ("plan-loop", "welcome", "goodbye", "sup", "content-loop", "search-audit",
                     "site-check-up", "ui-optimization", "artifact-gen", "diagram-gen", "image-gen",
-                    "video-gen", "audio-gen", "video-edit", "ops-triage")
+                    "video-gen", "audio-gen", "ops-triage")
 SKIP_PARTS = {"outputs", "state", "__pycache__", ".pytest_cache", "node_modules"}
 REPO = Path(__file__).resolve().parents[1]
 

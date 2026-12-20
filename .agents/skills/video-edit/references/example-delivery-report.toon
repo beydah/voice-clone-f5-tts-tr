@@ -1,7 +1,0 @@
-video: demo.mp4
-duration: 30
-codec: H.264
-captions: demo.vtt
-loudness: "-16 LUFS"
-checks[1]: Audio in sync
-deliverables[2]: demo.mp4,demo.vtt

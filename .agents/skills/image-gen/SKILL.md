@@ -1,6 +1,6 @@
 ---
 name: image-gen
-description: Produces still images in two modes. `-code` renders HTML/CSS/SVG templates to PNG with Playwright (Pillow fallback for simple cards) at exact sizes - social posts 1080x1080 / 1080x1350 / 1080x1920, OG images 1200x630, banners, thumbnails, icons - using brand tokens from LOCAL.md. `-generative` writes prompt packs for generative image models (Google Nano Banana / Gemini image models, GPT image, Midjourney, Flux) with subject, style, composition, lighting, text-rendering and aspect-ratio blocks, reference-image character consistency, edit/inpainting and revision prompts, validated by `scripts/prompt_pack.py`. Use for "image-gen", "imagen", "görsel üret", "make an image", "social post image", "OG image", "thumbnail", "banner", "carousel", "image prompt", "Nano Banana prompt", "Midjourney prompt". Canonical version; a project-level LOCAL.md overrides it.
+description: Produces still images in two modes. `-code` renders HTML/CSS/SVG templates to PNG with Playwright (Pillow fallback for simple cards) at exact sizes - social posts 1080x1080 / 1080x1350 / 1080x1920, OG images 1200x630, banners, thumbnails, icons - using brand tokens from LOCAL.md. `-generative` writes prompt packs for generative image models (Google Nano Banana / Gemini image models, GPT image, Midjourney, Flux) with subject, style, composition, lighting, text-rendering and aspect-ratio blocks, reference-image character consistency, edit/inpainting and revision prompts, validated by `scripts/prompt_pack.py`. Use for "image-gen", "imagen", "görsel üret", "make an image", "social post image", "OG image", "thumbnail", "banner", "carousel", "image prompt", "Nano Banana prompt", "Midjourney prompt". Not for diagrams or data charts (diagram-gen), full HTML pages or dashboards (artifact-gen) or video (video-gen). Canonical version; a project-level LOCAL.md overrides it.
 version: 1
 ---
 
@@ -16,12 +16,12 @@ Two production modes behind one entry point, mirroring `video-gen`.
 
 ## Mode selection (auto)
 
-State the mode in **one line with the reason**; the user may switch.
+State the mode in one line with the reason; the user may switch.
 
-- **code** when the image is mostly text, numbers, logo, layout or a repeatable brand template
+- code when the image is mostly text, numbers, logo, layout or a repeatable brand template
   (quote cards, announcements, OG images, carousels, thumbnails with exact titles, icons).
-- **generative** when it needs photoreal people, places, products in scenes, illustration or mood.
-- **Mixed**: generate the visual without text (generative), then place headline/CTA over it in a
+- generative when it needs photoreal people, places, products in scenes, illustration or mood.
+- Mixed: generate the visual without text (generative), then place headline/CTA over it in a
   code template (`<img>` background + scrim). Say so in the same line.
 
 Example: `Mode: mixed - photoreal campus scene from Nano Banana Pro, headline and logo overlaid in code at 1080x1350.`
@@ -49,41 +49,21 @@ batch), proceed with the defaults and list them as **Assumptions** in the report
 
 ## Code mode (`-code`)
 
-**Requirements:** Python 3 + `playwright` with Chromium; optional `pillow` for the fallback.
-Check: `python scripts/render_image.py --list-presets --json`.
-
-1. **Plan** one line per image: preset, headline, support, CTA, visual element. Read
-   [references/code-rendering.md](references/code-rendering.md) for sizes, safe zones and type ramp.
-2. **Template**: copy `templates/social-card.html` (feed/story) or `templates/og-image.html`
-   (OG/banner/thumb) into `outputs/<job>/`, adjust layout; never edit the canonical templates in place.
-3. **Vars**: write `vars.json` with every `{{placeholder}}` plus brand token overrides.
-4. **Render**: `python scripts/render_image.py --template outputs/<job>/card.html --vars outputs/<job>/vars.json --preset portrait --scale 2 --out outputs/<job>/card-portrait_YYMMDD.png --json`.
-   No Chromium: `--engine pillow --vars ... --preset square --out ...` (simple card only).
-5. **Judge** with [references/judge-rubric.md](references/judge-rubric.md) (a small-tier sub-agent
-   looks at the PNG); fix template/vars and re-render until >= 80. Max 3 rounds, then report.
-6. **Series**: same template for every slide/size; only vars change.
+Needs Python 3 + `playwright` with Chromium (optional `pillow` fallback); check with
+`python scripts/render_image.py --list-presets --json`. Plan one line per image, copy a template
+into `outputs/<job>/` (never edit canonical templates), fill `vars.json`, render with
+`scripts/render_image.py`, judge with `references/judge-rubric.md` (>= 80, max 3 rounds). A series
+reuses one template; only vars change. Read `references/code-rendering.md` for the step-by-step
+commands, presets, safe zones and type ramp.
 
 ## Generative mode (`-generative`)
 
 No API calls and no keys: the skill writes the pack; the user (or an approved later step) runs it.
-Read [references/generative-prompting.md](references/generative-prompting.md) every run and
-[references/model-limits.json](references/model-limits.json) for ratios, reference counts and
-negative-prompt support. Imagen is deprecated (2026); do not plan with it.
-
-1. **Route the model** per image (table in the reference); one line with the reason.
-2. **References**: list refs (character sheet, style sample, product) in `refs`; for a recurring
-   character generate the sheet first and reuse it as ref 1 everywhere.
-3. **Write prompts** from the blocks: subject, setting, composition, lighting, style, text
-   rendering (exact quoted string, <= 6 words), aspect ratio, constraints. Avoid-terms go to
-   `negative` only where supported; otherwise phrase them positively.
-4. **Edits**: separate entries with `edit: true` and `edit_of`; describe only the change plus the
-   lock list.
-5. **Validate**: `python scripts/prompt_pack.py outputs/<job>/prompt-pack.json --json` until
-   `status` is `ok` (or `warn` with each warning explained). Start from `templates/prompt-pack.json`.
-6. **Hand-off**: write `outputs/<job>/prompts.toon` - one copy-ready block per image (model, ratio,
-   refs to attach, prompt, negative/`--no`), then the revision prompt template.
-7. **Review loop**: when results come back, judge with the rubric and append revision prompts
-   (`Fix: ... -> ... Keep: ...`), max 3 rounds per image.
+Read `references/generative-prompting.md` every run (model routing, prompt blocks, reference
+consistency, edits, hand-off and review loop) and `references/model-limits.json` for ratios and
+limits. Imagen is deprecated (2026); do not plan with it. Validate with
+`python scripts/prompt_pack.py outputs/<job>/prompt-pack.json --json` until `status` is `ok`
+(or `warn` with each warning explained), then hand off `outputs/<job>/prompts.toon`.
 
 ## Quality bar
 
@@ -106,6 +86,8 @@ platform UI zone, wrong pixel size, real public figures or third-party logos, in
 | Codex | `~/.codex/skills/image-gen/` or repo `.agents/skills/` | Intake as one numbered message |
 | Antigravity / Gemini | repo `.agents/skills/` or `~/.gemini/antigravity/skills/image-gen/` | Built-in agent mechanism |
 
+Cursor and MiniMax Code read `~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`; OpenBot imports the skill as a zip.
+
 Sub-agent tiers: small = haiku / sol / flash_lite (image judging), medium = sonnet / terra / flash,
 large = opus / luna / pro. Global install: copy this folder without `outputs/` and `state/`, or run
 `python .agents/tools/skill_sync.py --install-global` when that tool exists.
@@ -126,10 +108,7 @@ large = opus / luna / pro. Global install: copy this folder without `outputs/` a
 
 ## Structured outputs
 
-Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
-
-- Templates: `templates/asset-brief.toon`, `templates/image-review.toon`, `templates/og-image.html`, `templates/prompt-pack.json`, `templates/social-card.html`
-- References: `references/code-rendering.md`, `references/example-asset-brief.toon`, `references/generative-prompting.md`, `references/judge-rubric.md`, `references/model-limits.json`
+Briefs and reviews are TOON (`templates/asset-brief.toon`, `templates/image-review.toon`); pages, packs and media keep native formats.
 
 ### Offline checks
 

@@ -1,5 +1,0 @@
-language: en
-track: demo.vtt
-cues: 12
-overlaps: []
-corrections[1]: Extend cue 3 by 200 ms

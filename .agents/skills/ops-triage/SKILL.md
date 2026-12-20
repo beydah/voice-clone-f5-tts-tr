@@ -7,7 +7,8 @@ description: >
   approval gates, verification and a written incident record. Use when the user reports an
   infrastructure problem: "site is down", "502", "deploy failed", "disk full", "SSL error",
   "certificate expired", "workflow/cron not running", "server slow", "is this port open",
-  "/ops-triage". Hosts, providers, runbook paths and service names live in LOCAL.md.
+  "/ops-triage". Not for page-level site quality crawls (site-check-up) or SEO audits
+  (search-audit). Hosts, providers, runbook paths and service names live in LOCAL.md.
 ---
 
 # ops-triage
@@ -19,32 +20,46 @@ incident folder, which tools may run where. Nothing host-specific belongs in thi
 
 ## Workflow
 
-1. **Symptom.** One sentence: what is broken, since when, what changed, who is affected.
-2. **Open the record.** `python $S/incident_new.py "<title>" --system <system> --dir <incident dir> --write --json`
+1. Symptom. One sentence: what is broken, since when, what changed, who is affected.
+2. Open the record. `python $S/incident_new.py "<title>" --system <system> --dir <incident dir> --write --json`
    (default dir `docs/incidents/`; template `templates/incident.toon`).
-3. **Collect evidence, read-only.**
+3. Collect evidence, read-only.
    - `python $S/endpoint_check.py --url <url> --json` (HTTP status, latency, TLS validity, days to expiry).
    - `python $S/port_exposure_check.py --host <own host> --ports <list> --json` (only hosts the user owns).
    - `python $S/evidence_commands.py --since <UTC> --until <UTC> --profile base,docker,web,ssh --json`
      prints commands for the server; the user (or an approved read-only session) runs them.
    - Before reading or quoting any log: `python $S/log_redact.py <log> --out <log>.redacted --write --json`.
      Quote only the redacted copy.
-4. **Runbook.** Check `references/triage-checklist.md` and the project runbook named in LOCAL.md for a
+4. Runbook. Check `references/triage-checklist.md` and the project runbook named in LOCAL.md for a
    matching recipe; compare versions/ports with the project inventory if one exists.
-5. **Hypotheses.** The 1-3 most likely causes, each with one check that tells them apart. Run the checks.
-6. **Propose the fix.** Exact command, target, expected effect, backup/rollback. Anything that writes,
+5. Hypotheses. The 1-3 most likely causes, each with one check that tells them apart. Run the checks.
+6. Propose the fix. Exact command, target, expected effect, backup/rollback. Anything that writes,
    restarts or deletes waits for an explicit "yes"; write-capable tools run dry first.
-7. **Verify.** Re-run the check that showed the symptom; paste the result into the record.
-8. **Close.** Fill root cause, fix and prevention; set status `resolved`; add a runbook entry if it can
+7. Verify. Re-run the check that showed the symptom; paste the result into the record.
+8. Close. Fill root cause, fix and prevention; set status `resolved`; add a runbook entry if it can
    recur; append one line to the role's MEMORY (append-only).
 
-Never write secret values anywhere; never ask the user for tokens or passwords; refer to `.env` keys by name.
+## Boundaries
+
+- Read-only until the user says yes: restarts, deploys, deletes, DNS and firewall changes are
+  production writes and cannot always be undone.
+- Never write secret values into notes, logs or chat, and never ask the user for tokens or
+  passwords; name `.env` keys instead. Quote logs only after redaction.
+- Port checks only against hosts the user owns.
+- Never delete or overwrite backups; restore only on approval.
+
+## Harness
+
+Claude Code (`~/.claude/skills/`), Codex (`~/.codex/skills/`) and Antigravity / Gemini
+(`~/.gemini/antigravity/skills/`) load this folder from the repo `.agents/skills/` or the global path.
+Cursor and MiniMax Code read `~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`; OpenBot
+imports the skill as a zip.
 
 ## File map
 
 | Path | Purpose |
 |---|---|
-| `scripts/incident_new.py` | create `YYMMDD_<slug>.md` from the template (no overwrite) |
+| `scripts/incident_new.py` | create `YYMMDD_<slug>.toon` from the template (no overwrite) |
 | `scripts/log_redact.py` | mask keys, tokens, credentials, JWTs, e-mails, IPs |
 | `scripts/evidence_commands.py` | read-only command pack for an incident window, unsafe-command guard |
 | `scripts/endpoint_check.py` | HTTP + TLS reachability and certificate expiry |
@@ -56,7 +71,5 @@ Every script supports `--json` (with `status`) and an offline `--selftest --json
 
 ## Structured outputs
 
-Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
-
-- Templates: `templates/impact-summary.toon`, `templates/incident.toon`, `templates/postmortem.toon`, `templates/recovery-plan.toon`, `templates/timeline.toon`
-- References: `references/example-impact-summary.toon`, `references/example-postmortem.toon`, `references/example-recovery-plan.toon`, `references/example-timeline.toon`, `references/triage-checklist.md`
+Incident, timeline, impact, recovery-plan and postmortem records are TOON: fill the matching
+`templates/*.toon`; `references/example-*.toon` shows a filled example of each.

@@ -4,10 +4,16 @@ Checks: container readable, resolution matches format, duration within +-0.15 s,
 audio stream present (if spec has audio), blank first/last frame detection, file size.
 Writes <project>/contact.png (N frames tiled) for visual review.
 
+Import mode (formerly motion_assets.py): bring an image or video (local path or URL) into
+<project>/assets/. Images are copied (large ones resized); videos are trimmed and transcoded to VP9
+WebM without audio, because Playwright's Chromium cannot decode H.264 MP4; --audio-only extracts WAV.
+Downloading from the internet needs the user's OK first; this tool does not ask.
+
 Usage: python motion_check.py <project> [--frames 8] [--json]
+       python motion_check.py import <src> --project <dir> [--name clip] [--start 0] [--dur 4] [--width 1080] [--audio-only] [--json]
        python motion_check.py --selftest [--smoke] --json   (offline contract checks; --smoke renders 1 s)
 """
-import argparse, json, re, subprocess, sys, tempfile
+import argparse, json, re, shutil, subprocess, sys, tempfile, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -71,6 +77,104 @@ def contact(path: Path, out: Path, n: int, dur: float, w: int, h: int, dark: boo
     )
 
 
+# ---------------------------------------------------------------- import mode
+
+IMG = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
+VID = {".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi"}
+AUD = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac"}
+
+
+def fetch(src: str, tmpdir: Path) -> Path:
+    if src.startswith(("http://", "https://")):
+        name = src.split("?")[0].rstrip("/").split("/")[-1] or "download"
+        dst = tmpdir / name
+        req = urllib.request.Request(src, headers={"User-Agent": "video-gen/1.0"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(dst, "wb") as f:
+            shutil.copyfileobj(r, f)
+        return dst
+    p = Path(src).expanduser().resolve()
+    if not p.exists():
+        raise FileNotFoundError(src)
+    return p
+
+
+def assets_selftest():
+    """Offline: extension sets are disjoint and local fetch resolves / rejects correctly. No network, no ffmpeg."""
+    import tempfile
+    failures = []
+    if (IMG & VID) or (IMG & AUD) or (VID & AUD):
+        failures.append("extension sets overlap")
+    with tempfile.TemporaryDirectory() as tmp:
+        local = Path(tmp) / "clip.png"
+        local.write_bytes(b"\x89PNG\r\n\x1a\n")
+        if fetch(str(local), Path(tmp)) != local.resolve():
+            failures.append("fetch() did not resolve a local path")
+        try:
+            fetch(str(Path(tmp) / "missing.png"), Path(tmp))
+            failures.append("missing local file was not rejected")
+        except FileNotFoundError:
+            pass
+    return {"status": "ok" if not failures else "fail", "selftest": "motion_check.py import", "failures": failures}
+
+
+def assets_main(argv=None):
+    ap = argparse.ArgumentParser(prog="motion_check.py import", description="Bring an image, video or audio file (path or URL) into <project>/assets/.")
+    ap.add_argument("src", nargs="?")
+    ap.add_argument("--project", default=".")
+    ap.add_argument("--name")
+    ap.add_argument("--start", type=float, default=0)
+    ap.add_argument("--dur", type=float)
+    ap.add_argument("--width", type=int, default=1080)
+    ap.add_argument("--audio-only", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--selftest", action="store_true", help="offline self-check (no network/ffmpeg)")
+    a = ap.parse_args(argv)
+    if a.selftest:
+        res = assets_selftest()
+        print(json.dumps(res, ensure_ascii=False))
+        sys.exit(0 if res["status"] == "ok" else 1)
+    if not a.src:
+        print(json.dumps({"status": "ok", "image": sorted(IMG), "video": sorted(VID), "audio": sorted(AUD)}))
+        return
+    try:
+        adir = Path(a.project).resolve() / "assets"
+        tmp = adir / "_src"; tmp.mkdir(parents=True, exist_ok=True)
+        src = fetch(a.src, tmp)
+        ext = src.suffix.lower()
+        stem = a.name or src.stem
+        ff = ffmpeg_exe()
+        trim = ["-ss", str(a.start)] + (["-t", str(a.dur)] if a.dur else [])
+        if a.audio_only or ext in AUD:
+            out = adir / f"{stem}.wav"
+            subprocess.run([ff, "-y", "-loglevel", "error", *trim, "-i", str(src), "-vn", "-ac", "2", "-ar", "44100", str(out)], check=True)
+            kind = "audio"
+        elif ext in VID:
+            out = adir / f"{stem}.webm"
+            subprocess.run([ff, "-y", "-loglevel", "error", *trim, "-i", str(src), "-an", "-vf", f"scale='min({a.width},iw)':-2",
+                            "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", str(out)], check=True)
+            kind = "video"
+        elif ext in IMG:
+            out = adir / f"{stem}{ext}"
+            if ext in {".png", ".jpg", ".jpeg", ".webp"}:
+                from PIL import Image
+                im = Image.open(src)
+                if im.width > a.width * 2:
+                    im = im.resize((a.width * 2, round(im.height * a.width * 2 / im.width)), Image.LANCZOS)
+                im.save(out)
+            elif src != out:
+                shutil.copyfile(src, out)
+            kind = "image"
+        else:
+            raise ValueError(f"unsupported type {ext}")
+        res = {"status": "ok", "kind": kind, "out": str(out), "ref": f"assets/{out.name}"}
+    except Exception as e:
+        res = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+    print(json.dumps(res, ensure_ascii=False))
+    sys.exit(0 if res["status"] == "ok" else 1)
+
+
+# ---------------------------------------------------------------- check mode
+
 SKILL = Path(__file__).resolve().parent.parent
 
 
@@ -97,13 +201,15 @@ def selftest(smoke=False):
     for link in set(re.findall(r"`((?:references|scripts|templates)/[\w./-]+\.\w+)`", txt)):
         if not (SKILL / link).exists():
             fails.append(f"missing file {link}")
+    if assets_selftest()["status"] != "ok":
+        fails.append("import mode selftest")
     for folder in ("references", "scripts", "templates"):
         if _limits(folder) > 5:
             fails.append(f"{folder}/ holds more than 5 files")
     tpl = (SKILL / "templates" / "scene.html").read_text(encoding="utf-8")
     if re.findall(r'\[data-style="(\w+)"\]\{--bg', tpl)[:5] != ["brand", "editorial", "kinetic", "cinematic", "playful"]:
         fails.append("scene.html styles")
-    doc = (SKILL / "references" / "formats-and-styles.md").read_text(encoding="utf-8")
+    doc = (SKILL / "references" / "code-mode.md").read_text(encoding="utf-8")
     for name in FORMATS:
         if f"| {name} |" not in doc:
             fails.append(f"format {name} undocumented")
@@ -142,7 +248,9 @@ def selftest(smoke=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__)
+    if len(sys.argv) > 1 and sys.argv[1] == "import":
+        return assets_main(sys.argv[2:])
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project", nargs="?")
     ap.add_argument("--frames", type=int, default=8)
     ap.add_argument("--json", action="store_true")

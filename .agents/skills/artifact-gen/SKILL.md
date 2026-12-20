@@ -1,6 +1,6 @@
 ---
 name: artifact-gen
-description: Generates, verifies and republishes single-file HTML artifacts (interactive dashboards, weekly management reports, slide-style pages, one-page explainers) from the repository's own source of truth - database schema, row counts, file inventories and git history - through a repo build script, never by hand-editing the generated HTML. Use for "artifact-gen", "artifact-build" (old name), "build an artifact", "rebuild the artifact", "regenerate the dashboard", "update the weekly report page", "republish the artifact", "make a one-page HTML report". Canonical version; a project-level LOCAL.md supplies the build command, design tokens and output paths.
+description: Generates, verifies and republishes single-file HTML artifacts (interactive dashboards, weekly management reports, slide-style pages, one-page explainers) from the repository's own source of truth - database schema, row counts, file inventories and git history - through a repo build script, never by hand-editing the generated HTML. Use for "artifact-gen", "artifact-build" (old name), "build an artifact", "rebuild the artifact", "regenerate the dashboard", "update the weekly report page", "republish the artifact", "make a one-page HTML report". Not for standalone diagrams or charts (diagram-gen), still images (image-gen) or redesigning an existing app UI (ui-optimization). Canonical version; a project-level LOCAL.md supplies the build command, design tokens and output paths.
 version: 3
 ---
 
@@ -14,7 +14,7 @@ edited by hand: change the source or the script, then rebuild. Formerly `artifac
 ## Step 0 - Local override (every run)
 
 Read `LOCAL.md` next to this file (or `.agents/skills/artifact-gen/LOCAL.md` in the working repo).
-It defines the **build command, entry script, output file names, design tokens and publish target**.
+It defines the build command, entry script, output file names, design tokens and publish target.
 If it is missing, locate the build entry point (`tools/**/build*.py`, `scripts/build*`,
 `package.json` scripts) and confirm with the user before running anything that writes outside
 `outputs/`. Repo-specific facts never go in this canonical file.
@@ -39,8 +39,8 @@ them as **Assumptions** in the report. Skip a question only when the brief alrea
    copy `templates/build-config.json`, `templates/artifact-shell.html` and
    `templates/dashboard-section.html` into the repo's build folder and fill them.
 2. **Check inputs** are current: database reachable, git history available, inventory folders
-   present. `python scripts/data_snapshot.py <source> --json` captures counts. Fail loudly when a
-   source is missing; never fabricate numbers.
+   present. `python scripts/data_snapshot.py <source> --json` captures counts. Stop and report when a
+   source is missing rather than inventing numbers.
 3. **Run the build** exactly as documented. It must be deterministic and idempotent. To inline
    local CSS/JS/images into one file: `python scripts/build_artifact.py --entry <in.html> --out <out.html> --write`.
 4. **Verify** (see Quality bar): `html_size_budget.py`, `link_check.py`, `artifact_diff.py` against
@@ -57,11 +57,11 @@ Score each line 0-20; ship at >= 80/100 with no zero. Below that, fix and rebuil
 
 | Dimension | 20 means |
 |---|---|
-| **Truth** | >= 3 facts re-derived independently from the source match; totals add up; "as of" date correct |
-| **Self-contained** | One HTML file, inline CSS/JS, works from `file://`, no failed requests, within size budget |
-| **Readability** | Clear hierarchy, key numbers first, no overflow at 360 / 768 / 1280 px, no placeholder text |
-| **Accessibility** | One `h1`, ordered headings, contrast >= 4.5:1, keyboard focus, text alternative for charts |
-| **Safety and reproducibility** | No secrets, tokens, personal data or local paths; rebuild gives an identical hash |
+| Truth | >= 3 facts re-derived independently from the source match; totals add up; "as of" date correct |
+| Self-contained | One HTML file, inline CSS/JS, works from `file://`, no failed requests, within size budget |
+| Readability | Clear hierarchy, key numbers first, no overflow at 360 / 768 / 1280 px, no placeholder text |
+| Accessibility | One `h1`, ordered headings, contrast >= 4.5:1, keyboard focus, text alternative for charts |
+| Safety and reproducibility | No secrets, tokens, personal data or local paths; rebuild gives an identical hash |
 
 ## Rules
 
@@ -78,6 +78,8 @@ Score each line 0-20; ship at >= 80/100 with no zero. Below that, fix and rebuil
 | Claude Code | `.agents/skills/artifact-gen/` or `~/.claude/skills/artifact-gen/` | Publishing uses the artifact tools when available |
 | Codex | `~/.codex/skills/artifact-gen/` or repo `.agents/skills/` | Save HTML locally; publish only if asked; ask intake as one numbered message |
 | Antigravity / Gemini | repo `.agents/skills/` or `~/.gemini/antigravity/skills/artifact-gen/` | Same local-first rule |
+
+Cursor and MiniMax Code read `~/.claude/skills`, `~/.codex/skills` and `~/.agents/skills`; OpenBot imports the skill as a zip.
 
 Sub-agent tiers: small = haiku / sol / flash_lite, medium = sonnet / terra / flash, large = opus / luna / pro.
 Global install: copy this folder (without `outputs/`, `state/`) into the harness skill folder, or run
@@ -108,7 +110,4 @@ Outputs go to `outputs/` (git-ignored); resumable state to `state/`.
 
 ## Structured outputs
 
-Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
-
-- Templates: `templates/artifact-shell.html`, `templates/build-config.json`, `templates/build-record.toon`, `templates/dashboard-section.html`, `templates/paged-artifact.html`
-- References: `references/build-pipeline.md`, `references/data-sources.md`, `references/publishing.md`, `references/single-file-html.md`, `references/verification-checklist.md`
+Reusable records and reports are TOON (fill the matching template with verified values); pages, configs and media keep native formats. Read older Markdown reports when resuming.

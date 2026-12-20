@@ -2,7 +2,7 @@ name: voice-clone-run
 version: 1
 description: "Produce Turkish speech in a consenting speaker's voice: record or receive a reference, clean it, check it against the audio guidelines, synthesize with F5-TTS and review the result."
 est_time: 15-45 min
-skills[2]: audio-gen,video-edit
+skills[2]: audio-gen,video-gen
 tools[1]: audio_reference_check.py
 roles[2]: 03_voice-producer,02_ml-engineer
 note: "Commands run from the repository root. `*.wav` is git-ignored; outputs never enter Git. Colab T4 is the default runtime; the local CLI needs PyTorch and ffmpeg."
@@ -22,7 +22,7 @@ steps[7]{id,kind,auto,text,run}:
   s3,tool,true,Check the cleaned reference against the guidelines.,python .agents/tools/audio_reference_check.py <clean_ref.wav> --json
   s4,script,false,Synthesize (speed 0.8-1.5; cfg 2.2 is the tested default).,python source/infer.py --ref-audio <clean_ref.wav> --file <script.txt> --out <out.wav> --speed 1.0 --cfg 2.2
   s5,manual,false,"Listen end to end: drift, mispronounced terms (extend `PHONETIC_DICTIONARY` in `source/voice_clone/phonetics.py`), clipping.",""
-  s6,skill,false,"Optional: add a music bed (`audio-gen`) or lay the narration over footage (`video-edit`).",""
+  s6,skill,false,"Optional: add a music bed (`audio-gen`) or lay the narration over footage (`video-gen` `-edit` mode).",""
   s7,approval,false,Sharing or publishing the audio needs the user's permission.,""
 failure[2]:
   - "Reference check fails (too short/long, clipping, low sample rate): re-record or re-clean, do not synthesize."

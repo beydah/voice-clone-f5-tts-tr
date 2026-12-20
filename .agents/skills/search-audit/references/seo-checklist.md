@@ -82,3 +82,52 @@ Sources:
 - https://developers.google.com/search/updates
 - https://developers.google.com/search/docs/appearance/ai-features
 - https://www.indexnow.org/documentation
+
+## Crawl procedure (moved from SKILL.md)
+
+### Phase 2a: Homepage fetch and site discovery
+
+Fetch the provided URL first. Prompt: "Return the complete raw HTML of this page including all meta tags, schema markup, heading structure, link elements, navigation menus, and body content."
+
+From this response, extract the full site structure:
+- **Navigation links**: Parse all links in `<nav>`, header, and footer elements
+- **Internal links**: Any links pointing to the same domain
+- Build a map of what pages exist: About, Team, Services, Case Studies/Portfolio, Blog, FAQ, Contact, etc.
+
+Also fetch in parallel:
+- `{domain}/robots.txt` — crawl directives and sitemap pointer
+- `{domain}/sitemap.xml` — confirms pages that exist even if not in nav
+
+### Phase 2b: Crawl key pages
+
+Based on what you discovered in Phase 2a, fetch the key pages in parallel. Prioritize pages most relevant to the audit dimensions:
+
+- **About / Team page** (E-E-A-T, author signals, credentials)
+- **Services / Work page** (content depth, keyword coverage)
+- **Case Studies / Portfolio page** (social proof, trust signals, content richness)
+- **Blog / Resources page** (content strategy, AEO potential)
+- **Contact page** (NAP data, local signals)
+- **Any FAQ page** (AEO signals)
+
+**Quick Audit**: Fetch the homepage plus up to 6 high-signal pages.
+
+**Full Audit**: Crawl as many pages as the site has, with no arbitrary cap. Work through this priority order, but keep going until you've fetched every meaningful page:
+
+1. About / Team / Our Story
+2. Services / What We Do / Solutions
+3. Case Studies / Portfolio / Work
+4. Blog / Resources / Insights (index page + recent posts — fetch individual posts, not just the index)
+5. Contact / Location
+6. FAQ / Help
+7. Individual service or product pages
+8. All remaining pages discovered in the sitemap or via internal links that appear content-rich
+
+For Full Audits, skip only pages that genuinely add no signal: Privacy Policy, Terms of Service, login/account pages, thank-you/confirmation pages, and paginated archive pages beyond page 2. Everything else is fair game — the more pages you crawl, the more accurate and specific your findings will be.
+
+### Phase 2c: Handling inaccessible sites
+
+If the primary URL fails to load: tell the user, ask them to confirm the URL is publicly accessible, and offer to proceed with a framework audit if they'd like general recommendations while they fix the access issue.
+
+If secondary pages fail to load individually, note this in the findings but continue the audit with what you have.
+
+---

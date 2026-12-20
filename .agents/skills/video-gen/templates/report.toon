@@ -1,0 +1,24 @@
+note: "Fill with verified values; mode is code, generative or edit."
+mode: code
+run: "outputs/YYYY-MM-DD_slug/"
+brief:
+  platform: ""
+  purpose: ""
+  sources: ""
+  style: ""
+  delivery: ""
+assumptions[0]:
+checks:
+  tool_status: ""
+  notes[0]:
+scores[5]{dimension,max,score,evidence,fix}:
+  HOOK,20,0,"",""
+  READ,20,0,"",""
+  MOTION,20,0,"",""
+  DESIGN,20,0,"",""
+  STORY+SOUND,20,0,"",""
+total: 0
+threshold: 80
+verdict: FAIL
+deliverables[0]:
+risks[0]:

@@ -90,7 +90,7 @@ Work from the digest, not from coordinates. In order:
 
 ### Step 5 — Redraw
 
-Fresh layout on the 4px grid, per the type reference and SKILL.md §6–§7. Explicitly:
+Fresh layout on the 4px grid, per the type reference and SKILL.md "Design rules" and style-guide.md core primitives. Explicitly:
 
 - **Discard source coordinates.** draw.io positions are hand-dragged and land on odd pixels. Lay out from scratch: dominant flow left→right (or top→bottom), zones aligned, even gaps.
 - **Discard source colors.** Map them to semantic roles instead:
@@ -105,7 +105,7 @@ Fresh layout on the 4px grid, per the type reference and SKILL.md §6–§7. Exp
 | `#f5f5f5` / grey | infrastructure / background | Store/State, or a zone container |
 | no fill | unstyled | Backend/API |
 
-  Source color is a *signal about role*, not a color to keep. Six fill colors in the source do not become six fills in the output — the palette is one accent plus the ink ramp (SKILL.md §5).
+  Source color is a *signal about role*, not a color to keep. Six fill colors in the source do not become six fills in the output — the palette is one accent plus the ink ramp (style-guide.md).
 
 - **Map shapes to treatments**, not to lookalikes:
 
@@ -120,13 +120,13 @@ Fresh layout on the 4px grid, per the type reference and SKILL.md §6–§7. Exp
 | `image` (custom PNG/vendor logo) | Nearest icon, or a labeled box. Never re-embed the source image. |
 | `text` (floating label) | Drop, or fold into a zone label |
 
-- **Reroute every connector.** Source waypoints are dead weight — the digest reports a waypoint count so you know how tangled the original was, not so you can reproduce it. Rounded orthogonal elbows, fanned attach points, no overlaps: SKILL.md §6 rules 1–5, no exceptions for imported content.
+- **Reroute every connector.** Source waypoints are dead weight — the digest reports a waypoint count so you know how tangled the original was, not so you can reproduce it. Rounded orthogonal elbows, fanned attach points, no overlaps: SKILL.md "Design rules" rules 1–5, no exceptions for imported content.
 - **Set the `viewBox` from the size preset**, then lay out inside it — don't draw first and crop after.
 
 ### Step 6 — Deliver
 
 1. Write the `.html`.
-2. Run the SKILL.md §9 taste gate **and** the [`import.md#output-spec` §6](import.md#output-spec) checklist.
+2. Run the the style-guide.md taste gate **and** the [`import.md#output-spec` §6](import.md#output-spec) checklist.
 3. Produce `svg` / `png` if the format dial asked for them — via [`export-and-animation.md#export`](export-and-animation.md#export), from the HTML.
 4. Report the fidelity ledger ([`import.md#output-spec` §5](import.md#output-spec)). Every import gets one; the user knows the source and will notice what's gone.
 
@@ -184,7 +184,7 @@ Default is page 0. When the file has several pages:
 | Re-embedding vendor logos from the source | Breaks the self-contained rule and the monochrome icon system |
 | Silently dropping components | The user knows the source. Always ship the fidelity ledger. |
 | Inventing components to fill a layout | An import is bounded by its source. Gaps get asked about, not filled. |
-| Preserving draw.io diagonal connectors | Orthogonal elbows are mandatory (SKILL.md §6 rule 1) regardless of origin |
+| Preserving draw.io diagonal connectors | Orthogonal elbows are mandatory (SKILL.md "Design rules" rule 1) regardless of origin |
 
 ---
 
@@ -256,13 +256,13 @@ Load the selected `type-*.md`. Override the grammar only when the content disagr
 - Start from a blank `viewBox` selected by the size preset. Mermaid positions do not exist in the source, and a renderer's positions must not be recreated.
 - Use semantic treatments from the chosen type. A Mermaid cylinder becomes Store/State; a rhombus stays a decision only in a flowchart; subgraphs become zones or collapsible groups.
 - Ignore init themes, `style`, `classDef`, `class`, inline `:::class` attachments, and `linkStyle`. One accent plus the ink ramp replaces the source theme. A leading `---` frontmatter block is title/config, so it is skipped with the same reasoning.
-- Reroute all connections with the SKILL.md §6 connector rules. Mermaid edge length markers are ranking hints, not content.
+- Reroute all connections with the SKILL.md "Design rules" connector rules. Mermaid edge length markers are ranking hints, not content.
 - Do not add a component merely to fill space. Imports remain bounded by source meaning.
 
 ### Step 6 — Deliver
 
 1. Write the self-contained HTML.
-2. Run the SKILL.md §9 taste gate and [`import.md#output-spec` §6](import.md#output-spec) checklist.
+2. Run the the style-guide.md taste gate and [`import.md#output-spec` §6](import.md#output-spec) checklist.
 3. Export SVG/PNG only when requested, following [`export-and-animation.md#export`](export-and-animation.md#export).
 4. Report the fidelity ledger: source count, drawn count, and every merge, collapse, or drop.
 
@@ -391,16 +391,16 @@ Work from the digest, not from sketch coordinates. In order:
 ### Step 5 — Redraw
 
 - Start from a blank `viewBox` selected by the size preset. Sketch coordinates are hand-dragged and land on odd pixels; lay out from scratch on the 4px grid.
-- Discard source colors. An Excalidraw palette fill is a *signal about role*, not a color to keep — map it to the semantic treatments in SKILL.md §5, one accent plus the ink ramp.
+- Discard source colors. An Excalidraw palette fill is a *signal about role*, not a color to keep — map it to the semantic treatments in style-guide.md, one accent plus the ink ramp.
 - Do not imitate the hand-drawn stroke. The sketchy look is Excalidraw's skin; this redraw replaces it. (If the user explicitly wants a hand-drawn feel, that is [style-guide.md#primitive-sketchy](style-guide.md#primitive-sketchy), applied to a clean layout — not a reproduction of the source wobble.)
 - Map shapes to treatments, not to lookalikes: a diamond stays a decision only in a flowchart; a rectangle labeled like a store gets the Store/State treatment; frames become zone frames; an `image` element becomes the nearest monochrome icon or a labeled box — never re-embed the source image.
-- Reroute every connection with the SKILL.md §6 connector rules. Arrow waypoints in the source tell you how tangled the sketch was, not how to route.
+- Reroute every connection with the SKILL.md "Design rules" connector rules. Arrow waypoints in the source tell you how tangled the sketch was, not how to route.
 - Do not add a component merely to fill space. Imports remain bounded by source meaning.
 
 ### Step 6 — Deliver
 
 1. Write the self-contained HTML.
-2. Run the SKILL.md §9 taste gate and [`import.md#output-spec` §6](import.md#output-spec) checklist.
+2. Run the the style-guide.md taste gate and [`import.md#output-spec` §6](import.md#output-spec) checklist.
 3. Export SVG/PNG only when requested, following [`export-and-animation.md#export`](export-and-animation.md#export).
 4. Report the fidelity ledger: source count, drawn count, and every merge, collapse, or drop — the extractor's `discarded:` line (freedraw strokes, image payloads, links, embeds, unknown elements) is the starting inventory.
 
@@ -478,7 +478,7 @@ Infer choices that are clear from the request (for example, "for my deck" implie
 | `png` | `.png` at `device_scale_factor` | pixels exactly as the browser renders them | vector editability |
 | `html+png` | both | — | — |
 
-Always generate the HTML first — `svg` and `png` are produced *from* it via [`export-and-animation.md#export`](export-and-animation.md#export). Never hand-author an SVG file directly; the HTML is the source of truth and the only artifact the taste gate (SKILL.md §9) is written against.
+Always generate the HTML first — `svg` and `png` are produced *from* it via [`export-and-animation.md#export`](export-and-animation.md#export). Never hand-author an SVG file directly; the HTML is the source of truth and the only artifact the taste gate (SKILL.md "Design rules") is written against.
 
 Pick by destination:
 
@@ -495,7 +495,7 @@ Pick by destination:
 
 ### 2. Size
 
-The preset sets the SVG `viewBox`. Every value below is divisible by 4, so the grid rule in SKILL.md §7 still holds.
+The preset sets the SVG `viewBox`. Every value below is divisible by 4, so the grid rule in style-guide.md core primitives still holds.
 
 | Preset | viewBox | Aspect | PNG @2 | Type ramp | Use |
 |---|---|---|---|---|---|
@@ -547,10 +547,10 @@ How much of the source survives. This is a *count* dial — it governs how many 
 | `balanced` (default) | ≤12 | ≤16 | technical sublabel on ≤4 nodes | Components that carry the story; leaf clusters collapse to one node each. |
 | `simplified` (簡略) | ≤7 | ≤9 | none | Capabilities and their sequence. Infrastructure disappears. |
 
-`balanced` and `simplified` sit inside the standard complexity budget (SKILL.md §7). **`faithful` deliberately exceeds it** — that's the trade, and it comes with conditions:
+`balanced` and `simplified` sit inside the standard complexity budget (style-guide.md core primitives). **`faithful` deliberately exceeds it** — that's the trade, and it comes with conditions:
 
 1. **Zoning is mandatory.** Above 9 nodes, every node belongs to a labeled zone (2–4 zones, hairline-bordered, `paper-2` fill, mono uppercase zone label at top-left). An unzoned 20-node diagram is a wiring diagram, not a schematic.
-2. **Connector rules don't relax.** SKILL.md §6 rules 1–5 still apply at 24 nodes. If you can't route it without overlaps, you're over the real ceiling — split.
+2. **Connector rules don't relax.** SKILL.md "Design rules" rules 1–5 still apply at 24 nodes. If you can't route it without overlaps, you're over the real ceiling — split.
 3. **Above 24 nodes, split.** Produce an overview (zones as nodes, `balanced` grammar) plus one detail diagram per zone. Name them `<base>-overview.html`, `<base>-<zone>.html`. Never ship a 40-node single canvas.
 4. **Accent stays at 2.** More nodes never buys more focal elements.
 
@@ -625,7 +625,7 @@ The reader of the diagram can't see what's missing. The person who asked for it 
 
 ### 6. Checklist
 
-Run alongside the SKILL.md §9 taste gate.
+Run alongside the the style-guide.md taste gate.
 
 - [ ] All four dials set — explicitly requested, inferred from the destination, or defaulted and stated?
 - [ ] `viewBox` matches the size preset exactly, values divisible by 4?

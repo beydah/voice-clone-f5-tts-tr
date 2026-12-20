@@ -74,3 +74,28 @@ a1b2c3d fix: retry on timeout | working tree clean
 If nothing is open (clean tree, no tasks, no unlinked plans), say so explicitly
 and derive three tasks from role backlogs, `git log -5 --stat` gaps and unused
 skills. Ask the user which to start; never start unasked.
+
+## Mode detection (Step 0)
+
+First-time if any holds, otherwise returning: no `.agents/`; a requested or existing role lacks
+its folder or `TASKS.toon` / `MEMORY.toon`; no continuity traces at all (no
+`state/context.toon`, legacy `state/context.md` or `outputs/context.md`, no role task/memory
+entries, no `.agents/skills/*/outputs/*`, no harness session log for this root). State the mode
+and the reason in one line. A first-time run ends by seeding the traces.
+
+Cache rule: same SHA as `context.toon` -> reuse it, no rescan; different SHA -> read only the
+changed files, then update.
+
+## Role fixes and next tasks (B4-B5)
+
+- At most 5 small fixes to the adopted role's files: tick `TASKS.toon` items whose commit
+  exists, add a task for an unlinked plan, move a finished `PLAN.toon` section to
+  `PLAN-archive.toon`, fix a dead path, drop a duplicated rule. `MEMORY.toon` gets one new dated
+  entry; old entries are never rewritten. List each as `file - change - evidence`; anything
+  bigger becomes a proposal.
+- Exactly 3 next tasks (What / Evidence / Done when / Risk), from the brief first. If nothing is
+  open, say so and derive them from role backlogs, `git log -5 --stat` gaps and unused skills.
+  Ask which to start; do not start unasked.
+- First-time runs instead give 3 codebase + 3 AI-config proposals in the same format, after
+  introducing the role in at most 2 lines each: who I am / what I decide / out of scope /
+  write scope, plus a one-line list of available skills and tools.

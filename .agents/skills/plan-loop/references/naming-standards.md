@@ -28,3 +28,54 @@ General rules:
 - A second plan the same day has a different `<topic>`, so it is a separate
   file; that is normal.
 - Verify a directory exists before adding a file; create it if not.
+
+## Output locations
+
+Everything is written under the project's `.agents/`; tool-specific folders such as `.cursor/`
+or Copilot instructions are unrelated. Never write skill output to a local `.claude/` (that is
+Claude Code's own configuration).
+
+| Output | Path |
+| --- | --- |
+| Research notes | `.agents/skills/plan-loop/outputs/plan-research-YYYY-MM-DD.toon` |
+| Implementation plan | `.agents/skills/plan-loop/outputs/plan-implementation-YYYY-MM-DD-<topic>.toon` |
+| Created skills | `.agents/skills/<skill-name>/SKILL.md` |
+| Created tools | `.agents/tools/<tool_name>.py` |
+| Created tests | `.agents/tests/test_<topic>.py` |
+
+Each skill keeps plans, reports and research in its own `outputs/` and status in `state/`
+(always plural), so moving a skill takes its outputs with it. The legacy central folder
+`.agents/auto/` is abandoned: write nothing new there.
+
+## Stage 0 — `.agents/` bootstrap
+
+`test -d .agents && echo exists || echo missing`
+
+- Missing: create `.agents/skills/`, `.agents/tools/`, `.agents/tests/`,
+  `.agents/skills/plan-loop/outputs/` and a short `.agents/README.md` explaining each folder in
+  one paragraph (skill = `SKILL.md` with `name`/`description` frontmatter; tool = Python +
+  `argparse --json` + `status` field; test = pytest + `static`/`live` markers;
+  `skills/<skill>/outputs/` = that skill's results). Never rewrite this README later.
+- Present: only create `.agents/skills/plan-loop/outputs/` if absent.
+
+## Stage 1 — Role doc checklist
+
+Read everything under `.agents/roles/$ROLE/` at the start of every run (never skipped). Do not
+invent files; create one only when it is genuinely missing and needed.
+
+| File | Check |
+| --- | --- |
+| `AGENT.md` | Role definition, limits and decision authority are current |
+| `KNOWLEDGE.toon` | Accumulated domain/technical knowledge is still true |
+| `MEMORY.toon` | Decision log (append-only); write any new decision |
+| `TASKS.toon` | Open/closed items reflect reality |
+| `PLAN.toon` (optional) | Still valid; stale or finished sections move to `PLAN-archive.toon` |
+
+Per file check: factual accuracy (claims vs code, git, live state), stale references
+(renamed/deleted files, removed tools or roles), missing records from this run. Unsure whether
+a claim is true: leave it and add a "needs verification" note to the plan. Never rewrite dated
+history. Output a `File | Change | Reason` table.
+
+Role choice: the role the user named; otherwise the `AGENT.md` closest to the task (justify in
+one sentence); otherwise `01_product-manager` or the lowest-numbered role. If there is no roles
+folder, ask instead of inventing one.

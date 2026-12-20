@@ -1,19 +1,19 @@
 ---
 name: audio-gen
-description: Composes music beds and sound effects for videos, reels, promos and apps entirely in code (numpy + scipy + pedalboard + bundled ffmpeg), so there is no licence or download question. Starts with a 5-question intake, writes a JSON spec (duration, bpm, key, chord progression, section times, SFX cues), renders a warm advert-style mix, loudness-normalises it and can mux it into an existing MP4 without re-encoding the picture. Use for "audio-gen", "audiogen" (old name), "make music", "sound effects", "music for this video", "jingle", "background music", "fix the sound bed", or the audio step of video-gen. Canonical version; a project-level LOCAL.md overrides it.
+description: Composes music beds and sound effects for videos, reels, promos and apps entirely in code (numpy + scipy + pedalboard + bundled ffmpeg), so there is no licence or download question. Starts with a 5-question intake, writes a JSON spec (duration, bpm, key, chord progression, section times, SFX cues), renders a warm advert-style mix, loudness-normalises it and can mux it into an existing MP4 without re-encoding the picture. Use for "audio-gen", "audiogen" (old name), "make music", "sound effects", "music for this video", "jingle", "background music", "fix the sound bed", or the audio step of video-gen. Not for picture or footage editing (video-gen) or for voice-over scripts. Canonical version; a project-level LOCAL.md overrides it.
 ---
 
 # /audio-gen - Music and SFX in Code
 
-Sibling of `video-gen` (picture from scratch) and `video-edit` (real footage). This skill owns the sound.
+Sibling of `video-gen` (generated picture and edited real footage). This skill owns the sound.
 
 ## Step 0 - Local override
 Read `LOCAL.md` next to this file (or `.agents/skills/audio-gen/LOCAL.md` in the repo); it wins on
 conflict (brand sound, default LUFS, output folder).
 
 ## Step 1 - Intake: 5 questions
-Ask exactly these 5 in one round, each with a **recommended default** the user can accept as is.
-Claude Code: AskUserQuestion (4 + 1). Other harnesses: one numbered message. **No user channel:** take
+Ask these 5 in one round, each with a recommended default the user can accept as is.
+Claude Code: AskUserQuestion (4 + 1). Other harnesses: one numbered message. With no user channel, take
 the defaults and list them under `Assumptions` in the report.
 
 | # | Question | Recommended default |
@@ -28,8 +28,8 @@ the defaults and list them under `Assumptions` in the report.
 | Call | Does |
 |---|---|
 | `/audio-gen` | Code composition (default): spec -> `scripts/audio_compose.py` -> wav (+ mp4 mux) |
-| `/audio-gen -stock` | Licensed library track. **Ask before downloading**; save a `LICENSE.md` with source URLs |
-| `/audio-gen -ai` | MusicGen/AudioGen or a paid music API. Needs GPU or a key; **ask first**, never type keys |
+| `/audio-gen -stock` | Licensed library track. Ask before downloading; save a `LICENSE.md` with source URLs |
+| `/audio-gen -ai` | MusicGen/AudioGen or a paid music API. Needs GPU or a key; ask first; never type keys yourself |
 
 ## Flow (code mode)
 1. **Spec** - copy `templates/spec.json` to the run folder `outputs/<YYYY-MM-DD>_<slug>/`. Set `bpm`,
@@ -42,7 +42,7 @@ the defaults and list them under `Assumptions` in the report.
    audio AAC 160k; output reports `lufs` and `peak_dbfs`.
 3. **Check** - judge rubric below. Say plainly that you cannot listen; describe the arrangement by
    timestamps so the owner can judge.
-4. **Iterate** - change **one axis** per round from feedback (tempo, key, palette, level, SFX density);
+4. **Iterate** - change one axis per round from feedback (tempo, key, palette, level, SFX density);
    `references/sound-design.md` maps feedback words to changes. Log each round in the run folder.
 5. **Deliver** - MP4 + wav + spec together, assumptions listed; never replace a live asset without the owner's yes.
 
@@ -52,7 +52,7 @@ the defaults and list them under `Assumptions` in the report.
   air for transitions. No cartoon pops, no trailer whooshes.
 - Structure: sparse intro -> groove on the first cut -> optional melody -> breakdown -> final chord on the logo.
 - Web promo without voice-over: -20..-23 LUFS integrated; with voice-over duck music 6-9 dB
-  (or hand the mix to `video-edit` for speech-aware ducking).
+  (or hand the mix to `video-gen`'s footage-edit path for speech-aware ducking).
 
 ## Judge rubric (pass >= 80 / 100)
 | Dimension | Pts | Pass looks like |
@@ -66,6 +66,9 @@ the defaults and list them under `Assumptions` in the report.
 Below 80: fix the lowest dimension only, re-render, re-score (max 3 rounds).
 
 ## File map
+
+Install paths: repo `.agents/skills/`, `~/.claude/skills/`, `~/.codex/skills/`, `~/.gemini/antigravity/skills/`; Cursor and MiniMax Code read `~/.claude`, `~/.codex`, `~/.agents` skill folders; OpenBot imports a zip.
+
 | File | Job |
 |---|---|
 | `scripts/audio_compose.py` | spec -> warm music + SFX wav, loudness, optional mux; `--selftest --json` |
@@ -79,10 +82,7 @@ when deps are installed). Render requirements: numpy, scipy, pedalboard, imageio
 
 ## Structured outputs
 
-Use TOON for reusable records and reports. Fill the matching template with verified values. Keep native formats for executable configs, web pages, media, public copy and protocol files. Read older Markdown reports when resuming. Preserve local overrides.
-
-- Templates: `templates/audio-brief.toon`, `templates/cue-sheet.toon`, `templates/example-promo-50s.json`, `templates/mix-report.toon`, `templates/spec.json`
-- References: `references/audio-toolbox.md`, `references/example-audio-brief.toon`, `references/example-cue-sheet.toon`, `references/example-mix-report.toon`, `references/sound-design.md`
+Briefs, cue sheets and mix reports are TOON: fill `templates/audio-brief.toon`, `templates/cue-sheet.toon`, `templates/mix-report.toon` (worked examples in `references/example-*.toon`). Specs stay JSON, media native.
 
 ### Offline checks
 
