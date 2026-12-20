@@ -22,7 +22,7 @@ Turkish zero-shot voice cloning toolkit powered by F5-TTS Flow Matching architec
 Layout follows the dotagents kit (`../dotagents`). Read `.agents/README.md` first.
 
 - `roles/`: `01_product-manager`, `02_ml-engineer`, `03_voice-producer`, `04_qa-engineer`, `05_content-editor` (AGENT.md + RULES/KNOWLEDGE/MEMORY/TASKS `.toon`).
-- `flows/`: five TOON runbooks (`voice-clone-run`, `notebook-change`, `docs-update`, `daily-cycle`, `agents-maintenance`); check with `python .agents/tools/flow_lint.py --json`.
+- `flows/`: five TOON runbooks (`run-voice-clone`, `change-notebook`, `update-docs`, `run-daily-cycle`, `maintain-agents`); check with `python .agents/tools/flow_lint.py --json`.
 - `skills/`: canonical copies are synced from `../dotagents` via `skill_sync.py --project . --prune`, never edited in place.
 - `tools/` and `tests/`: ten read-only tools (`--json`, `status`) and ten pytest files; run `python -m pytest .agents/tests -q -p no:cacheprovider`. Application tests stay in `tests/` (`python -m pytest tests -q`).
 - Only clone voices with the speaker's consent; never commit `*.wav`, model weights or Hugging Face tokens.
