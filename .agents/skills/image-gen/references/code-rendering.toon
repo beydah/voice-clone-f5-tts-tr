@@ -1,6 +1,6 @@
 purpose: "Code mode: render HTML/CSS/SVG templates to PNG at exact preset sizes with scripts/render_image.py."
 requirements: "Python 3 + playwright with Chromium (pip install playwright && python -m playwright install chromium); optional pillow for the fallback. Check: python scripts/render_image.py --list-presets --json"
-presets[7]{preset,pixels,use,safe_area}:
+presets[9]{preset,pixels,use,safe_area}:
   square,1080x1080,Instagram / LinkedIn feed,64 px margin all round
   portrait,1080x1350,"Instagram 4:5 feed (largest feed footprint)",64 px; keep text out of bottom 120 px on carousels
   story,1080x1920,"Stories, Reels/TikTok covers","top 250 px and bottom 340 px are UI overlays: no text"
@@ -8,8 +8,10 @@ presets[7]{preset,pixels,use,safe_area}:
   banner,1500x500,X/Twitter header,centre 1000x300; avatar covers bottom-left
   thumb,1280x720,YouTube / video thumbnails,bottom-right 200x80 covered by the duration chip
   icon,512x512,App / favicon source,10 % padding; must read at 32 px
+  github_social,1280x640,"GitHub repository social preview 2:1",64 px outer margin; center hero title and badge cleanly for dark/light cards
+  poster,1080x1528,Editable A-series / print-ratio poster,72 px margin; keep footer metadata crisp at 24 px+
 scale_note: Render at --scale 2 for retina output when the platform accepts it; deliver the native size otherwise.
-layout_rules[7]{id,rule}:
+layout_rules[8]{id,rule}:
   L1,"One message per image: headline <= 8 words, optional support line <= 14 words, one CTA."
   L2,"Type ramp for 1080 wide: headline 72-112 px, support 36-44 px, meta 24-28 px. OG headline 56-72 px."
   L3,"Contrast >= 4.5:1 for body, >= 3:1 for headlines >= 48 px (check with scripts/contrast_ratio.py). Text on a busy photo needs a scrim (linear-gradient 0 -> 60 % ink)."
@@ -17,6 +19,7 @@ layout_rules[7]{id,rule}:
   L5,"Brand tokens come from LOCAL.md (bg, ink, accent, muted, font_head, font_body, logo path). Unknown token: template default, listed as an assumption."
   L6,Fonts via <link> or local @font-face; the script waits for document.fonts.ready before the screenshot.
   L7,Images inside the template are local files or data URIs; no hot-linked remote images.
+  L8,"Strict source-data boundary for repo/product covers: display only verified README, manifest or brand facts; never invent star counts, user metrics or testimonials; compare 3 layout concepts before finalizing a flagship cover."
 engines[2]{engine,when,how}:
   playwright,default,"viewport = preset, device_scale_factor = --scale, screenshot page or --selector"
   pillow,Chromium unavailable; simple cards only,"solid background, accent bar, wrapped headline and support with a system font; no CSS"

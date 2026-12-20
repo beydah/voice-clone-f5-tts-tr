@@ -24,8 +24,10 @@ PRESETS = {
     "portrait": (1080, 1350, "Instagram feed 4:5"),
     "story": (1080, 1920, "Stories / Reels / TikTok cover 9:16"),
     "og": (1200, 630, "Open Graph link preview"),
+    "github_social": (1280, 640, "GitHub repository social preview 2:1"),
     "banner": (1500, 500, "X/Twitter header"),
     "thumb": (1280, 720, "YouTube thumbnail 16:9"),
+    "poster": (1080, 1528, "Editable poster / A-series print ratio"),
     "icon": (512, 512, "App icon / favicon source"),
 }
 DEFAULT_TOKENS = {

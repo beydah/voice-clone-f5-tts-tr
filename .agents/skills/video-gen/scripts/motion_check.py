@@ -275,11 +275,41 @@ def selftest(smoke=False):
     sys.exit(0 if not fails else 1)
 
 
+KNOWN_SFX = {
+    "whoosh", "air_whoosh", "swoosh_down", "hit", "sub_drop", "bass_swell",
+    "click", "ui_click", "glass_tap", "mech_switch", "tick", "pop", "chime",
+    "warm_confirm", "shimmer", "rise",
+}
+
+
+def check_cues_data(cues: dict) -> dict:
+    """Validate audio cues for pacing discipline, SFX density, duck bounds and valid SFX names."""
+    issues = []
+    dur = float(cues.get("duration", 0) or 0)
+    if dur <= 0:
+        issues.append("duration must be positive")
+    sfx = cues.get("sfx") or []
+    if dur > 0 and len(sfx) / dur > 1.5:
+        issues.append(f"excessive SFX density ({len(sfx)} cues in {dur:.1f}s > 1.5/s)")
+    for i, item in enumerate(sfx):
+        st = item.get("type")
+        t = float(item.get("t", -1))
+        if st not in KNOWN_SFX:
+            issues.append(f"sfx[{i}] unknown type {st!r}")
+        if t < 0 or (dur > 0 and t > dur):
+            issues.append(f"sfx[{i}] timestamp {t} outside 0..{dur}")
+    duck = cues.get("duck")
+    if duck is not None and not (0.1 <= float(duck) <= 0.85):
+        issues.append(f"duck {duck} outside safe range 0.1..0.85")
+    return {"status": "ok" if not issues else "fail", "sfx_count": len(sfx), "duration": dur, "issues": issues}
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "import":
         return assets_main(sys.argv[2:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project", nargs="?")
+    ap.add_argument("--check-cues", type=Path, help="statically validate a cues.toon or cues.json file")
     ap.add_argument("--frames", type=int, default=8)
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--selftest", action="store_true", help="offline contract checks")
@@ -287,8 +317,15 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         selftest(a.smoke)
+    if a.check_cues:
+        try:
+            res = check_cues_data(read_data(a.check_cues))
+        except Exception as e:
+            res = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+        print(json.dumps(res, ensure_ascii=False))
+        sys.exit(0 if res["status"] == "ok" else 1)
     if not a.project:
-        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "bt709", "audio", "blank_edges", "size"]}))
+        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "bt709", "audio", "blank_edges", "size", "cues"]}))
         return
     try:
         proj = Path(a.project).resolve()

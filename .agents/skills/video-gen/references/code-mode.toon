@@ -2,7 +2,7 @@ title: Code mode reference
 purpose: "Code mode: project folder, scene contract, motion and encoding rules, audio plan, formats, safe areas, styles, brand tokens"
 load_when: "Any -code run, before writing spec, scenes and cues"
 format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
-sections[14]{id,level,heading}:
+sections[15]{id,level,heading}:
   intro,1,Overview
   1-roles-and-project-folder,2,1. Roles and project folder
   2-scene-contract-templatesscenehtml,2,2. Scene contract (`templates/scene.toon`)
@@ -17,7 +17,8 @@ sections[14]{id,level,heading}:
   topic-specific-custom-style,4,Topic-specific custom style
   brand-overlay,4,Brand overlay
   3-brand-tokens---product-specific,3,3. Brand tokens - product-specific
-items[81]{section,kind,text}:
+  shotcraft-direction,2,8. Product-Inspection Shotcraft Direction
+items[85]{section,kind,text}:
   intro,p,"Read when running `/video-gen -code`: project layout, scene contract, WebGL/Three.js determinism, motion rules, audio plan, judge rounds."
   1-roles-and-project-folder,li,"**Director** (you): intake -> storyboard -> scene code -> render."
   1-roles-and-project-folder,li,"**Judge**: `contact.png` + `motion_check.py` output -> rubric in SKILL.md (pass >= 80). Visual review may go to a small-tier sub-agent; ask it for a text report, not the image."
@@ -99,3 +100,7 @@ items[81]{section,kind,text}:
   3-brand-tokens---product-specific,row,CTA text / URL | TODO (verify)
   3-brand-tokens---product-specific,row,Default style | brand
   3-brand-tokens---product-specific,p,"Usage: put `<style>[data-style=\"brand\"]{--accent:#...;--accent2:#...}</style>` at the top of `scenes.html`."
+  shotcraft-direction,li,"Inspect the real product routes, UI copy and metrics before writing the storyboard; never invent fake product screens or made-up benchmarks."
+  shotcraft-direction,li,Alternate dense UI/3D demonstration beats (2.5-4.0 s) with clean typographic breathers so viewers absorb one claim per cut.
+  shotcraft-direction,li,"Validate audio pacing before rendering with `python scripts/motion_check.py --check-cues cues.toon --json` (max 1.5 SFX/s, safe ducking 0.1..0.85)."
+  shotcraft-direction,li,"State co-create checkpoints explicitly for videos over 30 s: approve shot list + timing table before rendering full 1080p frames."

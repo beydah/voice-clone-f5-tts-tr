@@ -35,3 +35,14 @@ def test_import_local_file(tmp_path):
 def test_missing_project(tmp_path):
     code, out = run(tmp_path, "--json")
     assert code != 0 and out["status"] == "error"
+
+
+def test_check_cues_pacing_and_density(tmp_path):
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps({"duration": 10, "duck": 0.35, "sfx": [{"t": 0.2, "type": "sub_drop"}, {"t": 5.0, "type": "glass_tap"}]}))
+    code, out = run("--check-cues", good, "--json")
+    assert code == 0 and out["status"] == "ok"
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"duration": 2, "duck": 0.99, "sfx": [{"t": i * 0.2, "type": "whoosh"} for i in range(6)]}))
+    code2, out2 = run("--check-cues", bad, "--json")
+    assert code2 == 1 and out2["status"] == "fail" and len(out2["issues"]) >= 2

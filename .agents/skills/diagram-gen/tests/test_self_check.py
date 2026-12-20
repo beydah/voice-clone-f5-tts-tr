@@ -32,3 +32,21 @@ def test_plain_text_fails(tmp_path):
     rc, out, _ = run(SCRIPT, f, "--json")
     data = json.loads(out)
     assert data["status"] == "fail" and data["files"][0]["errors"]
+
+
+def test_editorial_warnings_flag_drop_shadow_and_missing_viewbox(tmp_path):
+    f = tmp_path / "shadow.html"
+    f.write_text(
+        '<!DOCTYPE html><html><head><title>t</title></head><body>'
+        '<svg role="img" aria-labelledby="d-t d-d">'
+        '<title id="d-t">Demo</title><desc id="d-d">Desc</desc>'
+        '<defs><filter id="s"><feDropShadow dx="2" dy="2" stdDeviation="2"/></filter></defs>'
+        '<rect width="100" height="50"/></svg></body></html>',
+        encoding="utf-8",
+    )
+    rc, out, _ = run(SCRIPT, f, "--json")
+    data = json.loads(out)
+    assert rc == 0 and data["status"] == "ok"
+    warns = data["files"][0]["warnings"]
+    assert any("drop-shadow" in w for w in warns)
+    assert any("viewBox" in w for w in warns)

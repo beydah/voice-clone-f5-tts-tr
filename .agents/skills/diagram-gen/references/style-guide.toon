@@ -1,6 +1,6 @@
 title: "Style guide, brand onboarding and primitives"
 format: "sections[].body holds the original lines; '.' marks a paragraph break; ids match the old #anchors"
-section_ids[212]:
+section_ids[213]:
   - intro
   - style-guide
   - tokens
@@ -213,7 +213,8 @@ section_ids[212]:
   - visual-type-guide-40
   - universal-anti-patterns
   - taste-gate
-sections[212]:
+  - editorial-density-discipline
+sections[213]:
   - id: intro
     level: 2
     title: Intro
@@ -2823,3 +2824,10 @@ sections[212]:
       - "- [ ] Page title in Instrument Serif?"
       - "- [ ] Annotation callouts (if any) in *italic* Instrument Serif? (see [style-guide.toon#primitive-annotation](#primitive-annotation))"
       - "- [ ] No JetBrains Mono anywhere?"
+  - id: editorial-density-discipline
+    title: Editorial Density & Anti-Slop Discipline
+    body[4]:
+      - Maintain at least 35% clean whitespace breathing room across the SVG canvas; split dense graphs into overview + zoom diagrams.
+      - "Never use `<feDropShadow>` filters or CSS `box-shadow` clutter; rely on hairline 1px borders, subtle surface contrast and orthogonal r=8 elbows."
+      - Always declare explicit `viewBox` on every non-hidden `<svg>` so responsive embedding never clips labels (`scripts/self_check.py` warns when omitted).
+      - Keep accent color strictly on 1-2 focal nodes or critical path edges so visual hierarchy reads in under 3 seconds.

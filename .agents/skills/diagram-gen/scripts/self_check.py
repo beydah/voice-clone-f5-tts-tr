@@ -418,7 +418,20 @@ def check_motion(parser: DiagramParser, source: str, errors: list[str]) -> None:
             errors.append("motion file needs a <noscript> explanation of the complete static frame")
 
 
-def verify(path: Path) -> list[str]:
+def check_editorial_warnings(parser: DiagramParser, source: str) -> list[str]:
+    """Non-blocking editorial craft hints (drop-shadow clutter, missing viewBox)."""
+    warnings: list[str] = []
+    if re.search(r"<feDropShadow\b|box-shadow\s*:", source, re.I):
+        warnings.append("drop-shadow clutter detected; editorial diagrams prefer crisp hairline strokes")
+    for idx, svg in enumerate(parser.svgs, 1):
+        attrs = svg.get("attrs", {})
+        if isinstance(attrs, dict) and str(attrs.get("aria-hidden", "")).casefold() != "true":
+            if "viewbox" not in attrs:
+                warnings.append(f"svg {idx} missing viewBox attribute for responsive scaling")
+    return warnings
+
+
+def verify_with_warnings(path: Path) -> tuple[list[str], list[str]]:
     source = path.read_text(encoding="utf-8")
     parser = parsed_document(source)
     errors: list[str] = []
@@ -431,6 +444,12 @@ def verify(path: Path) -> list[str]:
     check_svgs(parser, errors)
     check_scripts(parser, errors)
     check_motion(parser, source, errors)
+    warnings = check_editorial_warnings(parser, source)
+    return errors, warnings
+
+
+def verify(path: Path) -> list[str]:
+    errors, _ = verify_with_warnings(path)
     return errors
 
 
@@ -474,10 +493,10 @@ def main(argv: list[str] | None = None) -> int:
     results = []
     for path in args.files:
         try:
-            errors = verify(path)
+            errors, warnings = verify_with_warnings(path)
         except (OSError, UnicodeError) as exc:
-            errors = [str(exc)]
-        results.append({"file": str(path), "ok": not errors, "errors": errors})
+            errors, warnings = [str(exc)], []
+        results.append({"file": str(path), "ok": not errors, "errors": errors, "warnings": warnings})
     failed = any(not r["ok"] for r in results)
     if args.json:
         print(json.dumps({"status": "fail" if failed else "ok", "files": results}, indent=2))

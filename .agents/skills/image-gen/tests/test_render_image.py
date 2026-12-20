@@ -22,6 +22,8 @@ def test_selftest():
 def test_list_presets_json():
     code, out = run("render_image.py", "--list-presets", "--json")
     assert code == 0 and out["status"] == "ok" and out["presets"]["og"] == {"width": 1200, "height": 630, "use": "Open Graph link preview"}
+    assert out["presets"]["github_social"]["width"] == 1280 and out["presets"]["github_social"]["height"] == 640
+    assert out["presets"]["poster"]["width"] == 1080 and out["presets"]["poster"]["height"] == 1528
 
 
 def test_toon_template_unfilled_placeholder_errors(tmp_path):

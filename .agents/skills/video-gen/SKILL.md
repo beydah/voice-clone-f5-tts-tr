@@ -126,7 +126,7 @@ adjectives, character drift, clipped words at cuts, captions missing spoken word
 | `templates/karaoke-spec.toon` | Karaoke caption spec (font, box, events with word onsets) for edit mode |
 | `templates/report.toon` | Run report for every mode: brief, assumptions, checks, scores, deliverables, risks |
 | `scripts/motion_render.py` | HTML/WebGL -> frames -> BT.709 MP4, preview frames, GIF/poster, format list |
-| `scripts/motion_check.py` | Render check + contact sheet, skill contract selftest; `import` brings images, video, audio into `assets/` |
+| `scripts/motion_check.py` | Render check, cues pacing gate (`--check-cues`), contact sheet, skill contract selftest; `import` brings images, video, audio into `assets/` |
 | `scripts/motion_audio.py` | 48 kHz stereo music bed + 16 SFX + ducking and bus mastering from `cues.toon` |
 | `scripts/prompt_pack.py` | Validate a generative prompt package |
 | `scripts/edit_footage.py` | Real footage: probe, scenes, cut, concat, silence, loudnorm, duck, burn, qa, lint, karaoke, coverage, srt, transcribe, frames, timeline |
