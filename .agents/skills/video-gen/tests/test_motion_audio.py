@@ -37,3 +37,32 @@ def test_invalid_cues(tmp_path):
     bad.write_text("duration: -1\nmood: nope\n", encoding="utf-8")
     code, out = run(bad, "--out", "a.wav", "--json")
     assert code != 0 and out["status"] == "error"
+
+
+REEL = ('<div data-duration="6"></div><script type="application/json" id="cues">'
+        '{"bpm":120,"style":"STYLE","key":KEY,"cuts":[1,2],"cues":[[0.5,"EFFECT"]]}</script>')
+
+
+def _reel(tmp_path, style="funk", key="0", effect="pop"):
+    f = tmp_path / f"{style}{key}{effect}.html"
+    f.write_text(REEL.replace("STYLE", style).replace("KEY", key).replace("EFFECT", effect), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), "reel", str(f), "--json"], capture_output=True, text=True, encoding="utf-8")
+    return r.returncode, json.loads(r.stdout), f.with_suffix(".wav")
+
+
+def test_reel_scores_every_style_repeatably_and_transposes(tmp_path):
+    pytest.importorskip("numpy")
+    seen = set()
+    for style, key in (("funk", "0"), ("funk", "3"), ("jazz", "0"), ("house", "0"), ("lofi", "0"), ("trap", "0")):
+        code, out, wav = _reel(tmp_path, style, key)
+        assert code == 0 and out["tracks"][0]["seconds"] == 6.0
+        seen.add(wav.read_bytes())
+    first = _reel(tmp_path)[2].read_bytes()
+    assert len(seen) == 6 and first in seen
+
+
+@pytest.mark.parametrize("kw", [{"style": "polka"}, {"effect": "boom"}])
+def test_reel_rejects_unknown_style_or_effect(tmp_path, kw):
+    pytest.importorskip("numpy")
+    code, out, wav = _reel(tmp_path, **kw)
+    assert code == 1 and out["status"] == "error" and not wav.exists()

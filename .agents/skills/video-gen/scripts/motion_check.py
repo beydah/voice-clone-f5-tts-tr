@@ -1,7 +1,8 @@
 """video-gen check: verify a rendered video against its spec and make a contact sheet for the judge.
 
 Checks: container readable, resolution matches format, duration within +-0.15 s, fps, BT.709 color,
-audio stream present (if spec has audio), blank first/last frame detection, file size.
+audio stream present (if spec has audio), blank first/last frame detection, file size, stillness (cinetic-studio rule: no hold longer
+than 15 frames, no more than 15 % of the runtime still; reported as warnings).
 Writes <project>/contact.png (N frames tiled) for visual review.
 
 Import mode (formerly motion_assets.py): bring an image or video (local path or URL) into
@@ -59,6 +60,38 @@ def check_blank_edges(path: Path, dur: float) -> list[str]:
                 if stat.stddev[0] < 1.8:
                     warnings.append(f"{label} frame at {ts:.2f}s appears blank/flat (luma stddev={stat.stddev[0]:.2f})")
     return warnings
+
+
+def parse_freezes(log: str, dur: float) -> list[tuple[float, float]]:
+    """Parse ffmpeg freezedetect stderr into (start, end) spans; an open span ends at dur."""
+    spans, start = [], None
+    for m in re.finditer(r"freeze_(start|end): ([0-9.]+)", log):
+        if m.group(1) == "start":
+            start = float(m.group(2))
+        elif start is not None:
+            spans.append((start, float(m.group(2))))
+            start = None
+    if start is not None:
+        spans.append((start, dur))
+    return spans
+
+
+def stillness_warnings(spans, dur: float, fps: float, max_frames: int = 15, max_share: float = 0.15) -> list[str]:
+    """cinetic-studio 'always in motion': flag holds over max_frames and a still share over max_share."""
+    warns, limit = [], max_frames / fps
+    for a, b in spans:
+        if b - a > limit:
+            warns.append(f"still {a:.2f}-{b:.2f}s ({(b - a) * fps:.0f} frames > {max_frames}); add a drift/idle")
+    total = sum(b - a for a, b in spans)
+    if dur and total / dur > max_share:
+        warns.append(f"{total / dur:.0%} of the runtime is still (> {max_share:.0%})")
+    return warns
+
+
+def check_stillness(path: Path, dur: float, fps: float) -> list[str]:
+    r = subprocess.run([ffmpeg_exe(), "-hide_banner", "-i", str(path), "-vf", "freezedetect=n=0.0015:d=0.1",
+                        "-an", "-f", "null", "-"], capture_output=True, text=True, errors="replace")
+    return stillness_warnings(parse_freezes(r.stderr, dur), dur, fps or 30)
 
 
 def contact(path: Path, out: Path, n: int, dur: float, w: int, h: int, dark: bool = True):
@@ -325,7 +358,7 @@ def main():
         print(json.dumps(res, ensure_ascii=False))
         sys.exit(0 if res["status"] == "ok" else 1)
     if not a.project:
-        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "bt709", "audio", "blank_edges", "size", "cues"]}))
+        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "bt709", "audio", "blank_edges", "size", "cues", "stillness"]}))
         return
     try:
         proj = Path(a.project).resolve()
@@ -347,10 +380,11 @@ def main():
             issues.append(f"file {mb} MB > 100 MB")
         blank_warns = check_blank_edges(vid, p["duration"] or float(spec["duration"]))
         issues.extend(blank_warns)
+        still = check_stillness(vid, p["duration"] or float(spec["duration"]), float(spec.get("fps", 30)))
         dark_bg = spec.get("style", "brand") in ("kinetic", "cinematic", "studio")
         sheet = proj / "contact.png"
         contact(vid, sheet, a.frames, p["duration"] or 1, fmt["w"], fmt["h"], dark=dark_bg)
-        res = {"status": "ok" if not issues else "fail", "probe": p, "size_mb": mb, "issues": issues, "contact": str(sheet)}
+        res = {"status": "ok" if not issues else "fail", "probe": p, "size_mb": mb, "issues": issues, "motion_warnings": still, "contact": str(sheet)}
     except Exception as e:
         res = {"status": "error", "error": f"{type(e).__name__}: {e}"}
     print(json.dumps(res, ensure_ascii=False))

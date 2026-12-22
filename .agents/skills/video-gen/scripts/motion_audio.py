@@ -16,11 +16,13 @@ Usage: python motion_audio.py cues.toon --out audio.wav [--json]
        python motion_audio.py --tts "text" --out voice.wav [--voice NAME] [--rate 0] [--json]
          (EXPERIMENTAL Windows System.Speech voice-over; only when the user explicitly asks)
        python motion_audio.py --tts-voices --json
+       python motion_audio.py reel <reel.html> [...] --out-dir DIR --json   (score for the reel pipeline)
        python motion_audio.py --selftest --json
 """
 import argparse
 import json
 import platform
+import re
 import subprocess
 import sys
 import wave
@@ -733,6 +735,222 @@ def write_wav(path, x):
         w.writeframes((st * 32767).astype(np.int16).tobytes())
 
 
+# ---------------- reel: score + effects written from the cues block of an HTML+GSAP reel ----------------
+REEL_STYLES = ("funk", "jazz", "house", "lofi", "trap")
+REEL_KEY = 0.0
+
+
+def reel_hz(m): return 440 * 2 ** ((m + REEL_KEY - 69) / 12)
+def reel_t(d): return np.arange(int(d * SR)) / SR
+def reel_env(t, a, d): return np.minimum(1, t / a) * np.exp(-t / d)
+
+
+def reel_filt(x, lo=None, hi=None):
+    f = np.fft.rfftfreq(len(x), 1 / SR); X = np.fft.rfft(x)
+    if hi: X *= 1 / np.sqrt(1 + (f / hi) ** 6)
+    if lo: X *= 1 - 1 / np.sqrt(1 + (f / lo) ** 6)
+    return np.fft.irfft(X, len(x))
+
+
+class ReelMix:
+    def __init__(s, dur, seed):
+        s.n = int(dur * SR); s.b = {}; s.rng = np.random.default_rng(seed)
+
+    def put(s, bus, x, at, g=1.0, pan=0.0):
+        b = s.b.setdefault(bus, np.zeros((s.n, 2))); i = int(at * SR)
+        if i >= s.n: return
+        if i < 0: x = x[-i:]; i = 0
+        j = min(s.n, i + len(x)); b[i:j, 0] += x[:j - i] * g * np.sqrt((1 - pan) / 2); b[i:j, 1] += x[:j - i] * g * np.sqrt((1 + pan) / 2)
+
+    def noise(s, d): return s.rng.standard_normal(int(d * SR))
+
+
+def reel_ep(m, d, v=1.0):
+    t = reel_t(d); f = reel_hz(m)
+    return np.sin(2 * np.pi * f * t + 1.9 * v * np.exp(-t * 5) * np.sin(2 * np.pi * f * t) + .12 * np.exp(-t * 28) * np.sin(2 * np.pi * f * 14 * t)) * reel_env(t, .003, .7) * (1 + .1 * np.sin(2 * np.pi * 5 * t))
+
+
+def reel_saw(m, d, det=9):
+    t = reel_t(d); return sum(2 * ((t * reel_hz(m) * 2 ** (c / 1200) + k * .37) % 1) - 1 for k, c in enumerate((-det, -det / 3, det / 3, det))) / 4
+
+
+def reel_marimba(m, d=.5):
+    t = reel_t(d); f = reel_hz(m); return (np.sin(2 * np.pi * f * t) + .35 * np.sin(2 * np.pi * 3.9 * f * t) * np.exp(-t * 28)) * reel_env(t, .002, .16)
+
+
+def reel_bass(m, d, drive=2.2, dec=.22):
+    t = reel_t(d); f = reel_hz(m); return np.tanh(drive * (np.sin(2 * np.pi * f * t) + .45 * np.sin(4 * np.pi * f * t) * np.exp(-t * 9))) * reel_env(t, .004, dec) * np.minimum(1, (d - t) / .01)
+
+
+def reel_kick(p=48, a=150, d=.2):
+    t = reel_t(.45); return np.sin(2 * np.pi * (p * t + a / 38 * (1 - np.exp(-t * 38)) / 1)) * reel_env(t, .001, d)
+
+
+def reel_snare(M, d=.1, tone=190):
+    t = reel_t(.32); return .5 * np.sin(2 * np.pi * tone * t) * reel_env(t, .001, .05) + reel_filt(M.noise(.32), 900) * reel_env(t, .001, d) * .7
+
+
+def reel_clap(M):
+    x = np.zeros(int(.3 * SR)); t = reel_t(.12)
+    for k in (0, .011, .022):
+        i = int(k * SR); x[i:i + len(t)] += reel_filt(M.noise(.12), 700, 7000)[:len(t)] * reel_env(t, .001, .03)
+    return x
+
+
+def reel_hat(M, d=.02): t = reel_t(.12); return reel_filt(M.noise(.12), 6500) * reel_env(t, .0006, d)
+
+
+REEL_CHORDS = {  # chords (midi), roots
+    "funk": ([(60, 64, 67, 71), (57, 60, 64, 67), (62, 65, 69, 72), (55, 59, 62, 65)], (36, 33, 38, 31)),
+    "jazz": ([(58, 62, 65, 69), (55, 58, 62, 65), (60, 63, 67, 70), (53, 57, 60, 63)], (34, 31, 36, 29)),
+    "house": ([(57, 60, 64, 67), (53, 57, 60, 64), (60, 64, 67, 71), (55, 59, 62, 67)], (33, 29, 36, 31)),
+    "lofi": ([(61, 65, 68, 72), (60, 63, 67, 70), (58, 61, 65, 68), (56, 60, 63, 67)], (37, 36, 34, 32)),
+    "trap": ([(62, 65, 69), (62, 65, 70), (60, 64, 67), (61, 64, 69)], (38, 34, 36, 33)),
+}
+
+
+def reel_compose(M, style, bpm, cuts, dur):
+    B = 60 / bpm; ch, root = REEL_CHORDS[style]; end = dur - 1.6; nb = int(dur / B) + 1; last = cuts[-1]
+    lvl = lambda t: 0 if t < cuts[0] - .01 else 1 if t < cuts[1] - .01 else 3 if t >= last - .01 else 2
+    for q in range(nb):
+        t = q * B; c = (q // 4) % 4; p = q % 4; L = lvl(t)
+        if t > end: break
+        if style == "funk":
+            if L >= 1 or q % 2 == 0: M.put("dr", reel_kick(), t, .8 if p in (0, 2) else 0)
+            if p in (1, 3): M.put("dr", reel_clap(M), t, .5 if L else .3)
+            for e in range(4): M.put("dr", reel_hat(M, .04 if e == 2 else .015), t + (e + (.12 if e % 2 else 0)) * B / 4, (.3 if e == 2 else .13) * (1 if L else .6), .3)
+            for off, o, g in ((0, 0, 1), (.75, 12, .7), (1.5, 0, .8), (2.5, 7, .7), (3.25, 12, .8)):
+                if int(off) == p: M.put("bs", reel_bass(root[c] + o + 12, .24, 2.8, .13), t + off % 1 * B, .5 * g)
+            for off in (.5, 1.75, 3.5):
+                if int(off) == p and L >= 1: [M.put("ky", reel_filt(reel_saw(m + 12, .16), 300, 3800) * reel_env(reel_t(.16), .003, .06), t + off % 1 * B, .22, (k - 1.5) / 3) for k, m in enumerate(ch[c])]
+            if L >= 2: M.put("ld", reel_marimba((76, 79, 83, 79)[p] + (0, -3, 2, -5)[c] % 5, .4), t + (.5 if p % 2 else 0) * B, .24, -.3)
+        elif style == "jazz":
+            w = (0, 4, 7, 9)[p]; M.put("bs", reel_bass(root[c] + 12 + w, B * .95, 1.2, .3), t, .55)
+            for off, g in ((0, .5), (.66, .3)): M.put("dr", reel_filt(M.noise(.2), 3500, 11000) * reel_env(reel_t(.2), .01, .05), t + off * B * (1 if p % 2 or off == 0 else 1), g * .35, .25)
+            if p in (1, 3): M.put("dr", reel_snare(M, .05, 240), t, .16 + .06 * L)
+            if L >= 1 and p == 0: M.put("dr", reel_kick(50, 90, .14), t, .45)
+            for off in ((0, 2.66) if c % 2 else (.66, 2)):
+                if int(off) == p: [M.put("ky", reel_ep(m, 1.5, .8), t + off % 1 * B + k * .008, .2, (k - 1.5) / 3.5) for k, m in enumerate(ch[c])]
+            if L >= 2: M.put("ld", reel_ep((77, 74, 72, 70)[p] + (0, -2, 3, 1)[c], .8, .5), t + (.66 if p in (1, 3) else 0) * B, .2, .25)
+        elif style == "house":
+            if L >= 1: M.put("dr", reel_kick(47, 170, .24), t, .95); M.put("dr", reel_hat(M, .05), t + B / 2, .34, .2)
+            if L >= 1 and p % 2: M.put("dr", reel_clap(M), t, .55)
+            if L == 0 and p == 0: M.put("dr", reel_kick(47, 120, .2), t, .5)
+            for off in (0, .75, 1.5, 2.5, 3.25):
+                if int(off) == p: [M.put("ky", reel_ep(m, .7, 1.2) + .35 * reel_filt(reel_saw(m, .7), 200, 2600) * reel_env(reel_t(.7), .003, .16), t + off % 1 * B, .2, (k - 1.5) / 3) for k, m in enumerate(ch[c])]
+            if L >= 1: [M.put("bs", reel_bass(root[c] + (12 if e else 24), B / 2 * .9, 2, .15), t + (.5 if e else .25) * B, .5) for e in (0, 1)]
+            if L >= 2: M.put("ld", reel_marimba(ch[c][p % 4] + 24, .35), t + B / 4, .17, .35); M.put("ld", reel_marimba(ch[c][(p + 2) % 4] + 24, .35), t + 3 * B / 4, .14, -.35)
+        elif style == "lofi":
+            sw = .08 * B
+            if L >= 1:
+                if p in (0, 2): M.put("dr", reel_kick(44, 80, .2), t + (0 if p == 0 else B / 2), .8)
+                if p in (1, 3): M.put("dr", reel_filt(reel_snare(M, .09), None, 4200), t, .55)
+                for e in (0, 1): M.put("dr", reel_filt(reel_hat(M, .02), None, 9000), t + e * (B / 2 + sw), .2, .3)
+            if p == 0: [M.put("ky", reel_ep(m, 3.0, .7), t + k * .03, .26, (k - 1.5) / 3) for k, m in enumerate(ch[c])]; M.put("bs", reel_bass(root[c] + 12, B * 2, 1, .7), t, .5 if L else .25)
+            if p == 2: [M.put("ky", reel_ep(m, 1.6, .5), t + B / 2 + sw + k * .01, .16, (k - 1.5) / 3) for k, m in enumerate(ch[c][1:])]
+            M.put("ld", reel_ep((80, 77, 75, 72)[p] + (0, 0, -2, -1)[c], 1.2, .4), t + (B / 2 + sw if p % 2 else 0), .13 + .02 * L, -.25)
+        else:
+            if p == 0 or (p == 2 and L): t8 = reel_t(1.2); M.put("bs", np.tanh(2.4 * np.sin(2 * np.pi * (reel_hz(root[c]) * t8 + 1.6 * (1 - np.exp(-t8 * 26))))) * reel_env(t8, .002, .42), t + (.5 * B if p == 2 else 0), .62)
+            if p == 2: M.put("dr", reel_clap(M), t, .62); M.put("dr", reel_snare(M, .08), t, .3)
+            if p == 0 or (p == 3 and L >= 2): M.put("dr", reel_kick(50, 160, .16), t, .7)
+            roll = 3 if p == 3 and c % 2 else 2
+            for e in range(roll): M.put("dr", reel_hat(M, .014), t + e * B / roll, .2, .25)
+            M.put("ld", reel_marimba(ch[c][(q * 2) % 3] + 12 + (12 if p == 3 else 0), .5), t, .2 if L else .13, -.3)
+            if L >= 1: M.put("ld", reel_marimba(ch[c][(q + 1) % 3] + 24, .4), t + B / 2, .1, .4)
+            if p == 0: M.put("ky", reel_filt(sum(reel_saw(m, 4 * B, 14) for m in ch[c]), 150, 1100) * np.minimum(1, reel_t(4 * B) / .4), t, .1)
+    if style in ("lofi",): M.put("fx", reel_filt(M.noise(dur), 400, 5000) * .012 + (M.rng.random(int(dur * SR)) > .99992) * .12, 0, 1)
+    for k in range(3): [M.put("ky", reel_ep(m + (12 if k == 2 else 0), 2.4, .9), end + .05 + .03 * k, .15, (i - 1.5) / 3) for i, m in enumerate(ch[0])] if k != 1 else None
+    M.put("bs", reel_bass(root[0] + 12, 1.6, 1.4, .7), end + .05, .5)
+    for x in cuts:  # scene cut: short swell + low hit
+        t = reel_t(.45); M.put("fx", reel_filt(M.noise(.45), 1500, 9000) * (t / .45) ** 3, x - .45, .2)
+        t = reel_t(.7); M.put("fx", np.sin(2 * np.pi * (42 * t + 1.7 * (1 - np.exp(-t * 20)))) * reel_env(t, .002, .2), x, .5)
+
+
+def reel_sfx(M, k):
+    N = M.noise
+    if k == "pop": t = reel_t(.16); return np.sin(2 * np.pi * (420 * t + 9 * (1 - np.exp(-t * 40)))) * reel_env(t, .001, .035)
+    if k == "tick": t = reel_t(.07); return (np.sin(2 * np.pi * 2300 * t) + .6 * reel_filt(N(.07), 3000)) * reel_env(t, .0005, .009)
+    if k == "key": t = reel_t(.08); return reel_filt(N(.08), 1200, 7000) * reel_env(t, .0005, .01) + .5 * np.sin(2 * np.pi * 320 * t) * reel_env(t, .001, .015)
+    if k == "stamp": t = reel_t(.5); return 1.2 * np.sin(2 * np.pi * (62 * t + 2.2 * (1 - np.exp(-t * 30)))) * reel_env(t, .001, .11) + .7 * reel_filt(N(.5), 300, 4000) * reel_env(t, .0005, .025)
+    if k == "block": t = reel_t(.2); return .9 * np.sin(2 * np.pi * (170 * t + 1.2 * (1 - np.exp(-t * 50)))) * reel_env(t, .001, .04) + .4 * reel_filt(N(.2), 900, 5000) * reel_env(t, .0005, .008)
+    if k in ("whoosh", "swish"): d = .6 if k == "whoosh" else .3; t = reel_t(d); return reel_filt(N(d), 500, 5200 if k == "whoosh" else 8000) * np.sin(np.pi * t / d) ** 2.5
+    if k == "rewind": t = reel_t(1.25); return (.5 * np.sin(2 * np.pi * (1500 * t - 480 * t * t)) * (np.sin(2 * np.pi * 26 * t) > 0) + .4 * reel_filt(N(1.25), 900, 5000)) * np.sin(np.pi * t / 1.25) ** .7 * .5
+    if k == "riser": t = reel_t(1.25); return (.6 * np.sin(2 * np.pi * (220 * t + 260 * t * t)) + .7 * reel_filt(N(1.25), 1500, 9000)) * (t / 1.25) ** 2.2
+    if k == "draw": t = reel_t(2); return reel_filt(N(2), 2200, 7000) * (.6 + .4 * np.sin(2 * np.pi * 5 * t)) * np.sin(np.pi * t / 2) ** .8 * .35
+    if k == "chime": return sum(np.pad(reel_ep(m, 1.6, .5), (int(i * .07 * SR), 0))[:int(1.6 * SR)] for i, m in enumerate((79, 83, 86, 91))) * .5
+    raise ValueError("unknown reel effect: " + k)
+
+
+REEL_GAIN = {"tick": .3, "key": .4, "pop": .42, "stamp": .8, "block": .42, "whoosh": .5, "swish": .38, "rewind": .45, "riser": .42, "draw": .4, "chime": .34}
+
+
+def reel_reverb(x, sec, wet, seed):
+    r = np.random.default_rng(seed); n = int(sec * SR); y = np.zeros_like(x); m = 1 << (len(x) + n).bit_length()
+    for c in (0, 1):
+        ir = reel_filt(r.standard_normal(n), 250, 6000) * np.exp(-np.arange(n) / SR * 6.9 / sec); ir[:int(.012 * SR)] = 0; ir /= np.sqrt((ir ** 2).sum())
+        y[:, c] = np.fft.irfft(np.fft.rfft(x[:, c], m) * np.fft.rfft(ir, m), m)[:len(x)]
+    return x + wet * y
+
+
+def reel_plan(html: Path):
+    """The cues block and data-duration of a reel composition."""
+    h = Path(html).read_text(encoding="utf-8")
+    m = re.search(r'id="cues">(.*?)</script>', h, re.S)
+    d = re.search(r'data-duration="([\d.]+)"', h)
+    if not m or not d:
+        raise ValueError(f"{Path(html).name}: needs data-duration and <script type=application/json id=cues>")
+    j = json.loads(m.group(1))
+    if j.get("style") not in REEL_STYLES:
+        raise ValueError(f"style must be one of {', '.join(REEL_STYLES)}")
+    if len(j.get("cuts") or []) < 2:
+        raise ValueError("cues.cuts needs at least two scene cuts (seconds)")
+    bad = sorted({k for _, k in j["cues"]} - set(REEL_GAIN))
+    if bad:
+        raise ValueError(f"unknown reel effect: {', '.join(bad)}")
+    return j, float(d.group(1))
+
+
+def reel_build(html: Path, out: Path) -> dict:
+    global REEL_KEY
+    j, dur = reel_plan(html)
+    REEL_KEY = float(j.get("key", 0))  # semitones; gives two reels of one style their own tonality
+    M = ReelMix(dur, int(j.get("seed", sum(map(ord, Path(html).stem)))))
+    reel_compose(M, j["style"], j["bpm"], j["cuts"], dur)
+    B = 60 / j["bpm"]; tt = np.arange(M.n) / SR
+    if j["style"] in ("house", "funk"):
+        d = .45 + .55 * np.minimum(1, (tt % B) / (.55 * B)); d[tt < j["cuts"][0]] = 1
+        for k in ("ky", "bs"): M.b[k] *= d[:, None]
+    dry = M.b.get("dr", 0) * 1.0 + M.b.get("bs", 0) + M.b.get("fx", 0); wet = M.b["ky"] + M.b.get("ld", 0)
+    mus = dry + reel_reverb(wet, 1.8, .3, 5); mus /= np.sqrt((mus ** 2).mean()) / .13
+    S = ReelMix(dur, 7); prev = {}
+    for i, (t, k) in enumerate(j["cues"]):
+        x = reel_sfx(S, k); x = x / np.abs(x).max(); S.put("s", x, t, REEL_GAIN[k], .25 * np.sin(i * 2.1))
+        a, b = int(t * SR), int((t + .22) * SR)  # the bed dips under the strongest effects
+        if k in ("stamp", "chime"): mus[a:b] *= (.6 + .4 * np.linspace(0, 1, len(mus[a:b])) ** 2)[:, None]
+    s = reel_reverb(S.b["s"], .9, .14, 9) * .55; x = np.tanh((mus + s) * 1.15)
+    f = np.ones(M.n); f[-int(.7 * SR):] = np.linspace(1, 0, int(.7 * SR)) ** 1.6; f[:240] = np.linspace(0, 1, 240); x *= f[:, None]; x *= .84 / np.abs(x).max()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    write_wav(out, x.T)
+    return {"out": str(out), "style": j["style"], "bpm": j["bpm"], "seconds": round(dur, 2), "sfx": len(j["cues"]),
+            "sfx_vs_music_db": round(20 * float(np.log10(np.abs(s).max() / np.abs(mus).max())), 1)}
+
+
+def reel_main(argv) -> int:
+    ap = argparse.ArgumentParser(prog="motion_audio.py reel", description="Original score + effects for reel compositions, from the cues block inside each HTML file.")
+    ap.add_argument("html", nargs="*", type=Path)
+    ap.add_argument("--out-dir", type=Path, help="default: next to the composition")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    res = {"status": "ok", "styles": list(REEL_STYLES), "effects": sorted(REEL_GAIN), "tracks": []}
+    try:
+        for h in a.html:
+            res["tracks"].append(reel_build(h, (a.out_dir or h.parent) / f"{h.stem}.wav"))
+    except Exception as e:
+        res.update(status="error", error=f"{type(e).__name__}: {e}")
+    print(json.dumps(res, ensure_ascii=False))
+    return 0 if res["status"] == "ok" else 1
+
+
 def selftest():
     """Offline. Pure logic always; synthesis + WAV round trip only when numpy is installed."""
     import tempfile
@@ -752,6 +970,9 @@ def selftest():
             x = sfx(k)
             if x.shape[0] != 2 or not x.shape[1] or not np.isfinite(x).all():
                 failures.append(f"{k} sfx invalid shape or non-finite")
+        for k in REEL_GAIN:
+            if not np.isfinite(reel_sfx(ReelMix(1, 1), k)).all():
+                failures.append(f"reel effect {k} non-finite")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "selftest.wav"
             x = sfx("warm_confirm")
@@ -771,6 +992,8 @@ def selftest():
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "reel":
+        sys.exit(reel_main(sys.argv[2:]))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cues", nargs="?")
     ap.add_argument("--out", default="audio.wav")

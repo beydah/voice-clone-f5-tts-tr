@@ -9,11 +9,16 @@ Project folder layout (see references/code-mode.md):
   assets/      images, webm clips, svg, local JS modules (e.g. three.min.js)
 
 Usage:
+  python motion_render.py reel new <dir> --name <reel> --font sora --install   # default reel pipeline (HTML + GSAP)
+  python motion_render.py reel check <reel.html> --json
+  python motion_render.py reel render <reel.html> --audio <reel.wav> --out <reel.mp4> --json
   python motion_render.py <project> [--preview-frames 6] [--scale 0.5] [--json]
   python motion_render.py <project> --gif demo.gif --gif-fps 15 --gif-width 960 --json
   python motion_render.py <project> --poster poster.png --poster-at 1.2 --json
 """
-import argparse, json, subprocess, sys, time
+from __future__ import annotations
+
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -303,6 +308,238 @@ def render(project: Path, spec: dict, preview: int = 0, scale: float = 1.0,
     }
 
 
+# ---------------- reel: HTML + GSAP composition -> check -> HyperFrames render -> -14 LUFS -> contact sheet ----------------
+HYPERFRAMES_VERSION = "0.10.61"  # Apache-2.0, needs Node 22.19+; test one composition before raising it
+REEL_SAFE = (60, 205, 60, 380)   # left, top, right, bottom px kept clear of the platform UI at 1080x1920
+REEL_MIN_FONT, REEL_COVER_FONT, REEL_MIN_CLOSE = 26, 56, 3.0
+
+_REEL_LAYOUT_JS = """
+([t, cover]) => {
+  const tl = window.__timelines.main, st = document.querySelector('[data-composition-id]').getBoundingClientRect();
+  const shown = e => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const c = getComputedStyle(n);
+      if (c.visibility === 'hidden' || c.display === 'none' || +c.opacity < 0.6) return false; } return true; };
+  const box = () => { const o = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const n = w.currentNode, e = n.parentElement; if (!n.data.trim() || /^(SCRIPT|STYLE)$/.test(e.tagName)) continue;
+      const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); if (b.width) o.push({ e, s: n.data.trim(), b }); }
+    return o; };
+  // hidden only by something painted: transparent headline boxes stacked on each other do not cover
+  const paints = n => { const c = getComputedStyle(n), alpha = +((c.backgroundColor.match(/[\\d.]+/g) || [])[3] ?? 1);
+    return shown(n) && (/^(IMG|CANVAS|VIDEO)$/.test(n.tagName) || (n instanceof SVGGeometryElement ? c.fill !== 'none' && +c.fillOpacity > .5 : c.backgroundImage !== 'none' || alpha > .5)); };
+  const covered = (e, x, y) => { for (const n of document.elementsFromPoint(x, y)) { if (n.contains(e) || e.contains(n)) return false; if (paints(n)) return true; } return false; };
+  tl.seek(t); const a = box(); tl.seek(t + 0.04); const c = new Map(box().map(x => [x.e, x.b])); tl.seek(t);
+  const out = [];
+  for (const { e, s, b } of a) { const d = c.get(e); if (!d || !shown(e)) continue;
+    if (!cover && Math.abs(d.x - b.x) + Math.abs(d.y - b.y) + Math.abs(d.width - b.width) > 1.5) continue;
+    const x = b.x + b.width / 2, y = b.y + b.height / 2; if (covered(e, x, y)) continue;
+    let clip = 0, hid = false; for (let n = e; n && n !== document.body; n = n.parentElement) { const k = getComputedStyle(n);
+      if (k.overflowX === 'hidden' && !n.hasAttribute('data-composition-id')) { const q = n.getBoundingClientRect();
+        if (y < q.top || y > q.bottom) hid = true; clip = Math.max(clip, b.right - q.right); } }
+    if (hid) continue;
+    const font = parseFloat(getComputedStyle(e).fontSize), pad = Math.min(b.height * .15, font * .15);  // drop the empty line-box margin above and below the glyphs
+    out.push({ text: s, x: b.x, y: b.y + pad, r: b.right, b: b.bottom - pad, clip, font }); }
+  return out;
+}"""
+
+
+def reel_static(html: str) -> dict:
+    """Browser-free checks: size, timeline name, determinism, local files, beat-aligned cuts, closing hold."""
+    err, warn = [], []
+    m = {k: re.search(rf'data-{k}="([\d.]+)"', html) for k in ("width", "height", "duration", "fps")}
+    miss = [k for k, v in m.items() if not v]
+    if miss:
+        err.append("root element misses: " + ", ".join(f"data-{k}" for k in miss))
+    cid = re.search(r'data-composition-id="([^"]+)"', html)
+    if not cid or cid.group(1) != "main":
+        err.append('data-composition-id must be "main" (same key as window.__timelines.main)')
+    for bad in ("Math.random", "Date.now", "new Date", "setInterval", "requestAnimationFrame"):
+        if bad in html:
+            err.append(f"not deterministic: {bad}")
+    if re.search(r'(?:src|href)="https?://|url\(["\']?https?://', html):
+        err.append("remote file: fonts, scripts and images must be local")
+    if re.search(r"(?:say|up|pop|drive|fromTo|to)\([^;\n]*,\s*-\d*\.\d+\s*[,)]\s*;?\s*$", html, re.M):
+        err.append("negative start time: GSAP shifts the whole timeline")
+    dur = float(m["duration"].group(1)) if m["duration"] else 0.0
+    c = re.search(r'id="cues">(.*?)</script>', html, re.S)
+    if c and dur:
+        try:
+            j = json.loads(c.group(1))
+            beat, cuts = 60 / j["bpm"], j.get("cuts") or []
+            late = [k for t, k in j["cues"] if not 0 <= t <= dur]
+        except (ValueError, KeyError, TypeError) as e:
+            err.append(f"cues block unreadable: {type(e).__name__}: {e}")
+        else:
+            if late:
+                err.append(f"effects outside 0..{dur:g} s: {', '.join(late)}")
+            off = [x for x in cuts if abs(x / beat - round(x / beat)) * beat > .05]
+            if off:
+                warn.append(f"cuts off the beat ({beat:.3f} s): {', '.join(f'{x:g}' for x in off)}")
+            if cuts and dur - cuts[-1] < REEL_MIN_CLOSE:
+                warn.append(f"closing scene holds {dur - cuts[-1]:.1f} s, CTA needs {REEL_MIN_CLOSE:g} s or more")
+    return {"errors": err, "warnings": warn, **{k: float(v.group(1)) if v else None for k, v in m.items()}}
+
+
+def reel_judge(samples: list, width: int, height: int, safe: tuple = REEL_SAFE) -> dict:
+    """samples = [(t, [text boxes])]: clipped or off-frame text is an error; unsafe area or tiny type a warning."""
+    err, warn = {}, {}
+    for t, boxes in samples:
+        for b in boxes:
+            key = re.sub(r"\d+", "#", b["text"]) if b["text"].isdigit() else b["text"][:40]  # one line per counter
+            if b["r"] <= 0 or b["x"] >= width or b["b"] <= 0 or b["y"] >= height:
+                continue  # parked outside the stage
+            if b["clip"] > 3:
+                err.setdefault(f"clipped text: {key}", t)
+            elif b["x"] < -2 or b["r"] > width + 2 or b["y"] < -2 or b["b"] > height + 2:
+                err.setdefault(f"off frame: {key}", t)
+            elif b["x"] < safe[0] or b["r"] > width - safe[2] or b["y"] < safe[1] or b["b"] > height - safe[3]:
+                warn.setdefault(f"outside safe area: {key}", t)
+            if b.get("font", 99) < REEL_MIN_FONT:
+                warn.setdefault(f"type under {REEL_MIN_FONT} px: {key}", t)
+    fmt = lambda d: [f"{k} ({v:.2f} s)" for k, v in d.items()]
+    return {"errors": fmt(err), "warnings": fmt(warn)}
+
+
+def reel_layout(html: Path, step: float, width: int, height: int):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={"width": width, "height": height})
+        js: list = []
+        pg.on("pageerror", lambda e: js.append(f"JS error: {e}"))
+        pg.on("requestfailed", lambda r: js.append(f"missing file: {r.url.rsplit('/', 1)[-1]}"))
+        pg.goto(html.resolve().as_uri())
+        pg.evaluate("Promise.all([...document.fonts].map(f => f.load().catch(() => 0)))")
+        dur = pg.evaluate("window.__timelines && window.__timelines.main ? window.__timelines.main.duration() : 0")
+        out = [(i * step, pg.evaluate(_REEL_LAYOUT_JS, [i * step, False])) for i in range(int(dur / step))] if dur else []
+        cover = pg.evaluate(_REEL_LAYOUT_JS, [0, True]) if dur else []
+        b.close()
+    return dur, out, cover, js
+
+
+def reel_check(html: Path, step: float = .25) -> dict:
+    st = reel_static(html.read_text(encoding="utf-8"))
+    res = {"status": "fail", "composition": html.name, "duration": st["duration"], "errors": list(st["errors"]), "warnings": list(st["warnings"])}
+    if not res["errors"]:
+        w, h = int(st["width"]), int(st["height"])
+        dur, samples, cover, js = reel_layout(html, step, w, h)
+        safe = REEL_SAFE if (w, h) == (1080, 1920) else tuple(int(x) for x in (w * .05, h * .06, w * .05, h * .08))
+        j = reel_judge(samples, w, h, safe)
+        res["errors"] = js + j["errors"]
+        res["warnings"] += j["warnings"]
+        if abs(dur - st["duration"]) > .02:
+            res["errors"].append(f"timeline {dur:.2f} s, data-duration {st['duration']:.2f} s")
+        if not any(b["font"] >= REEL_COVER_FONT and b["x"] >= 0 and b["r"] <= w and 0 <= b["y"] < h for b in cover):
+            res["errors"].append("frame 0 shows no readable headline (it is the cover): start it with say(tl, id, 0, end)")
+    if not res["errors"]:
+        res["status"] = "ok"
+    return res
+
+
+def reel_cmd(folder: Path, comp: str, out: Path, workers: int, quality: str) -> list[str]:
+    npx = shutil.which("npx.cmd") or shutil.which("npx") or "npx"
+    return [npx, "--yes", f"hyperframes@{HYPERFRAMES_VERSION}", "render", str(folder), "-c", comp, "-o", str(out),
+            "-w", str(workers), "-q", quality, "--quiet"]
+
+
+def _loudness(ff: str, src: Path) -> dict:
+    r = subprocess.run([ff, "-nostdin", "-hide_banner", "-i", str(src), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+                        "-f", "null", "-"], capture_output=True, text=True, errors="replace")
+    return json.loads(r.stderr[r.stderr.rindex("{"):r.stderr.rindex("}") + 1])
+
+
+def reel_render(html: Path, out: Path, audio: Path | None, workers: int, quality: str, step: float) -> dict:
+    res = reel_check(html, step)
+    if res["status"] != "ok":
+        return res
+    ff, dur = shutil.which("ffmpeg") or ffmpeg_exe(), res["duration"]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as td:
+        raw = Path(td) / "raw.mp4"
+        r = subprocess.run(reel_cmd(html.parent.resolve(), html.name, raw, workers, quality), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", env={**os.environ, "DO_NOT_TRACK": "1", "HYPERFRAMES_NO_TELEMETRY": "1"})
+        if r.returncode or not raw.exists():
+            return {**res, "status": "fail", "errors": ["render: " + (r.stderr or r.stdout)[-600:]]}
+        cmd = [ff, "-nostdin", "-v", "error", "-y", "-i", str(raw)]
+        if audio:
+            m = _loudness(ff, audio)
+            cmd += ["-i", str(audio), "-map", "0:v", "-map", "1:a", "-af",
+                    f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+                    f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,aresample=48000",
+                    "-c:a", "aac", "-b:a", "192k", "-t", str(dur)]
+        subprocess.run([*cmd, "-c:v", "copy", "-movflags", "+faststart", str(out)], check=True)
+    sheet = out.with_suffix(".jpg")
+    rows = -(-int(dur * 2 + 1) // 10)
+    subprocess.run([ff, "-nostdin", "-v", "error", "-y", "-i", str(out), "-vf", f"fps=2,scale=240:-2,tile=10x{rows}",
+                    "-frames:v", "1", str(sheet)], check=True)
+    res.update(output=str(out), contact_sheet=str(sheet))
+    if audio:
+        m = _loudness(ff, out)
+        res["loudness"] = {"lufs": float(m["input_i"]), "true_peak": float(m["input_tp"])}
+        if abs(res["loudness"]["lufs"] + 14) > 1 or res["loudness"]["true_peak"] > -1:
+            res["warnings"].append("loudness outside -14 +/- 1 LUFS or true peak above -1 dBTP")
+    return res
+
+
+def reel_new(folder: Path, name: str, font: str, source: Path | None, install: bool) -> dict:
+    """Write the starter composition and shared/ helpers; never overwrites an existing file."""
+    tpl = read_data(TEMPLATE)
+    sh = folder / "shared"
+    (sh / "fonts").mkdir(parents=True, exist_ok=True)
+    pkg = f"@fontsource-variable/{font}"
+    if source:
+        for f in [source / "gsap.min.js", source / "logo.svg", *(source / "fonts").glob(f"{font}-latin*-wght-normal.woff2")]:
+            dst = sh / ("fonts" if f.suffix == ".woff2" else "") / f.name
+            if f.is_file() and not dst.exists():
+                shutil.copy2(f, dst)
+    elif install:
+        npm = shutil.which("npm.cmd") or shutil.which("npm") or "npm"
+        with tempfile.TemporaryDirectory() as td:
+            subprocess.run([npm, "install", "--silent", "--no-audit", "--no-fund", "--ignore-scripts", "--prefix", td, "gsap", pkg], check=True, capture_output=True)
+            nm = Path(td) / "node_modules"
+            for f in [nm / "gsap/dist/gsap.min.js", *(nm / pkg / "files").glob(f"{font}-latin*-wght-normal.woff2")]:
+                dst = sh / ("fonts" if f.suffix == ".woff2" else "") / f.name
+                if not dst.exists():
+                    shutil.copy2(f, dst)
+    face = "".join(f"@font-face{{font-family:ReelFont;src:url('fonts/{font}-{sub}-wght-normal.woff2') format('woff2');font-weight:100 900;unicode-range:{rng};font-display:block}}\n"
+                   for sub, rng in (("latin-ext", "U+0100-02FF,U+1E00-1EFF,U+20A0-20C0"),
+                                    ("latin", "U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2190-2199")))
+    wrote = []
+    for f, txt in ((folder / f"{name}.html", tpl["reel_html"]), (sh / "reel.js", tpl["reel_js"]), (sh / "reel.css", face + tpl["reel_css"])):
+        if not f.exists():
+            f.write_text(txt, encoding="utf-8", newline="\n")
+            wrote.append(f.name)
+    missing = [x for x in ("gsap.min.js", f"fonts/{font}-latin-wght-normal.woff2", f"fonts/{font}-latin-ext-wght-normal.woff2") if not (sh / x).is_file()]
+    res = {"status": "ok", "composition": str(folder / f"{name}.html"), "wrote": wrote, "missing": missing}
+    if missing:
+        res["next"] = "rerun with --install (npm download) or --from <shared folder of an earlier reel>"
+    return res
+
+
+def reel_main(argv) -> int:
+    ap = argparse.ArgumentParser(prog="motion_render.py reel", description="Default reel pipeline: HTML + GSAP composition rendered with HyperFrames.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    n = sub.add_parser("new", help="write a working 12 s starter composition + shared helpers")
+    n.add_argument("folder", type=Path); n.add_argument("--name", default="reel"); n.add_argument("--font", default="sora", help="fontsource variable font id")
+    n.add_argument("--from", dest="source", type=Path, help="copy GSAP and fonts from an earlier reel's shared folder")
+    n.add_argument("--install", action="store_true", help="download GSAP and the font with npm")
+    c = sub.add_parser("check", help="static + layout checks, no render")
+    r = sub.add_parser("render", help="check, render, normalise audio, contact sheet")
+    for x in (c, r):
+        x.add_argument("composition", type=Path); x.add_argument("--step", type=float, default=.25)
+    r.add_argument("--out", type=Path, required=True); r.add_argument("--audio", type=Path)
+    r.add_argument("--workers", type=int, default=3); r.add_argument("--quality", default="delivery", choices=["draft", "looks", "delivery"])
+    for x in (n, c, r):
+        x.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        res = (reel_new(a.folder, a.name, a.font, a.source, a.install) if a.cmd == "new" else
+               reel_check(a.composition, a.step) if a.cmd == "check" else
+               reel_render(a.composition, a.out, a.audio, a.workers, a.quality, a.step))
+    except Exception as e:
+        res = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+    print(json.dumps(res, ensure_ascii=False, indent=None if a.json else 2))
+    return 0 if res["status"] == "ok" else 1
+
+
 def selftest():
     """Offline: HTML assembly from a temp project (no browser, no ffmpeg) and format table sanity."""
     import tempfile
@@ -321,10 +558,16 @@ def selftest():
         built = build_html(proj, {"format": "youtube", "duration": 2, "style": "studio"}).read_text(encoding="utf-8")
         if "__SCENES__" in built or "__SPEC__" in built or "__HEAD_EXTRA__" in built or "<section>scene</section>" not in built:
             failures.append("build_html left placeholders or dropped scenes")
+        reel_new(proj / "r", "reel", "sora", None, False)
+        st = reel_static((proj / "r" / "reel.html").read_text(encoding="utf-8"))
+        if st["errors"] or st["warnings"]:
+            failures.append(f"reel starter: {st['errors'] + st['warnings']}")
     return {"status": "ok" if not failures else "fail", "selftest": "motion_render.py", "failures": failures}
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "reel":
+        sys.exit(reel_main(sys.argv[2:]))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project", nargs="?", help="project folder with spec.toon + scenes.html")
     ap.add_argument("--preview-frames", type=int, default=0, help="write N evenly spaced PNG frames instead of a video")

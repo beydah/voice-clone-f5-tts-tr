@@ -1,7 +1,7 @@
 ---
 name: video-gen
-description: Produces and edits short social videos (Instagram, TikTok, YouTube) in three modes. `-code` renders HTML/CSS/SVG scenes with Playwright and ffmpeg, synthesizes audio in code and runs a director-judge loop (pass 80/100). `-generative` writes prompt packages for Veo 3.1, Kling 3.0/4.0 and Seedance, validated by `scripts/prompt_pack.py`. `-edit` turns real recorded footage into delivery-ready clips - transcript, approved EDL cuts, vertical reframe, burned-in karaoke captions, music ducking, -14 LUFS loudness, QA gate. All modes start with a 5-question intake. Use for "video-gen", "videogen", "motion-loop", "video-edit" (old names), "make a video", "reel / tiktok / short", "reels from raw clips", "edit my footage", "cut the video", "add subtitles", "burn captions", "convert to vertical", "normalize loudness", "motion graphics", "Veo prompt", "Kling prompt", "AI video". Not for music beds (audio-gen). A project-level LOCAL.md overrides it.
-version: 8
+description: Produces and edits short social videos (Instagram, TikTok, YouTube) in three modes. `-code` renders HTML+GSAP reels (or HTML scenes), writes the score in code and runs a director-judge loop (pass 80/100). `-generative` writes prompt packages for Veo 3.1, Kling 3.0/4.0 and Seedance, validated by `scripts/prompt_pack.py`. `-edit` turns real recorded footage into delivery-ready clips - transcript, approved EDL cuts, vertical reframe, burned-in karaoke captions, music ducking, -14 LUFS loudness, QA gate. All modes start with a 5-question intake. Use for "video-gen", "videogen", "motion-loop", "video-edit" (old names), "make a video", "reel / tiktok / short", "reels from raw clips", "edit my footage", "cut the video", "add subtitles", "burn captions", "convert to vertical", "normalize loudness", "motion graphics", "Veo prompt", "Kling prompt", "AI video". Not for music beds (audio-gen). A project-level LOCAL.md overrides it.
+version: 9
 ---
 
 # video-gen
@@ -43,13 +43,29 @@ Record the answers in the run folder `outputs/<YYYY-MM-DD>_<slug>/` as the `brie
 
 ## Workflow by mode
 
-**Code** - storyboard (hook in the first 1 s, CTA in the last 2-3 s; show the table and ask for
-approval over 30 s or for brand work) -> pick one of 5 style presets -> import assets -> write
-`spec.toon` and `cues.toon` from `templates/spec.toon` and `templates/cues.toon`, plus `scenes.html`
-(blocks inserted into `templates/scene.toon`) -> preview frames -> render -> check -> judge.
-Read `references/code-mode.toon` for the scene contract, motion rules, audio plan, formats, safe areas
-and styles; `references/example-reel.toon` is a worked 15 s reel to copy. Legacy `spec.json` /
-`cues.json` project files are still read.
+**Code** - two paths, same judge.
+
+*Reel path (default for 10-25 s social video).* Verify facts at the source -> one visual idea that proves the
+claim -> 4-5 scene storyboard with cuts on beats -> one HTML+GSAP file -> check -> score -> render -> review the
+2 fps contact sheet, fix the two weakest moments, render again. Read `references/code-mode.toon` §11 first: idea
+patterns, hook lines, look, motion, score styles and traps. For a series, every video gets its own idea,
+palette, typeface, score and CTA.
+
+```
+python scripts/motion_render.py reel new <dir> --name <reel> --font sora --install   # npm download: ask first; or --from <earlier shared>
+python scripts/motion_render.py reel check <dir>/<reel>.html --json                  # 0 errors before any render
+python scripts/motion_audio.py reel <dir>/<reel>.html --out-dir <dir> --json
+python scripts/motion_render.py reel render <dir>/<reel>.html --audio <dir>/<reel>.wav --out <reel>.mp4 --json
+```
+
+*Scene path (landscape, long, WebGL, token styles, no Node).* Storyboard (hook in the first 1 s, CTA in the last
+2-3 s; show the table and ask for approval over 30 s or for brand work) -> pick one of 7 style presets (`story` =
+step-by-step sticker story, code-mode §9) -> import assets -> write `spec.toon` and `cues.toon` from
+`templates/spec.toon` and `templates/cues.toon`, plus `scenes.html` (blocks inserted into `templates/scene.toon`)
+-> preview frames -> render -> check -> judge. `references/code-mode.toon` §1-8 holds the scene contract, motion
+rules, audio plan, formats and safe areas; `references/example-reel.toon` is a worked 15 s project. Legacy
+`spec.json` / `cues.json` files are still read. Remotion (code-mode §10) only for one-world camera films, license
+check first.
 
 ```
 python scripts/motion_render.py --list-formats --json            # toolchain check
@@ -74,16 +90,16 @@ Caption styling starts from `templates/karaoke-spec.toon` (`edit_footage.py kara
 
 ## Judge (pass >= 80 / 100)
 
-Score only after the mode's tool reports ok (`motion_check.py`, `prompt_pack.py`, or edit `qa` +
+Score only after the mode's tool reports ok (`motion_render.py reel render`, `motion_check.py`, `prompt_pack.py`, or edit `qa` +
 `coverage`). Fill `templates/report.toon`. Below 80, fix the single weakest dimension and repeat, at
 most 3 rounds; visual review may go to a sub-agent if the environment offers one (cheapest capable model).
 
 | Dimension | Pts | Code mode | Generative mode |
 |---|---|---|---|
-| HOOK | 20 | Motion + clear promise in 1 s; first frame filled within 0.3 s | Shot 1 poses a visual question in 0-2 s |
+| HOOK | 20 | Frame 0 works as a cover: headline readable, something moving; clear promise in 1 s | Shot 1 poses a visual question in 0-2 s |
 | READ | 20 | Safe area, body >= 40 px vertical, contrast >= 4.5:1, >= words/3 s on screen | No text asked of the model; VO <= 3 words/s |
-| MOTION | 20 | Functional motion, reading order, consistent easing | Every move has a start, end and cause; lengths fit model limits |
-| DESIGN | 20 | Style tokens, alignment, <= 50 % empty, one hero per scene | Theme and identity locks consistent; banned words absent |
+| MOTION | 20 | Functional motion, reading order, exponential easing, beat every 0.8-2.2 s, no `motion_warnings` stillness (cinetic rules, code-mode §4) | Every move has a start, end and cause; lengths fit model limits |
+| DESIGN | 20 | Style tokens, alignment, <= 50 % empty, one hero per scene; reel: the object proves the claim with the headline hidden | Theme and identity locks consistent; banned words absent |
 | STORY+SOUND | 20 | Message -> proof -> CTA; audio on cuts, not excessive | Hook-build-payoff-CTA arc; sound tied to action |
 
 Edit mode uses its own rubric (CUT, CAPTIONS, AUDIO, FRAME, BRIEF) in `references/edit-mode.toon`.
@@ -115,19 +131,19 @@ adjectives, character drift, clipped words at cuts, captions missing spoken word
 
 | File | Job |
 |---|---|
-| `references/code-mode.toon` | Project folder, scene contract, motion and encoding rules, audio plan, formats, safe areas, styles, brand tokens |
+| `references/code-mode.toon` | Project folder, scene contract, motion and encoding rules, audio plan, formats, safe areas, styles, brand tokens, story-sticker recipe (§9), Remotion (§10), reel pipeline (§11, default) |
 | `references/generative.toon` | File chain, prompt block format, Veo/Kling/Seedance templates, realism vocabulary, sources |
 | `references/model-limits.toon` | Per-model duration, reference and prompt limits read by `prompt_pack.py` |
 | `references/edit-mode.toon` | Edit pipeline commands, EDL format, cutting rules, edit rubric, ffmpeg traps |
 | `references/example-reel.toon` | Worked 15 s reel: spec, cues, annotated choices and the scenes HTML |
 | `templates/spec.toon` | Blank code-mode project spec; copy to `<project>/spec.toon` |
 | `templates/cues.toon` | Blank audio plan for `motion_audio.py`; copy to `<project>/cues.toon` |
-| `templates/scene.toon` | Scene runtime HTML shell + 5 style token sets, used by `motion_render.py` (not copied) |
+| `templates/scene.toon` | Scene runtime HTML shell + 7 style token sets, and the reel starter (`reel_*` keys); used by `motion_render.py` (not copied) |
 | `templates/karaoke-spec.toon` | Karaoke caption spec (font, box, events with word onsets) for edit mode |
 | `templates/report.toon` | Run report for every mode: brief, assumptions, checks, scores, deliverables, risks |
-| `scripts/motion_render.py` | HTML/WebGL -> frames -> BT.709 MP4, preview frames, GIF/poster, format list |
+| `scripts/motion_render.py` | `reel new / check / render` (default reels); HTML/WebGL scenes -> BT.709 MP4, preview frames, GIF/poster, format list |
 | `scripts/motion_check.py` | Render check, cues pacing gate (`--check-cues`), contact sheet, skill contract selftest; `import` brings images, video, audio into `assets/` |
-| `scripts/motion_audio.py` | 48 kHz stereo music bed + 16 SFX + ducking and bus mastering from `cues.toon` |
+| `scripts/motion_audio.py` | `reel`: original score in 5 styles + 11 effects from the composition's `cues` block; `cues.toon`: music bed + 16 SFX + ducking and mastering |
 | `scripts/prompt_pack.py` | Validate a generative prompt package |
 | `scripts/edit_footage.py` | Real footage: probe, scenes, cut, concat, silence, loudnorm, duck, burn, qa, lint, karaoke, coverage, srt, transcribe, frames, timeline |
 
