@@ -454,7 +454,7 @@ def reel_render(html: Path, out: Path, audio: Path | None, workers: int, quality
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
         raw = Path(td) / "raw.mp4"
-        r = subprocess.run(reel_cmd(html.parent.resolve(), html.name, raw, workers, quality), capture_output=True, text=True,
+        r = subprocess.run(reel_cmd(html.parent.resolve(), html.name, raw, workers, quality), cwd=td, capture_output=True, text=True,  # cwd: Chrome drops debug.log there
                            encoding="utf-8", errors="replace", env={**os.environ, "DO_NOT_TRACK": "1", "HYPERFRAMES_NO_TELEMETRY": "1"})
         if r.returncode or not raw.exists():
             return {**res, "status": "fail", "errors": ["render: " + (r.stderr or r.stdout)[-600:]]}
