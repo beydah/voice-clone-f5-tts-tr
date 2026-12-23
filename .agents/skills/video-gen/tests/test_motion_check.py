@@ -66,3 +66,34 @@ def test_stillness_rules():
     assert any("1.00-2.00s" in x for x in w) and not any("%" in x for x in w)
     assert m.stillness_warnings([(0.0, 3.0)], 10.0, 30)[-1].startswith("30%")
     assert m.stillness_warnings([(0.0, 0.4)], 10.0, 30) == []
+
+
+def _clip(path, frames, fps=30, size=64):
+    np = pytest.importorskip("numpy")
+    m = _mod()
+    p = subprocess.Popen([m.ffmpeg_exe(), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{size}x{size}", "-r", str(fps), "-i", "-",
+                          "-c:v", "libx264", "-crf", "8", "-pix_fmt", "yuv420p", str(path)], stdin=subprocess.PIPE)
+    p.communicate(b"".join(np.asarray(f, dtype=np.uint8).tobytes() for f in frames))
+    return path
+
+
+def test_flash_limit_counts_only_fast_large_flashes():
+    np = pytest.importorskip("numpy")
+    m = _mod()
+    strobe = np.zeros((60, 8, 8)); strobe[::6] = 1  # 5 white flashes a second, whole frame
+    slow = np.zeros((60, 8, 8)); slow[::20] = 1  # under 2 a second
+    corner = np.zeros((60, 8, 8)); corner[::6, :2, :2] = 1  # fast but 6 % of the frame
+    assert m.flash_warnings(strobe, 30) and "flashes" in m.flash_warnings(strobe, 30)[0]
+    assert m.flash_warnings(slow, 30) == [] and m.flash_warnings(corner, 30) == []
+
+
+def test_loop_command_tells_a_seam_from_a_loop(tmp_path):
+    np = pytest.importorskip("numpy")
+    x = np.arange(64)
+    bar = lambda ph: np.tile(128 + 100 * np.sin((x / 64 + ph) * 2 * np.pi), (64, 1))
+    good = _clip(tmp_path / "good.mp4", [bar(i / 60) for i in range(60)])  # one whole cycle
+    cut = _clip(tmp_path / "cut.mp4", [bar(i / 60) for i in range(90)])  # a cycle and a half
+    code, out = run("loop", good, "--json")
+    assert code == 0 and out["seamless"] is True
+    code, out = run("loop", cut, "--json")
+    assert code == 0 and out["seamless"] is False and abs(out["best_cut"]["frame"] - 60) <= 1

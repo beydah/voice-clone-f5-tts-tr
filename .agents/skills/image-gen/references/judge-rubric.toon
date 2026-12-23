@@ -1,5 +1,9 @@
 pass: total >= 80/100 and no dimension below 12; each dimension 0-20
 judge: "Cheapest capable sub-agent if the environment offers one; it receives the images and this rubric, not the prompt reasoning."
+three_distances[3]:
+  - "270 px wide: message and subject at once?"
+  - "full size: edges, hands, letters, seams"
+  - "in its place: next to the other images of the set and inside the platform's interface"
 dimensions[5]{dimension,full_marks,defects}:
   message,Point reads in 2 seconds at 25 % zoom; one focal element,"Two competing headlines, CTA missing"
   brand_fit,"Tokens, fonts, logo placement match LOCAL.md; series looks like a set","Off-palette colours, logo drift"

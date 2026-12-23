@@ -1,5 +1,5 @@
 title: "Sound rules and mix targets"
-rules[9]{id,area,rule}:
+rules[12]{id,area,rule}:
   S1,timbre,"Warm, not chiptune: no raw bright saws/squares/plucks in the foreground"
   S2,timbre,"Lowpass pads ~850 Hz; master lowpass ~9.5 kHz; highpass master at 30 Hz"
   S3,sfx,"SFX in key and sparse: bells for arrivals, wooden tocks for UI rows/numbers, air for transitions"
@@ -9,6 +9,9 @@ rules[9]{id,area,rule}:
   S7,loudness,"Web promo without voice-over: -20..-23 LUFS integrated; peak <= -1 dBFS"
   S8,voice-over,"With voice-over duck music 6-9 dB, or hand speech-aware ducking to video-gen -edit"
   S9,iteration,"Change one axis per round (tempo, key, palette, level, SFX density) and log the round"
+  S10,variation,"The same effect twice in a row must differ: up to 1 semitone and 2 dB. audio_compose.py and the reel score do it for repeats; bells keep their pitch (they are in key)"
+  S11,ducking,"Compressor keyed by the voice: threshold about -30 dB, ratio 4:1 to 8:1, attack up to 10 ms, release 300-500 ms. Audible breathing after each line = longer release or lower ratio. video-gen edit_footage.py duck does the mix; its defaults are slow, soft ramps, so pass these values when the music has a strong beat"
+  S12,loop,"A loop is whole bars with constant energy, no intro and no fade; fold the tail into the head (audio_compose.py loop) and listen to it three times in a row"
 spec_fields[12]{key,meaning}:
   duration,"seconds, equal to the video"
   bpm,"tempo; chosen against cut times"
@@ -21,9 +24,11 @@ spec_fields[12]{key,meaning}:
   melody_degrees,"scale degrees cycled by the melody"
   music_gain_db / sfx_gain_db,"bus gains in dB"
   seed,"random seed for reproducible renders"
-  sfx,"cue list: t, kind (bell uses degree/octave, tock uses freq, whoosh uses len), gain, pan"
-checks[4]{script,use}:
+  sfx,"cue list: t, kind (bell uses degree/octave, tock uses freq, whoosh uses len), gain, pan; vary: false keeps a repeat identical"
+checks[6]{script,use}:
   scripts/beat_grid.py,"beat timestamps for a bpm and duration"
+  scripts/beat_grid.py --audio FILE,"bpm, first beat and bar length measured from music (numpy + ffmpeg); a warning means weak pulse"
+  scripts/audio_compose.py loop,"seamless loop of N bars from a longer track"
   scripts/cue_check.py,"SFX cues that run past the clip end"
   scripts/mix_headroom.py,"worst-case summed peak of simultaneous sources"
   scripts/pcm_budget.py,"uncompressed PCM size of a wav deliverable"

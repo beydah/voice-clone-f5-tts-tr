@@ -94,6 +94,82 @@ def check_stillness(path: Path, dur: float, fps: float) -> list[str]:
     return stillness_warnings(parse_freezes(r.stderr, dur), dur, fps or 30)
 
 
+FLASH_STEP, FLASH_AREA, FLASH_MAX = .1, .25, 3  # WCAG 2.3.1 general flash: 10 % luminance step, a quarter of the picture, 3 a second
+
+
+def _gray_frames(path: Path, w: int, h: int, fps: float | None = None):
+    """Whole video as (n, h, w) floats 0..1; small sizes only."""
+    import numpy as np
+    vf = (f"fps={fps:g}," if fps else "") + f"scale={w}:{h}:flags=area,format=gray"
+    raw = subprocess.run([ffmpeg_exe(), "-v", "error", "-i", str(path), "-vf", vf, "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(np.float32) / 255
+
+
+def flash_warnings(gray, fps: float) -> list[str]:
+    """Flag more than 3 large flashes in any second. gray: (n, h, w) picture values 0..1.
+    A flash is a pair of opposing luminance changes, so transitions are counted and halved."""
+    import numpy as np
+    lum = np.where(gray <= .04045, gray / 12.92, ((gray + .055) / 1.055) ** 2.4)
+    ref, way, hits, last = lum[0].copy(), np.zeros(lum[0].shape, int), [], 0
+    for i in range(1, len(lum)):
+        x = lum[i]
+        up = (x - ref >= FLASH_STEP) & (way <= 0) & (np.minimum(x, ref) < .8)
+        down = (ref - x >= FLASH_STEP) & (way >= 0) & (np.minimum(x, ref) < .8)
+        for mask, sign in ((up, 1), (down, -1)):
+            if mask.mean() >= FLASH_AREA and sign != last:
+                hits.append(i / fps)
+                last = sign
+        way[up], way[down] = 1, -1
+        moved = up | down | ((way > 0) & (x > ref)) | ((way < 0) & (x < ref))  # follow the extreme of the current direction
+        ref[moved] = x[moved]
+    for i, t in enumerate(hits):
+        n = sum(1 for u in hits[i:] if u - t < 1)
+        if n / 2 > FLASH_MAX:
+            return [f"{n // 2} large flashes in one second from {t:.2f}s (limit {FLASH_MAX}, photosensitive viewers): soften or space them"]
+    return []
+
+
+def check_flashes(path: Path, fps: float) -> list[str]:
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        return []
+    return flash_warnings(_gray_frames(path, 18, 32), fps or 30)
+
+
+def loop_report(path: Path, min_seconds: float = 2.0) -> dict:
+    """Does the clip loop, and if not where would it? The jump last -> first frame is judged against the clip's own
+    frame-to-frame motion. Window idea after htdt/godogen find_loop_frame.py (MIT)."""
+    import numpy as np
+    fps = probe(path)["fps"] or 30
+    f = _gray_frames(path, 36, 64)
+    if len(f) < 8:
+        raise ValueError("clip is too short to judge a loop")
+    dist = lambda a, b: float(np.sqrt(((a - b) ** 2).mean()))
+    step = float(np.median([dist(f[i], f[i + 1]) for i in range(len(f) - 1)]))
+    limit = max(3 * step, .012)
+    seam, win = dist(f[-1], f[0]), min(5, len(f) // 4)
+    lo = min(int(min_seconds * fps), len(f) // 2)
+    cost = {c: float(np.mean([dist(f[c + k], f[k]) for k in range(win)])) for c in range(max(lo, 1), len(f) - win)}
+    best = min(cost, key=cost.get)
+    return {"seamless": seam <= limit, "seam": round(seam, 4), "limit": round(limit, 4), "frames": len(f), "fps": fps,
+            "best_cut": {"frame": best, "t": round(best / fps, 3), "seam": round(cost[best], 4), "seamless": cost[best] <= limit}}
+
+
+def loop_main(argv) -> int:
+    ap = argparse.ArgumentParser(prog="motion_check.py loop", description="Judge the seam last -> first frame and find the best cut for a loop.")
+    ap.add_argument("video", type=Path)
+    ap.add_argument("--min-seconds", type=float, default=2.0)
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        res = {"status": "ok", **loop_report(a.video, a.min_seconds)}
+    except Exception as e:
+        res = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+    print(json.dumps(res, ensure_ascii=False))
+    return 0 if res["status"] == "ok" else 1
+
+
 def contact(path: Path, out: Path, n: int, dur: float, w: int, h: int, dark: bool = True):
     cols = 4 if w < h else 3
     rows = -(-n // cols)
@@ -340,6 +416,8 @@ def check_cues_data(cues: dict) -> dict:
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "import":
         return assets_main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "loop":
+        sys.exit(loop_main(sys.argv[2:]))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project", nargs="?")
     ap.add_argument("--check-cues", type=Path, help="statically validate a cues.toon or cues.json file")
@@ -358,7 +436,7 @@ def main():
         print(json.dumps(res, ensure_ascii=False))
         sys.exit(0 if res["status"] == "ok" else 1)
     if not a.project:
-        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "bt709", "audio", "blank_edges", "size", "cues", "stillness"]}))
+        print(json.dumps({"status": "ok", "checks": ["readable", "resolution", "duration", "fps", "bt709", "audio", "blank_edges", "size", "cues", "stillness", "flashes"]}))
         return
     try:
         proj = Path(a.project).resolve()
@@ -380,6 +458,7 @@ def main():
             issues.append(f"file {mb} MB > 100 MB")
         blank_warns = check_blank_edges(vid, p["duration"] or float(spec["duration"]))
         issues.extend(blank_warns)
+        issues.extend(check_flashes(vid, float(spec.get("fps", 30))))
         still = check_stillness(vid, p["duration"] or float(spec["duration"]), float(spec.get("fps", 30)))
         dark_bg = spec.get("style", "brand") in ("kinetic", "cinematic", "studio")
         sheet = proj / "contact.png"

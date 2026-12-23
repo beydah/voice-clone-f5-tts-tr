@@ -83,3 +83,41 @@ def test_reel_new_writes_starter_and_keeps_existing_files(tmp_path):
 def test_reel_cmd_pins_version(tmp_path):
     cmd = mr.reel_cmd(tmp_path, "x.html", tmp_path / "o.mp4", 2, "draft")
     assert f"hyperframes@{mr.HYPERFRAMES_VERSION}" in cmd and cmd[cmd.index("-c") + 1] == "x.html"
+
+
+def test_reel_helpers_offer_effects_and_stay_deterministic():
+    js = mr.read_data(mr.TEMPLATE)["reel_js"]
+    for fn in ("burst", "wipe", "impact"):
+        assert f"function {fn}(" in js
+    assert not any(bad in js for bad in ("Math.random", "Date.now", "requestAnimationFrame"))
+
+
+def test_reel_effects_draw_nothing_outside_their_time(tmp_path):
+    """Any seek order gives the same picture; an effect starts from nothing and ends with nothing."""
+    sync = pytest.importorskip("playwright.sync_api")
+    js = mr.read_data(mr.TEMPLATE)["reel_js"]
+    # a stand-in for GSAP: records the tweened setter, so the helpers run without a download
+    stub = """window.gsap = { timeline: () => { const L = []; const add = (o, f, t, a) => { L.push({ o, f, t, a: a || 0 }); return tl; };
+      const tl = { fromTo: add, to: (o, t, a) => tl, set: () => tl,
+        seek(s) { for (const k of L) if (k.o && '_v' in k.o) { const u = Math.max(0, Math.min(1, (s - k.a) / k.t.duration)); k.o.v = k.f.v + (k.t.v - k.f.v) * u; } } }; return tl; } };"""
+    page = f"""<div id="stage" style="width:270px;height:480px;position:relative" data-width="270" data-height="480"></div><script>{stub}</script><script>{js}</script>
+    <script>const tl = film(4); burst(tl, 1, {{ x: 135, y: 240, dur: 1.5 }}); wipe(tl, 3, 'iris', {{ color: '#c00' }});
+    window.ink = (i, t) => {{ tl.seek(t); const c = document.querySelectorAll('canvas')[i], d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, h = 0;
+      for (let k = 3; k < d.length; k += 4) if (d[k]) {{ n++; h = (h * 31 + k + d[k]) >>> 0; }} return [n / (d.length / 4), h]; }};</script>"""
+    f = tmp_path / "p.html"
+    f.write_text(page, encoding="utf-8")
+    with sync.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except Exception as e:
+            pytest.skip(f"Chromium not installed: {type(e).__name__}")
+        pg = b.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(f.as_uri())
+        ink = lambda i, t: pg.evaluate("([i, t]) => ink(i, t)", [i, t])
+        assert errors == []
+        assert ink(0, .5)[0] == 0 and ink(0, 1.3)[0] > 0 and ink(0, 2.6)[0] == 0
+        first = ink(0, 1.4); ink(0, 2.0); assert ink(0, 1.4) == first
+        assert ink(1, 2.0)[0] == 0 and ink(1, 3.0)[0] == 1 and ink(1, 3.9)[0] == 0
+        b.close()

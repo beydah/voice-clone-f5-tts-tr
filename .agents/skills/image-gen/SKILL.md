@@ -38,7 +38,7 @@ Ask the user all five in one message, each with a recommended default so "defaul
 | 2 | Format and size - which preset(s), how many images? | `portrait` 1080x1350, one image; add `og` for a link |
 | 3 | Content and source - exact text, data, photos or reference images? | User's wording verbatim; headline <= 8 words; no stock photos |
 | 4 | Style and brand - tokens, photo vs illustration vs typographic, mood? | `LOCAL.md` tokens; clean typographic (code) or natural editorial photo (generative) |
-| 5 | Delivery and constraints - folder, file type, model, rights, deadline? | `outputs/<job>/<topic>-<preset>_YYMMDD.png`; `nano-banana-pro`; no real people or third-party logos |
+| 5 | Delivery and constraints - folder, file type, model, rights, deadline? | `outputs/<job>/<topic>-<preset>_YYMMDD.png`; `nano-banana-3`; no real people or third-party logos |
 
 ## Code mode (`-code`)
 
@@ -46,7 +46,7 @@ Follow `references/code-rendering.toon` (presets, safe zones, type ramp, engines
 
 ## Generative mode (`-generative`)
 
-Follow `references/generative-prompting.toon` (model routing, prompt blocks, consistency, edits, revisions, procedure) and `references/model-limits.toon`. Imagen is deprecated (2026); do not plan with it. Start from `templates/prompt-pack.toon`, validate with `python scripts/prompt_pack.py outputs/<job>/prompt-pack.toon --json` until `status` is `ok` (or `warn` with each warning explained), then hand off `outputs/<job>/prompts.toon`.
+Follow `references/generative-prompting.toon` (model routing, prompt blocks, consistency, edits, revisions, procedure) and `references/model-limits.toon`. Imagen is shut down; do not plan with it. For a set of two or more images settle the `art_direction` axes first and fill `look` in the brief; for a cut-out follow `cutouts`. Start from `templates/prompt-pack.toon`, validate with `python scripts/prompt_pack.py outputs/<job>/prompt-pack.toon --json` until `status` is `ok` (or `warn` with each warning explained), then hand off `outputs/<job>/prompts.toon`.
 
 ## Judge and quality bar
 
@@ -57,6 +57,7 @@ Score every image with `references/judge-rubric.toon` - use a sub-agent if the e
 `references/delivery-and-checks.toon` holds the rules, export checks and offline helpers. Key points:
 
 - Outputs only under `outputs/` or the folder `LOCAL.md` names. Records are `.toon`; images are PNG.
+- Finished files are measured, not assumed: `python scripts/asset_budget.py --files *.png --expect-size 1080x1350 --limit-kb 1024 --sheet sheet.png --json`, then open the sheet.
 - Exact user wording; never invent prices, dates, claims or testimonials.
 - Only reference images the user owns or may use; never imitate a living artist by name.
 - Paid generation, uploads and publishing are separate steps the user approves.
@@ -77,5 +78,6 @@ Score every image with `references/judge-rubric.toon` - use a sub-agent if the e
 | `templates/image-review.toon` | Judge record per image per round |
 | `scripts/render_image.py` | Fill + render (Playwright/Pillow); `--list-presets`, `--selftest` |
 | `scripts/prompt_pack.py` | Validate a pack against model limits; `--selftest` |
-| `scripts/crop_box.py`, `contrast_ratio.py`, `asset_budget.py` | Offline checks: `--input FILE(.toon/.json) --json` or `--selftest` |
+| `scripts/asset_budget.py` | Finished files: size, weight, real transparency, margin, side-by-side sheet (`--files`, needs Pillow) |
+| `scripts/crop_box.py`, `contrast_ratio.py` | Offline checks: `--input FILE(.toon/.json) --json` or `--selftest` |
 | `tests/` | `python -m pytest skills/image-gen/tests -q` |

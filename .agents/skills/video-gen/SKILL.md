@@ -1,7 +1,7 @@
 ---
 name: video-gen
 description: Produces and edits short social videos (Instagram, TikTok, YouTube) in three modes. `-code` renders HTML+GSAP reels (or HTML scenes), writes the score in code and runs a director-judge loop (pass 80/100). `-generative` writes prompt packages for Veo 3.1, Kling 3.0/4.0 and Seedance, validated by `scripts/prompt_pack.py`. `-edit` turns real recorded footage into delivery-ready clips - transcript, approved EDL cuts, vertical reframe, burned-in karaoke captions, music ducking, -14 LUFS loudness, QA gate. All modes start with a 5-question intake. Use for "video-gen", "videogen", "motion-loop", "video-edit" (old names), "make a video", "reel / tiktok / short", "reels from raw clips", "edit my footage", "cut the video", "add subtitles", "burn captions", "convert to vertical", "normalize loudness", "motion graphics", "Veo prompt", "Kling prompt", "AI video". Not for music beds (audio-gen). A project-level LOCAL.md overrides it.
-version: 9
+version: 10
 ---
 
 # video-gen
@@ -48,11 +48,12 @@ Record the answers in the run folder `outputs/<YYYY-MM-DD>_<slug>/` as the `brie
 *Reel path (default for 10-25 s social video).* Verify facts at the source -> one visual idea that proves the
 claim -> 4-5 scene storyboard with cuts on beats -> one HTML+GSAP file -> check -> score -> render -> review the
 2 fps contact sheet, fix the two weakest moments, render again. Read `references/code-mode.toon` §11 first: idea
-patterns, hook lines, look, motion, score styles and traps. For a series, every video gets its own idea,
+patterns, hook lines, look, motion, score styles and traps. When something lands, bursts or wipes, use the `impact`, `burst`
+and `wipe` helpers with the budget in §12. For a series, every video gets its own idea,
 palette, typeface, score and CTA.
 
 ```
-python scripts/motion_render.py reel new <dir> --name <reel> --font sora --install   # npm download: ask first; or --from <earlier shared>
+python scripts/motion_render.py reel new <dir> --name <reel> --font sora --install   # npm download: ask first; or --from <earlier shared>: reuses its gsap, fonts and logo
 python scripts/motion_render.py reel check <dir>/<reel>.html --json                  # 0 errors before any render
 python scripts/motion_audio.py reel <dir>/<reel>.html --out-dir <dir> --json
 python scripts/motion_render.py reel render <dir>/<reel>.html --audio <dir>/<reel>.wav --out <reel>.mp4 --json
@@ -108,7 +109,7 @@ adjectives, character drift, clipped words at cuts, captions missing spoken word
 
 ## Output contract
 
-- Everything for a run lives in `outputs/<YYYY-MM-DD>_<slug>/`; frames, WAV and MP4 stay out of git.
+- Everything for a run lives in this skill's `outputs/<YYYY-MM-DD>_<slug>/` unless `LOCAL.md` names a place; frames, WAV and MP4 stay out of git.
 - Run records are TOON (`report.toon`, project `spec.toon` / `cues.toon`); the generative prompt chain
   stays Markdown because `prompt_pack.py` parses its `videoprompt` blocks; media is MP4/WAV/PNG by necessity.
 - Reusable run data (caption dictionaries, glossaries, last brief) also lives under `outputs/`; there is
@@ -131,7 +132,7 @@ adjectives, character drift, clipped words at cuts, captions missing spoken word
 
 | File | Job |
 |---|---|
-| `references/code-mode.toon` | Project folder, scene contract, motion and encoding rules, audio plan, formats, safe areas, styles, brand tokens, story-sticker recipe (§9), Remotion (§10), reel pipeline (§11, default) |
+| `references/code-mode.toon` | Project folder, scene contract, motion and encoding rules, audio plan, formats, safe areas, styles, brand tokens, story-sticker recipe (§9), Remotion (§10), reel pipeline (§11, default), effects, impact and transitions (§12) |
 | `references/generative.toon` | File chain, prompt block format, Veo/Kling/Seedance templates, realism vocabulary, sources |
 | `references/model-limits.toon` | Per-model duration, reference and prompt limits read by `prompt_pack.py` |
 | `references/edit-mode.toon` | Edit pipeline commands, EDL format, cutting rules, edit rubric, ffmpeg traps |
@@ -142,7 +143,7 @@ adjectives, character drift, clipped words at cuts, captions missing spoken word
 | `templates/karaoke-spec.toon` | Karaoke caption spec (font, box, events with word onsets) for edit mode |
 | `templates/report.toon` | Run report for every mode: brief, assumptions, checks, scores, deliverables, risks |
 | `scripts/motion_render.py` | `reel new / check / render` (default reels); HTML/WebGL scenes -> BT.709 MP4, preview frames, GIF/poster, format list |
-| `scripts/motion_check.py` | Render check, cues pacing gate (`--check-cues`), contact sheet, skill contract selftest; `import` brings images, video, audio into `assets/` |
+| `scripts/motion_check.py` | Render check, cues pacing gate (`--check-cues`), contact sheet, flash limit, skill contract selftest; `loop <mp4>` judges the seam; `import` brings images, video, audio into `assets/` |
 | `scripts/motion_audio.py` | `reel`: original score in 5 styles + 11 effects from the composition's `cues` block; `cues.toon`: music bed + 16 SFX + ducking and mastering |
 | `scripts/prompt_pack.py` | Validate a generative prompt package |
 | `scripts/edit_footage.py` | Real footage: probe, scenes, cut, concat, silence, loudnorm, duck, burn, qa, lint, karaoke, coverage, srt, transcribe, frames, timeline |

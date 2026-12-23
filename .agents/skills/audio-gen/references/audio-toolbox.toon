@@ -11,7 +11,7 @@ tools[5]{name,use}:
   pyfxr,"sfxr-style procedural SFX (wheels for Win/Mac/Linux)"
   FluidSynth (pyfluidsynth),"realistic instruments from MIDI with a CC0/GPL soundfont"
   pyo,"real-time DSP synthesis server, many generators"
-  AudioCraft,"generative music/SFX when a GPU is present (-ai mode)"
+  AudioCraft,"older generative music/SFX; check its model licence, the weights are non-commercial"
 libraries[5]{name,use}:
   numpy + scipy.signal,"oscillators, Karplus-Strong plucks, filtered-noise whooshes, envelopes"
   pedalboard,"reverb, chorus, compressor, limiter, filters, VST3 hosting"
@@ -19,3 +19,23 @@ libraries[5]{name,use}:
   music21,"theory: scales, chord progressions, voice leading"
   pydub / soundfile,"slicing, crossfades, file IO"
 render_requirements[4]: numpy,scipy,pedalboard,imageio-ffmpeg
+ai_mode_note: "-ai mode, researched 2026-12-23 from the ACE-Step 1.5 repository. Installing it is a multi-GB model download: ask first. Nothing here is needed for code mode."
+ai_models[3]{model,licence,needs,use}:
+  ACE-Step 1.5,"MIT, local, no key","CUDA recommended; also ROCm, Intel, Apple, CPU (slow). Up to 6 GB VRAM it runs without its planner model","full songs and instrumentals, 10-600 s, cover and repaint of a passage"
+  ElevenLabs music / SFX,"paid plan terms",API key of the user,"short effects by description, voice, music with section plan"
+  Google Lyria,"paid API terms",API key of the user,"instrumental music"
+ace_step_vram[4]{vram,planner,max_length}:
+  up to 4 GB,none,6 min
+  4-6 GB,none,10 min
+  6-12 GB,0.6B,"8 min, 10 without planner"
+  12 GB and more,"1.7B; 4B from 24 GB","8-10 min"
+ai_prompt[7]{id,rule}:
+  A1,"The caption decides most. Name genre, mood, 2-4 instruments, texture (warm, airy, punchy), production and energy curve; concrete beats vague"
+  A2,"bpm, key and length go into their own fields (style.bpm, style.key, ai.length_s in the brief), never into the caption"
+  A3,"No contradictions in one caption (soft strings + hardcore). If both are wanted, write it as a development: starts soft, becomes driving"
+  A4,"Bed under video: instrumental, constant energy, room for speech; ask for no intro and no fade when it must loop. Generate 30 s or more and cut, the shortest length is weak"
+  A5,"Lyrics: section tags ([Verse], [Chorus]), 6-10 syllables per line, equal length for lines in the same place, one core metaphor; tags must agree with the caption"
+  A6,"Generate 2-4 takes with fixed seeds, note the seed of the chosen one, then repaint the weak passage instead of starting over"
+  A7,"No living artist's name or song title as style. Check the result for resemblance, record model, seed and caption, and say that it is AI-made where the platform asks"
+ai_to_video[4]: "measure the take with beat_grid.py --audio","move cuts to first_beat + n x bar_s, or choose another take","loop or trim to whole bars: audio_compose.py loop --start <first_beat> --bpm <bpm> --bars <n>","add the code-made SFX, then loudness as usual"
+sources_2026_12: "ACE-Step 1.5 songwriting guide and docs (MIT), htdt/godogen loop_audio.py (MIT), rehan-remade/universal-modder beats (MIT), awesome-gamedev-agent-skills audio-design (Apache-2.0); ideas rewritten, no code copied"

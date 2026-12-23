@@ -1,9 +1,10 @@
-updated: 2026-12-12
-note: "Conservative planning limits for prompt packs; re-check vendor docs before a paid run. null = not published. Imagen is deprecated (2026) and intentionally absent: route Google work to the Gemini image models (Nano Banana family)."
+updated: 2026-12-23
+note: "Conservative planning limits for prompt packs; re-check vendor docs before a paid run. nano-banana-3, nano-banana-pro and gpt-image were read from ai.google.dev and developers.openai.com on 2026-12-23; prompt lengths of the Google models are our own caps. alpha = returns real transparency. Imagen is shut down and intentionally absent."
 aspects_format: "space-separated ratios, or any"
-models[5]{id,label,aspects,max_refs,negative_prompt,negative_syntax,edit,text_rendering,max_prompt_chars}:
-  nano-banana,Google Nano Banana (Gemini Flash image model),"1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9",3,false,"",true,good,4000
-  nano-banana-pro,Google Nano Banana Pro (Gemini Pro image model),"1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9",14,false,"",true,strong,8000
-  gpt-image,OpenAI GPT image model,"1:1 3:2 2:3",10,false,"",true,strong,32000
-  midjourney,"Midjourney (v7 or later; --ar, --no, --oref/--sref)",any,3,true,"--no a, b",true,fair,6000
-  flux,Black Forest Labs FLUX (Kontext / FLUX.2 family),any,4,false,"",true,good,4000
+models[6]{id,label,aspects,max_refs,negative_prompt,negative_syntax,edit,alpha,text_rendering,max_prompt_chars}:
+  nano-banana-3,"Google Nano Banana 3 (gemini-nano-banana-3; up to 8K, layers, upscale)","1:1 1:4 1:8 2:3 3:2 3:4 4:1 4:3 4:5 5:4 8:1 9:16 16:9 21:9",14,false,"",true,true,strong,8000
+  nano-banana-pro,Google Nano Banana Pro (gemini-3-pro-image; 5 of 14 refs in high fidelity),"1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9",14,false,"",true,false,strong,8000
+  nano-banana,"Google Nano Banana, legacy (gemini-2.5-flash-image)","1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9",3,false,"",true,false,good,4000
+  gpt-image,"OpenAI GPT Image 2.6 (Sunburst for detail, Flare for speed)","1:1 3:2 2:3 4:5 5:4 3:4 4:3 9:16 16:9 2:1 1:2 21:9 3:1 1:3",16,false,"",true,true,strong,32000
+  midjourney,"Midjourney (v7 or later; --ar, --no, --oref/--sref)",any,3,true,"--no a, b",true,false,fair,6000
+  flux,Black Forest Labs FLUX (Kontext / FLUX.2 family),any,4,false,"",true,false,good,4000

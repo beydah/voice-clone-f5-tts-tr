@@ -1,9 +1,10 @@
 purpose: "Generative mode: write a prompt pack the user (or a later approved step) runs in the model's own interface. No API calls, no keys. Validate with scripts/prompt_pack.py against references/model-limits.toon."
-deprecated: Google Imagen models are deprecated (2026); do not plan with them.
-routing[5]{need,model,notes}:
-  "Photoreal people, product shots, consistent character across many images",nano-banana-pro,Many reference images; strong in-image text; conversational edits
-  "Fast iterations, simple edits",nano-banana,Fewer refs; keep prompts short
-  "Exact text, posters, UI-like layouts, instruction-following",gpt-image,"Only 1:1, 3:2, 2:3; crop afterwards with scripts/crop_box.py"
+deprecated: Google Imagen is shut down; use the Nano Banana family.
+routing[6]{need,model,notes}:
+  "New project, many references, up to 8K, cut-outs on real transparency",nano-banana-3,The vendor's current default; also splits an image into layers and upscales
+  "Hardest briefs: photoreal people, precise in-image text, brand consistency",nano-banana-pro,Reasons before it draws; no transparency
+  "Exact text, posters, UI-like layouts, precise edits, cut-outs, SVG logos",gpt-image,"Any ratio from 1:3 to 3:1; edges are multiples of 16; crop to the exact size afterwards"
+  Quick cheap drafts,nano-banana,Legacy; 3 references at most; keep prompts short
   "Stylised art, mood boards, painterly looks",midjourney,"--ar, --no, --sref style ref, --oref object/character ref"
   "Open-weight / self-hosted, precise edits with a reference",flux,"No negative prompt: phrase avoidances positively"
 prompt_blocks[8]{order,block,text}:
@@ -16,16 +17,40 @@ prompt_blocks[8]{order,block,text}:
   7,aspect,"Ratio from model limits and intended use (feed, OG, story)."
   8,constraints,"Avoid list in negative only where the model supports it; otherwise positive phrasing (clean background with no text; hands relaxed, five fingers)."
 prompt_style: Write each prompt as natural prose built from the blocks in this order.
-consistency_rules[4]{id,rule}:
+art_direction[10]{axis,settle}:
+  shape,"round or angular, chunky or slender; which shape belongs to the main object"
+  silhouette,what must still read at 270 px wide
+  value,three tone steps; is the subject readable in greyscale?
+  colour,"roles, not a cloud: ground, subject, one accent, with hex values"
+  edge,"clean vector, ink line, soft photo, paper cut"
+  material,"name them: matte ceramic, worn denim, pale oak"
+  light,"one source, its direction and softness; the same in every image of the set"
+  detail,where detail is concentrated and where it is kept out (behind text)
+  camera,"height, angle, lens feel"
+  signature,one detail only this set has
+art_direction_rule: "For a set of two or more images settle these before the first prompt and paste the filled lines unchanged into every prompt (a transparent cut-out leaves out the ground colour and the place). A mood word (cinematic, stunning, high quality) is not a setting: replace it with something one can see."
+cutouts: "Transparent asset: a model with alpha: true, `transparent: true` in the pack, prompt describes only the subject with a clear margin, no shadow, no background words. A drawn checkerboard is not transparency: check with `asset_budget.py --files x.png --require-alpha`."
+consistency_rules[8]{id,rule}:
   C1,"Build a character sheet first (neutral pose, front + 3/4 + profile, plain background); reuse it as ref 1 in every later prompt."
   C2,Name the character the same way in every prompt and restate 3 fixed traits.
   C3,Keep a style ref (palette/lighting sample) as ref 2; product or logo as ref 3.
   C4,Record per image which refs were used (refs list) so revisions are reproducible.
+  C5,"Approve one hero image first, then derive the others from it as a reference and prompt only what changes."
+  C6,"Change one variable per edit; \"make it better\" causes drift."
+  C7,"When a result drifts go back to the approved image. Never keep editing the drifted one: it becomes the new accidental reference."
+  C8,"Generators mix up left and right: ask for one direction and mirror the other in code, unless there is text or a logo."
+drift_signals[6]:
+  - light comes from another side
+  - "head size, hair or costume layer changes"
+  - outline or grain changes
+  - extra near-duplicate colours
+  - more small detail with every round
+  - "pretty alone, foreign in the set"
 edits: "Describe only the change and what must stay; one change per edit turn; mask the region when supported. Outpainting: name the new ratio and what fills the new area. Pack entry: edit true + edit_of <id>."
 revisions: "After each review write: Fix: <defect> -> <fix>. Keep: <lock list>. Max 3 rounds per image, then change the base prompt or the model."
 pack_format:
   top_level: "title, purpose, brand (tokens used), refs (id, description, path), images"
-  image_fields: "id, model, aspect, prompt, optional negative, refs (ids), text (exact in-image strings), edit (bool) + edit_of, revisions (strings)"
+  image_fields: "id, model, aspect, prompt, optional negative, refs (ids), text (exact in-image strings), transparent (bool), edit (bool) + edit_of, revisions (strings)"
   file: outputs/<job>/prompt-pack.toon (JSON also accepted)
 procedure[7]{step,text}:
   1,Route the model per image; one line with the reason.
@@ -33,5 +58,5 @@ procedure[7]{step,text}:
   3,Write prompts from the blocks.
   4,Add edits as separate entries.
   5,"Copy templates/prompt-pack.toon to outputs/<job>/prompt-pack.toon, fill it, run python scripts/prompt_pack.py outputs/<job>/prompt-pack.toon --json until status ok (or warn with each warning explained)."
-  6,"Hand off outputs/<job>/prompts.toon: one copy-ready block per image (model, ratio, refs to attach, prompt, negative/--no) plus the revision template."
+  6,"Hand off outputs/<job>/prompts.toon: a table prompts[N]{id,model,aspect,refs,settings,prompt,negative}, copy-ready per image, with transparency or size under settings, plus the revision template."
   7,"When results return, judge with the rubric and append revision prompts, max 3 rounds."

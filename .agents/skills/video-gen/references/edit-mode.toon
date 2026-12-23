@@ -9,7 +9,7 @@ sections[6]{id,level,heading}:
   3-edl-edit-decision-list,2,3. EDL (edit decision list)
   4-cutting-rules,2,4. Cutting rules
   5-known-traps,2,5. Known traps
-items[50]{section,kind,text}:
+items[54]{section,kind,text}:
   intro,p,"Read when the input is real footage: events, interviews, talks, screen recordings, promo clips. All commands run from the skill folder; `scripts/edit_footage.py` prints JSON with `status`."
   1-pipeline,table-head,"# | Step | Command"
   1-pipeline,row,1 | Analyze | `python scripts/edit_footage.py probe --input raw.mp4 --json`; `python scripts/edit_footage.py scenes --input raw.mp4 --contact-sheet work/scenes.jpg --json`
@@ -50,6 +50,10 @@ items[50]{section,kind,text}:
   4-cutting-rules,li,Each range is its own clip; never merge ranges silently.
   4-cutting-rules,li,No fade to black at start or end; at most ~0.05 s audio smoothing. A light dip at a montage close is fine.
   4-cutting-rules,li,"`start < end`, no negative times; ranges from one source should not overlap unless intended."
+  4-cutting-rules,li,"**Cutting to supplied music:** `python ../audio-gen/scripts/beat_grid.py --audio music.mp3 --json` gives `bpm`, `first_beat`, `bar_s`. Cut at `first_beat + n x bar_s`; inside speech the sentence wins over the beat. A `weak pulse` warning means: confirm by ear."
+  4-cutting-rules,li,"**Montage or demo without a speaker:** reach the subject within 2-3 s, shots of 3-5 s, one-line titles that name what is on screen, original sound kept at 0.5-0.8 under the music, end on the name and the action."
+  4-cutting-rules,li,"Clips made by other people: written permission for promotional use and an on-screen credit for each creator."
+  4-cutting-rules,li,"Look at a contact sheet of the finished file, not only of the source, before handing it over."
   5-known-traps,table-head,Trap | Fix
   5-known-traps,row,Whisper word times drift ~0.2 s | margins absorb it; check neighbour words in the transcript
   5-known-traps,row,Mapping captions from a merged timeline back to the source drifts | re-run `edit_footage.py coverage` on the final timeline

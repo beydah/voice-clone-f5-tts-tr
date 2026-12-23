@@ -4,6 +4,7 @@
 No samples, no downloads, no licence questions. numpy + scipy + pedalboard + bundled ffmpeg.
 
   python audio_compose.py spec.toon --out mix.wav [--video in.mp4 --mux out.mp4] [--lufs -22] --json
+  python audio_compose.py loop music.wav --bpm 120 --bars 8 [--start-bars 2] --out loop.wav --json
   python audio_compose.py --selftest --json
 Spec (.toon preferred, .json accepted): see templates/spec.toon and references/mix-standards.toon.
 """
@@ -198,7 +199,7 @@ def compose(spec):
     m = P(m, Pedalboard([HighpassFilter(28), LowpassFilter(spec.get("master_lowpass", 9500)), Compressor(threshold_db=-18, ratio=2.2, attack_ms=15, release_ms=200), Limiter(threshold_db=-2)]))
     # SFX bus, in key, quiet
     S = Track(dur); S.rng = T.rng
-    for c in spec.get("sfx", []):
+    for c in vary_sfx(spec.get("sfx", [])):
         k = c["kind"]; note = root + 24 + DEG[c.get("degree", 0) % 7] + 12 * c.get("octave", 0)
         x = {"bell": lambda: T.bell(note, c.get("len", 1.2)), "tock": lambda: T.tock(c.get("freq", 1300)),
              "whoosh": lambda: T.whoosh(c.get("len", 0.6))}[k]()
@@ -207,6 +208,67 @@ def compose(spec):
     mg = 10 ** (spec.get("music_gain_db", 0) / 20); sg = 10 ** (spec.get("sfx_gain_db", 0) / 20)
     mix = m * mg + sfx * sg
     return mix / (np.abs(mix).max() + 1e-9) * 0.89
+
+
+TAKES = ((0, 0), (-.7, -1.5), (.5, -.6), (-.3, -2), (.9, -1), (-1, -.3), (.2, -1.8))  # semitones, dB
+
+
+def vary_sfx(cues):
+    """Repeats of a kind get another pitch and a slightly lower level, so rows of tocks do not sound like a machine gun.
+    The first take is as written, bells only change level (they are in key), and `vary: false` switches it off."""
+    used, out = {}, []
+    for c in cues:
+        c, k = dict(c), c.get("kind")
+        i = used.get(k, 0)
+        used[k] = i + 1
+        if c.pop("vary", True) and k in SFX_KINDS:
+            semi, db = TAKES[i % len(TAKES)]
+            c["gain"] = c.get("gain", .06) * 10 ** (db / 20)
+            if k == "tock":
+                c["freq"] = c.get("freq", 1300) * 2 ** (semi / 12)
+            elif k == "whoosh":
+                c["len"] = c.get("len", .6) * 2 ** (-semi / 12)
+        out.append(c)
+    return out
+
+
+def make_loop(x, start, length, xfade=.5, sr=SR):
+    """Cut [start, start + length) and fold what follows the cut into the head with an equal-power crossfade, so the
+    end runs into the beginning. After htdt/godogen loop_audio.py (MIT)."""
+    s, n = int(round(start * sr)), int(round(length * sr))
+    f = min(int(xfade * sr), n // 2)
+    if s + n + f > x.shape[1]:
+        raise ValueError(f"needs {(s + n + f) / sr:.2f} s of audio, the file has {x.shape[1] / sr:.2f} s: shorten the loop or start earlier")
+    y, t = x[:, s:s + n].copy(), np.linspace(0, 1, f)
+    y[:, :f] = x[:, s:s + f] * np.sqrt(t) + x[:, s + n:s + n + f] * np.sqrt(1 - t)
+    return y
+
+
+def loop_main(argv):
+    ap = argparse.ArgumentParser(prog="audio_compose.py loop", description="Cut a seamless loop out of a music or ambience file.")
+    ap.add_argument("input"); ap.add_argument("--out", required=True)
+    ap.add_argument("--bpm", type=float, help="tempo (beat_grid.py --audio measures it)"); ap.add_argument("--bars", type=int)
+    ap.add_argument("--length", type=float); ap.add_argument("--start", type=float, default=0.0); ap.add_argument("--start-bars", type=int, default=0)
+    ap.add_argument("--xfade", type=float, default=.5); ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    try:
+        bar = 240 / a.bpm if a.bpm else 0
+        length = a.bars * bar if a.bars and bar else a.length
+        if not length or length <= 0:
+            raise ValueError("give --length, or --bpm with --bars")
+        r = subprocess.run([ffmpeg(), "-nostdin", "-v", "error", "-i", a.input, "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True)
+        if r.returncode:
+            raise ValueError("cannot read the input: " + r.stderr.decode(errors="replace").strip()[-160:])
+        x = np.frombuffer(r.stdout, np.float32).reshape(-1, 2).T
+        y = make_loop(x, a.start + a.start_bars * bar, length, a.xfade)
+        write(a.out, y)
+        res = {"status": "ok", "wav": a.out, "start": round(a.start + a.start_bars * bar, 3), "seconds": round(y.shape[1] / SR, 3),
+               "seam": round(float(np.abs(y[:, 0] - y[:, -1]).max()), 4),
+               "seam_ok": bool(np.abs(y[:, 0] - y[:, -1]).max() <= max(1.5 * np.abs(np.diff(y)).max(), .002))}
+    except (ValueError, OSError, ImportError) as e:
+        res = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+    print(json.dumps(res))
+    return 0 if res["status"] == "ok" else 1
 
 
 def write(path, x):
@@ -277,6 +339,8 @@ def selftest():
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "loop":
+        sys.exit(loop_main(sys.argv[2:]))
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("spec", nargs="?"); ap.add_argument("--out", default="mix.wav")
     ap.add_argument("--video"); ap.add_argument("--mux"); ap.add_argument("--lufs", type=float, default=-20.0)

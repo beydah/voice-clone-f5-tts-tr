@@ -20,4 +20,14 @@ delivery:
   voice_over: false
   mux_into: ""
   deadline: ""
+ai:
+  model: ""
+  caption: ""
+  instrumental: true
+  length_s: 30
+  lyrics: ""
+  seeds[0]:
+  chosen_seed: ""
+  licence: ""
+  disclosure: ""
 assumptions[0]:

@@ -9,10 +9,12 @@ rounds[7]{round,tried,owner_said,lesson}:
   v5,"code, C major, 90 bpm","not 8-bit, make it full","bright raw saws/plucks/hats read as chiptune; FM e-piano, lowpassed pad <900 Hz, saturated sine bass, deep kick, soft snare, master lowpass ~9.5 kHz"
   v6,"80 bpm, -23 LUFS",accepted,"quiet beds preferred: -21..-23 LUFS for web promo without voice-over"
 defaults_learned[6]: "C major, I-V-vi-IV","80 bpm","warm palette","sparse intro, groove at first cut","breakdown before the logo, final chord + kick on the logo frame","music -3 dB vs SFX bus"
-feedback_map[5]{words,change_one_axis}:
+feedback_map[7]{words,change_one_axis}:
   "fake, cartoonish, too much","fewer SFX, -3..-6 dB SFX bus, swap pops/clicks for tocks/bells"
   "harsh, 8-bit, thin","lower pad cutoff, master lowpass 9-10 kHz, add sine/saturated bass"
   "sleepy, flat","raise bpm 5-10, add kick/clap pulse from the first cut"
   "busy, fights the text","drop melody, keep pad + bass, -2 dB music"
   "too loud, too quiet","change --lufs only, nothing else"
+  "repetitive, machine gun","fewer repeats first, then variation (S10): never the identical sample twice"
+  "clicks or jumps when it repeats","whole bars, then audio_compose.py loop; move the start to another bar before touching the crossfade"
 stock_note: "Free libraries (Mixkit, Pixabay) differ on attribution, resale and Content ID; check each track's licence page. Code-made audio avoids the question."

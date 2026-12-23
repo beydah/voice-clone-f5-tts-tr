@@ -88,7 +88,7 @@ def validate(pack, limits):
         seen.add(iid)
         model = str(im.get("model", "")).strip().lower()
         if any(model.startswith(d) for d in DEPRECATED):
-            err(iid, "deprecated_model", f"{model} is deprecated; use nano-banana / nano-banana-pro")
+            err(iid, "deprecated_model", f"{model} is deprecated; use nano-banana-3 / nano-banana-pro")
             continue
         lim = models.get(model)
         if lim is None:
@@ -109,6 +109,11 @@ def validate(pack, limits):
             err(iid, "prompt_chars", f"prompt {len(prompt)} chars > max {lim['max_prompt_chars']}")
         if im.get("negative") and not lim.get("negative_prompt"):
             warn(iid, "negative_unsupported", "model has no negative prompt; rephrase avoidances positively in the prompt")
+        if im.get("transparent"):
+            if not lim.get("alpha"):
+                err(iid, "alpha", f"{model} returns no real transparency; use {' or '.join(k for k, v in models.items() if v.get('alpha'))}")
+            if any(w in prompt.lower() for w in ("checkerboard", "checkered", "green screen")):
+                warn(iid, "checkerboard", "describe only the subject; transparency comes from the model's own background option, a drawn pattern stays in the picture")
         if im.get("edit"):
             if not lim.get("edit"):
                 err(iid, "edit_unsupported", "model does not support edits")
@@ -152,7 +157,7 @@ def selftest():
          "prompt": "Replace the cup with a glass; keep everything else unchanged."}]}
     bad = {"images": [
         {"id": "x", "model": "imagen-4", "aspect": "1:1", "prompt": "cat"},
-        {"id": "y", "model": "gpt-image", "aspect": "9:16", "prompt": "cat", "refs": ["nope"]},
+        {"id": "y", "model": "gpt-image", "aspect": "4:1", "prompt": "cat", "refs": ["nope"]},
         {"id": "y", "model": "flux", "aspect": "1:1", "prompt": "", "negative": "blur"}]}
     g, b = validate(good, limits), validate(bad, limits)
     rules = {e["rule"] for e in b["errors"]} | {w["rule"] for w in b["warnings"]}

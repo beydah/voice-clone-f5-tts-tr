@@ -471,6 +471,8 @@ def reel_render(html: Path, out: Path, audio: Path | None, workers: int, quality
     subprocess.run([ff, "-nostdin", "-v", "error", "-y", "-i", str(out), "-vf", f"fps=2,scale=240:-2,tile=10x{rows}",
                     "-frames:v", "1", str(sheet)], check=True)
     res.update(output=str(out), contact_sheet=str(sheet))
+    import motion_check  # late: motion_check imports this module
+    res["warnings"] += motion_check.check_flashes(out, 30)
     if audio:
         m = _loudness(ff, out)
         res["loudness"] = {"lufs": float(m["input_i"]), "true_peak": float(m["input_tp"])}

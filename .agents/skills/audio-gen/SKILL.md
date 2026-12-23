@@ -28,7 +28,11 @@ If no one can answer, take the defaults and list them as assumptions. Record the
 |---|---|
 | `audio-gen` | Code composition (default): spec -> `scripts/audio_compose.py` -> wav (+ mp4 mux) |
 | `audio-gen -stock` | Licensed library track. Ask before downloading; record source URLs and licence in the cue sheet |
-| `audio-gen -ai` | MusicGen/AudioGen or a paid music API. Needs a GPU or a key; ask first; never enter keys yourself |
+| `audio-gen -ai` | Generated music: ACE-Step 1.5 locally (MIT) or a paid API. Model choice, hardware, caption rules: `references/audio-toolbox.toon` (`ai_*`). Fill the `ai` block of the brief. Ask before any download; never enter keys yourself |
+
+Music the user already has: `python scripts/beat_grid.py --audio music.mp3 --json` measures bpm, first beat and bar length;
+`python scripts/audio_compose.py loop music.wav --bpm 120 --start <first_beat> --bars 8 --out loop.wav --json` cuts a seamless
+loop of whole bars; `seam_ok: false` means a click: move the start by a bar or raise `--xfade`.
 
 ## 2. Flow (code mode)
 1. **Cue sheet** - map picture events to music and SFX in `templates/cue-sheet.toon`. Take times from
@@ -55,15 +59,15 @@ ids: `references/mix-standards.toon`.
 ## Files
 | File | Job |
 |---|---|
-| `scripts/audio_compose.py` | spec -> music + SFX wav, loudness, optional mux |
-| `scripts/beat_grid.py` | beat timestamps for bpm + duration |
+| `scripts/audio_compose.py` | spec -> music + SFX wav, loudness, optional mux; `loop` = seamless loop from a track |
+| `scripts/beat_grid.py` | beat timestamps for bpm + duration; `--audio` measures the tempo of a file |
 | `scripts/cue_check.py` | SFX cues outside the clip |
 | `scripts/mix_headroom.py` | worst-case summed peak of simultaneous sources |
 | `scripts/pcm_budget.py` | uncompressed PCM size of a wav |
 | `references/judge-rubric.toon` | intake questions, rubric, pass rule |
 | `references/mix-standards.toon` | sound rules, spec fields, check scripts |
 | `references/sound-design.toon` | case study and feedback-to-change map |
-| `references/audio-toolbox.toon` | researched skills, tools and libraries |
+| `references/audio-toolbox.toon` | tools and libraries; `-ai` mode: models, hardware, caption rules |
 | `references/worked-examples.toon` | filled brief, cue sheet and mix report |
 | `templates/*.toon` | audio-brief, cue-sheet, spec, spec-example-promo-50s, mix-report |
 

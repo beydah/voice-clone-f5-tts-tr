@@ -2,7 +2,7 @@ title: Code mode reference
 purpose: "Code mode: project folder, scene contract, motion and encoding rules, audio plan, formats, safe areas, styles, brand tokens"
 load_when: "Any -code run, before writing spec, scenes and cues"
 format: "sections index the items table; item kinds: p paragraph, li/ol list item (digit = nesting), table-head/row (cells split by ' | '), code[:lang], note"
-sections[18]{id,level,heading}:
+sections[19]{id,level,heading}:
   intro,1,Overview
   1-roles-and-project-folder,2,1. Roles and project folder
   2-scene-contract-templatesscenehtml,2,2. Scene contract (`templates/scene.toon`)
@@ -21,7 +21,8 @@ sections[18]{id,level,heading}:
   9-story-sticker-recipe,2,9. Story-sticker recipe (`story` style)
   10-remotion-pipeline,2,"10. Remotion pipeline (React, optional @remotion/three)"
   11-reel-pipeline,2,"11. Reel pipeline (default: HTML + GSAP, HyperFrames render)"
-items[137]{section,kind,text}:
+  12-effects-impact-transitions,2,"12. Effects, impact and transitions (reel helpers)"
+items[170]{section,kind,text}:
   intro,p,"Read when running `/video-gen -code`: project layout, scene contract, WebGL/Three.js determinism, motion rules, audio plan, judge rounds."
   1-roles-and-project-folder,li,"**Director** (you): intake -> storyboard -> scene code -> render."
   1-roles-and-project-folder,li,"**Judge**: `contact.png` + `motion_check.py` output -> rubric in SKILL.md (pass >= 80). Visual review may go to a small-tier sub-agent; ask it for a text report, not the image."
@@ -151,6 +152,7 @@ items[137]{section,kind,text}:
   11-reel-pipeline,li,"**Series:** each video gets its own palette, typeface, transition, bpm and score style. Swap two videos' headlines: if nothing breaks, they are too similar. Give each its own CTA (comment a word, message, profile link, save) and tie the CTA object to the visual (last shape becomes the button)."
   11-reel-pipeline,li,"**Look:** flat saturated ground, one accent colour, one variable font. Headline 98-110 px, weight 560-800, left aligned at 84 px, top about 240 px, two rows, accent on one or two words. Hero object 700-900 px wide in the middle. Fine print 28 px, never under 26 px."
   11-reel-pipeline,li,"**Frame 0 is the cover:** the first headline is readable at 0.00 s and something already moves (`say(tl, id, 0, end)`)."
+  11-reel-pipeline,code,"// helpers in shared/reel.js; a, b = seconds, sel = CSS selector\nfilm(dur)                          // the timeline; call once\nsay(tl, '#t1', a, b)               // headline in at a, out just before b\nup(tl, sel, a, { y, s })           // rise and fade in; s = stagger\npop(tl, sel, a, { d, e, s })       // scale from 0\nout(tl, sel, a)                    // fade out in 0.25 s\ntype(tl, sel, 'text', a, dt)       // one letter every dt\ndrive(tl, v => draw(v), a, dur, ease, from, to)  // anything drawn from a number\nimpact, burst, wipe                // section 12"
   11-reel-pipeline,li,"**Motion:** enter `expo.out` 0.5-0.7 s; exit `power3.in`, about half as long; camera and regrouping `power2/3.inOut`; impact 0.10-0.15 s then a slow settle; `back.out(1.6-2)` only on small objects. A landed headline stays still; life comes from the object, not from drifting text."
   11-reel-pipeline,li,"**Transitions** are caused by something on screen: a station grows into the next ground, a disc shrinks into the message bubble, blocks fall into the button."
   11-reel-pipeline,li,"**Show the promise:** when the headline says it is your turn, the viewer's tile grows and speaks. Written-only promises are the usual weak moment."
@@ -159,3 +161,35 @@ items[137]{section,kind,text}:
   11-reel-pipeline,li,"**Honest claims:** no guarantee of admission, visa, recognition or score; conditions appear on screen in readable type, not only in the caption."
   11-reel-pipeline,li,"`reel check` errors: clipped or off-frame text, unreadable frame 0, JS error, missing or remote file, non-deterministic code, duration mismatch. Warnings: outside safe area, type under 26 px, cut off the beat, close under 3 s, loudness."
   11-reel-pipeline,li,"HyperFrames renders one composition at a time; about 1 min per 20 s video on a CPU-only machine. Render a series in one background loop and keep working. It leaves a `.hyperframes/` folder next to the composition: ignore it in git."
+  12-effects-impact-transitions,p,"Read when something lands, a result appears or a cut needs a cause. The three helpers live in `shared/reel.js` of every reel made with `reel new` (an older reel keeps its own file: copy them over). They are closed form, so any seek order renders the same frame."
+  12-effects-impact-transitions,code,"const go = impact(tl, '#card', 4.0, 'medium');            // squash, still contact, release; returns when motion may go on\nburst(tl, 4.0, { x: 540, y: 1290, w: 700, kind: 'dust', colors: ['#fff'] });  // y = contact edge, w = its width\nwipe(tl, 8.5, 'iris', { x: 540, y: 1000, color: '#0B3D2E' });  // covered at 8.5: change the scene there with tl.set\nsay(tl, '#t4', 8.5); up(tl, '#next', 8.55);                  // the new scene enters while the wipe opens\nburst(tl, 14, { x: 120, y: 1960, angle: -75 }); burst(tl, 14.1, { x: 960, y: 1960, angle: -105, seed: 2 });  // the one payoff"
+  12-effects-impact-transitions,table-head,Tier | What `impact` does | Use for | How often
+  12-effects-impact-transitions,row,"small | 5 % squash | tick, chip, list row | every row, if at all"
+  12-effects-impact-transitions,row,"medium | 12 % squash, 0.05 s still contact | block, card, stamp, price | once per scene"
+  12-effects-impact-transitions,row,"large | 20 % squash, 0.10 s still contact, 0.5 s stage shake with a slight punch-in | the single biggest moment | once per film; land first and bring the headline 0.3 s later, or land after the headline had 0.8 s per row"
+  12-effects-impact-transitions,li,"**A hit needs a body.** Wind up 0.15-0.25 s in the opposite direction, land, hold still for the contact, then release. The effect goes on the contact frame, not before it. Put the sound (`stamp`, `block`, `pop`) at the same time value."
+  12-effects-impact-transitions,li,"**Give the target a reaction:** neighbours shift 6-12 px away from the hit, dust leaves from the contact edge. An effect without a reaction looks like a sticker."
+  12-effects-impact-transitions,table-head,`burst` kind | Looks like | Put it at
+  12-effects-impact-transitions,row,"confetti | thrown up, stalls, flutters down, flips | result, CTA arrival; from both lower corners, `y` just under the frame edge (1960 on a 1920 stage), when the fine print has been read or sits elsewhere"
+  12-effects-impact-transitions,row,"spark | fast streaks that die in 0.7 s | metal, energy, a line meeting its end; `w` = width of the contact edge"
+  12-effects-impact-transitions,row,"dust | soft puffs running outwards, behind the object | a heavy object landing: y on its lower edge, `w` = its width"
+  12-effects-impact-transitions,table-head,`wipe` kind | Feels | Fits
+  12-effects-impact-transitions,row,"iris | attention closes on one thing | cut caused by that thing: aim x, y at it"
+  12-effects-impact-transitions,row,"star | playful, celebratory | student, kids, summer"
+  12-effects-impact-transitions,row,"diamond | crisp wave across the frame | product, tech, lists"
+  12-effects-impact-transitions,row,"blinds | rhythmic, print-like | schedule, editorial"
+  12-effects-impact-transitions,row,"slash | fast, sporty | urgency, comparison"
+  12-effects-impact-transitions,row,"dissolve | digital, blocks | data, before/after"
+  12-effects-impact-transitions,li,"A cut caused by an object on screen (§11) still beats a wipe. Use a wipe for a change of place or time, one kind per film, in the colour of the next ground."
+  12-effects-impact-transitions,li,"**No empty screen after a wipe:** a wipe in the colour of the next ground is already the next scene. Start its headline and object at the wipe time, not after it; a wipe colour that differs from both grounds gives a third beat."
+  12-effects-impact-transitions,li,"**Budget:** one confetti burst, one large impact and at most two wipes in 20 s. When everything pops, nothing does."
+  12-effects-impact-transitions,table-head,You see | Fix
+  12-effects-impact-transitions,row,"floaty, no weight | shorter fall with `power3.in`, contact hold, then the squash; never ease into the landing (`power3.in` 0.25-0.35 s, starting outside the frame and beside the headline, not across it)"
+  12-effects-impact-transitions,row,"stiff, mechanical | offset starts by 0.02-0.05 s, vary size and speed, add one secondary motion"
+  12-effects-impact-transitions,row,"effect reads as a sticker | wind-up before it, reaction after it, particles start at the contact edge"
+  12-effects-impact-transitions,row,"mush at phone size | fewer particles, larger shapes, two colours, one focal point"
+  12-effects-impact-transitions,row,washed out | no glow over a light ground; keep pure white for the hottest core only
+  12-effects-impact-transitions,row,pops off at the end | let it shrink or fall out before its time is over
+  12-effects-impact-transitions,li,"**Flashes:** never more than 3 large ones in a second (WCAG 2.3.1, photosensitive viewers). `reel render` and `motion_check.py` measure the finished file and report it."
+  12-effects-impact-transitions,li,"**Loops:** a reel that restarts without a seam gets watched twice. End on the ground, object and position of frame 0, then `python scripts/motion_check.py loop <reel>.mp4 --json`: `seamless` compares the jump with the film's own motion, `best_cut` names the frame where it would loop. The CTA hold matters more than the loop."
+  12-effects-impact-transitions,li,"Sources, ideas in our own code: patch-gg/pixelfx and Hugo Duprez's Sprite Fusion effects (MIT), gamedev-skills/awesome-gamedev-agent-skills game-feel (Apache-2.0), majidmanzarpour/threejs-game-skills (MIT)."

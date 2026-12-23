@@ -884,6 +884,21 @@ def reel_sfx(M, k):
 REEL_GAIN = {"tick": .3, "key": .4, "pop": .42, "stamp": .8, "block": .42, "whoosh": .5, "swish": .38, "rewind": .45, "riser": .42, "draw": .4, "chime": .34}
 
 
+# A repeated effect must not sound like a machine gun: later takes shift by up to 1 semitone and up to 2 dB down.
+REEL_TAKES = ((0, 0), (-.7, -1.5), (.5, -.6), (-.3, -2), (.9, -1), (-1, -.3), (.2, -1.8))
+REEL_TONAL = ("chime", "riser", "rewind")  # carry a pitch the score relies on: level only
+
+
+def reel_vary(kind, i):
+    """(semitones, dB) for the i-th use of an effect; the first is the designed sound."""
+    p, g = REEL_TAKES[i % len(REEL_TAKES)]
+    return (0 if kind in REEL_TONAL else p), g
+
+
+def reel_repitch(x, semitones):
+    return x if not semitones else np.interp(np.arange(0, len(x) - 1, 2 ** (semitones / 12)), np.arange(len(x)), x)
+
+
 def reel_reverb(x, sec, wet, seed):
     r = np.random.default_rng(seed); n = int(sec * SR); y = np.zeros_like(x); m = 1 << (len(x) + n).bit_length()
     for c in (0, 1):
@@ -922,9 +937,10 @@ def reel_build(html: Path, out: Path) -> dict:
         for k in ("ky", "bs"): M.b[k] *= d[:, None]
     dry = M.b.get("dr", 0) * 1.0 + M.b.get("bs", 0) + M.b.get("fx", 0); wet = M.b["ky"] + M.b.get("ld", 0)
     mus = dry + reel_reverb(wet, 1.8, .3, 5); mus /= np.sqrt((mus ** 2).mean()) / .13
-    S = ReelMix(dur, 7); prev = {}
+    S = ReelMix(dur, 7); used = {}
     for i, (t, k) in enumerate(j["cues"]):
-        x = reel_sfx(S, k); x = x / np.abs(x).max(); S.put("s", x, t, REEL_GAIN[k], .25 * np.sin(i * 2.1))
+        semi, db = reel_vary(k, used.get(k, 0)); used[k] = used.get(k, 0) + 1
+        x = reel_repitch(reel_sfx(S, k), semi); x = x / np.abs(x).max(); S.put("s", x, t, REEL_GAIN[k] * 10 ** (db / 20), .25 * np.sin(i * 2.1))
         a, b = int(t * SR), int((t + .22) * SR)  # the bed dips under the strongest effects
         if k in ("stamp", "chime"): mus[a:b] *= (.6 + .4 * np.linspace(0, 1, len(mus[a:b])) ** 2)[:, None]
     s = reel_reverb(S.b["s"], .9, .14, 9) * .55; x = np.tanh((mus + s) * 1.15)

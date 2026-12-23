@@ -66,3 +66,15 @@ def test_reel_rejects_unknown_style_or_effect(tmp_path, kw):
     pytest.importorskip("numpy")
     code, out, wav = _reel(tmp_path, **kw)
     assert code == 1 and out["status"] == "error" and not wav.exists()
+
+
+def test_repeated_reel_effects_vary_but_the_first_is_untouched():
+    pytest.importorskip("numpy")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ma_vary", SCRIPT)
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert m.reel_vary("tick", 0) == (0, 0)
+    takes = [m.reel_vary("tick", i) for i in range(12)]
+    assert all(a != b for a, b in zip(takes, takes[1:]))  # never the same take twice in a row
+    assert all(abs(p) <= 1 and -2 <= g <= 0 for p, g in takes)
+    assert all(m.reel_vary("chime", i)[0] == 0 for i in range(6))  # tonal effects stay in key

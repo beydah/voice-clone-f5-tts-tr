@@ -8,7 +8,20 @@ headline: ""
 support: ""
 cta: ""
 sources: []
+origins[1]{file,source_or_model,date,licence,edits}:
+  "","","","",""
 style: ""
+look:
+  shape: ""
+  silhouette: ""
+  value: ""
+  colour: ""
+  edge: ""
+  material: ""
+  light: ""
+  detail: ""
+  camera: ""
+  signature: ""
 tokens: LOCAL.md
 model: ""
 constraints: []
